@@ -1,48 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- 주간업무일지 앱 아이콘: 청록 바탕 위 업무수첩 한 장.
-       위쪽 다섯 점 = 월~금(가운데가 오늘), 첫 줄 = 펜으로 그은 완료 취소선, 둘째 줄 = 형광펜 강조.
-       홈 화면 아이콘은 기기가 모서리를 둥글게 자르므로 바탕은 네모로 꽉 채운다. -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14C2A5"/>
-      <stop offset="1" stop-color="#00705F"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.25" cy="0.1" r="0.8">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-
-  <g transform="translate(512 520) scale(1.14) translate(-512 -510)">
-  <!-- 종이 그림자와 종이 -->
-  <rect x="222" y="226" width="580" height="620" rx="76" fill="#00483F" opacity="0.28"/>
-  <rect x="222" y="200" width="580" height="620" rx="76" fill="#FFFFFF"/>
-
-  <!-- 월~금 다섯 점, 가운데(오늘) 강조 -->
-  <g fill="#CDE7E1">
-    <circle cx="322" cy="300" r="20"/>
-    <circle cx="417" cy="300" r="20"/>
-    <circle cx="607" cy="300" r="20"/>
-    <circle cx="702" cy="300" r="20"/>
-  </g>
-  <circle cx="512" cy="300" r="28" fill="#00A38E"/>
-  <rect x="282" y="364" width="460" height="8" rx="4" fill="#E8EFED"/>
-
-  <!-- 1줄: 완료 체크 + 펜 취소선 -->
-  <circle cx="318" cy="466" r="36" fill="#008573"/>
-  <path d="M300 466 l13 13 l25 -27" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="390" y1="466" x2="700" y2="466" stroke="#D5DFDC" stroke-width="32" stroke-linecap="round"/>
-  <line x1="374" y1="469" x2="716" y2="461" stroke="#008573" stroke-width="18" stroke-linecap="round"/>
-
-  <!-- 2줄: 형광펜 -->
-  <circle cx="318" cy="590" r="31" fill="none" stroke="#B9C9C5" stroke-width="10"/>
-  <rect x="374" y="562" width="286" height="56" rx="12" fill="#FFE27A"/>
-  <line x1="390" y1="590" x2="640" y2="590" stroke="#4F5D59" stroke-width="32" stroke-linecap="round"/>
-
-  <!-- 3줄 -->
-  <circle cx="318" cy="714" r="31" fill="none" stroke="#B9C9C5" stroke-width="10"/>
-  <line x1="390" y1="714" x2="590" y2="714" stroke="#D5DFDC" stroke-width="32" stroke-linecap="round"/>
-  </g>
-</svg>
+<!-- 주간업무일지 앱 아이콘: 청록 바탕에 노란 머리띠 달력과 완료 체크. 홈 화면 아이콘은 기기가 모서리를 자르므로 바탕은 네모로 꽉 채운다. -->
+<defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17C3A6"/><stop offset="1" stop-color="#006B5C"/></linearGradient>
+<radialGradient id="hB" cx="0.22" cy="0.08" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#gB)"/><rect width="1024" height="1024" fill="url(#hB)"/>
+<rect x="232" y="292" width="560" height="520" rx="96" fill="#00483F" opacity=".25" transform="translate(0 22)"/>
+<rect x="232" y="292" width="560" height="520" rx="96" fill="#fff"/>
+<path d="M232 388 a96 96 0 0 1 96 -96 h368 a96 96 0 0 1 96 96 v40 h-560z" fill="#FFE27A"/>
+<rect x="358" y="222" width="56" height="140" rx="28" fill="#fff"/><rect x="610" y="222" width="56" height="140" rx="28" fill="#fff"/>
+<rect x="358" y="222" width="56" height="140" rx="28" fill="none" stroke="#00483F" stroke-opacity=".12" stroke-width="6"/><rect x="610" y="222" width="56" height="140" rx="28" fill="none" stroke="#00483F" stroke-opacity=".12" stroke-width="6"/>
+<path d="M392 612 L 482 700 L 648 520" stroke="#008573" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>

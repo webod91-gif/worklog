@@ -1,28 +1,28 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=26";
+import { SAMPLE_DATA } from "./sample-data.js?v=27";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js?v=26";
+} from "./core/dates.js?v=27";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=26";
-import { search } from "./core/search.js?v=26";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=26";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=26";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=26";
-import * as C from "./controller.js?v=26";
-import { app } from "./ui/app.js?v=26";
-import { renderReview, startNewWeek } from "./ui/review.js?v=26";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=26";
-import { openHistory } from "./ui/history.js?v=26";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=26";
-import { renderSearch } from "./ui/search-view.js?v=26";
-import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=26";
-import { addWeek } from "./core/weeks.js?v=26";
-import { openLinkPicker } from "./ui/link-picker.js?v=26";
-import { openGuide } from "./ui/guide.js?v=26";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=26";
+} from "./core/rules.js?v=27";
+import { search } from "./core/search.js?v=27";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=27";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=27";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=27";
+import * as C from "./controller.js?v=27";
+import { app } from "./ui/app.js?v=27";
+import { renderReview, startNewWeek } from "./ui/review.js?v=27";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=27";
+import { openHistory } from "./ui/history.js?v=27";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=27";
+import { renderSearch } from "./ui/search-view.js?v=27";
+import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=27";
+import { addWeek } from "./core/weeks.js?v=27";
+import { openLinkPicker } from "./ui/link-picker.js?v=27";
+import { openGuide } from "./ui/guide.js?v=27";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=27";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -670,31 +670,67 @@ function rowActs(task) {
 }
 
 // ── 펼침·접힘 (높이 애니메이션) ──
-// 접을 때는 지금 보이는 펼침 영역을 줄인 뒤 다시 그리고, 펼칠 때는 다시 그린 뒤 0에서 늘린다.
+// 펼친 행은 회색 미리보기 줄을 숨긴다. 그래서 펼침 영역만 늘이고 줄이면 끝에 미리보기 줄이 툭 생기거나
+// 사라지며 아래 행이 튕긴다. 먼저 바뀐 모습으로 다시 그린 뒤, 사라질 쪽(이전 펼침 영역 또는 미리보기 줄)을
+// 잠시 붙여 두고 두 높이를 동시에 바꿔 행 전체 높이가 처음부터 끝까지 매끄럽게 이어지게 한다.
 let xpBusy = false;
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rowById = (id) => document.querySelector(`#main [data-tid="${CSS.escape(id)}"]`);
+const XP_EASE = "cubic-bezier(.2,.8,.2,1)";
+/** 높이 h ↔ 0 애니메이션. 끝나면 done() */
+function slide(node, from, to, duration, done, full = Math.max(from, to)) {
+  node.style.overflow = "hidden";
+  const m = parseFloat(getComputedStyle(node).marginTop) || 0; // 위 여백도 높이에 비례해 줄인다
+  const kf = (h) => ({ height: h + "px", opacity: full ? h / full : 0, marginTop: (full ? m * h / full : 0) + "px" });
+  const a = node.animate([kf(from), kf(to)], { duration, easing: XP_EASE });
+  a.onfinish = a.oncancel = () => { node.style.overflow = ""; if (done) done(); };
+  return a;
+}
 function toggleExpand(id) {
   if (xpBusy) return;
+  const before = rowById(id);
+  const motion = before && !reduceMotion() && !!before.animate;
   if (state.expanded.has(id)) {
+    // 접기: 지금 보이는 높이(펼치는 중이었으면 그 중간 높이)에서 0으로
+    const oldXp = before && before.querySelector(":scope > .xp");
+    // 입력 중이던 칸 저장(창에 포커스가 없어 blur가 안 일어나도 저장되게 직접 보낸다)
+    if (oldXp) oldXp.querySelectorAll("textarea,input").forEach((f) => {
+      if (document.activeElement === f) f.blur();
+      if (f.isConnected && f.tagName === "TEXTAREA") f.dispatchEvent(new FocusEvent("blur"));
+    });
+    const fromH = oldXp ? oldXp.getBoundingClientRect().height : 0;
+    const ghostPv = before && before.querySelector(".rm > .rpv"); // 펼치는 중이면 줄어들던 미리보기 줄
+    // 높이+위 여백을 합친 만큼에서 이어 간다
+    const pvFrom = ghostPv ? ghostPv.getBoundingClientRect().height + (parseFloat(getComputedStyle(ghostPv).marginTop) || 0) : 0;
+    oldXp && oldXp.getAnimations().forEach((a) => a.cancel());
     state.expanded.delete(id);
-    const row = rowById(id), xp = row && row.querySelector(":scope > .xp");
-    if (!xp || reduceMotion() || !xp.animate) { render(); return; }
-    if (document.activeElement && xp.contains(document.activeElement)) document.activeElement.blur(); // 입력 중이던 칸 저장
+    render();
+    const row = rowById(id);
+    if (!motion || !oldXp || !row || fromH < 1) return;
     xpBusy = true;
+    oldXp.inert = true;
+    row.append(oldXp); // 이전 펼침 영역을 잠시 붙여 두고 줄인다
     row.classList.add("closing");
-    const a = xp.animate([{ height: xp.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
-      { duration: 200, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-    a.onfinish = a.oncancel = () => { xpBusy = false; render(); };
+    const dur = 220;
+    const pv = row.querySelector(".rm > .rpv");
+    if (pv) {
+      const full = pv.offsetHeight, m = parseFloat(getComputedStyle(pv).marginTop) || 0;
+      slide(pv, Math.min(full, pvFrom * full / (full + m)), full, dur); // 여백 포함 높이를 내용 높이로 환산
+    }
+    slide(oldXp, fromH, 0, dur, () => { oldXp.remove(); row.classList.remove("closing"); xpBusy = false; }, Math.max(fromH, oldXp.scrollHeight));
     return;
   }
+  // 펼치기: 사라질 미리보기 줄을 잠시 남겨 두고 줄이면서 펼침 영역을 늘인다
+  const oldPv = before && before.querySelector(".rm > .rpv");
+  const pvH = oldPv ? oldPv.offsetHeight : 0;
   state.expanded.add(id);
   render();
   const row = rowById(id), xp = row && row.querySelector(":scope > .xp");
-  if (!xp || reduceMotion() || !xp.animate) return;
+  if (!motion || !xp) return;
+  const dur = 260;
   row.classList.add("opening");
-  xp.animate([{ height: "0px", opacity: 0 }, { height: xp.offsetHeight + "px", opacity: 1 }],
-    { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => row.classList.remove("opening");
+  if (oldPv && pvH) { oldPv.inert = true; row.querySelector(".rm").append(oldPv); slide(oldPv, pvH, 0, dur, () => oldPv.remove()); }
+  slide(xp, 0, xp.offsetHeight, dur, () => row.classList.remove("opening"));
 }
 
 // ── 조작(메모리 내 변경 → 재렌더). 저장은 Phase 4. ──
@@ -1711,7 +1747,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=26");
+  const m = await import("./ui/note-editor.js?v=27");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

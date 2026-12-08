@@ -634,7 +634,8 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
 .row[data-tid],.row[data-nid]{cursor:pointer}
 .row[data-tid]:hover,.row[data-nid]:hover,.row.open{background:var(--hover)}
 .row.rh::before,.row.qadd::before,.row:hover::before,.row.open::before,.row:hover + .row::before,.row.open + .row::before,.st + .row::before,.rh + .row::before,.qadd + .row::before,.addform + .row::before,.sumclear + .row::before{display:none}
-.row.closing{background:transparent}
+.row.closing{animation:rowbgout .22s ease}
+@keyframes rowbgout{from{background-color:var(--hover)}}
 .row.opening{animation:rowbg .26s ease}
 @keyframes rowbg{from{background-color:transparent}}
 .row.hold .rm{opacity:.6}
@@ -660,7 +661,8 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
 .ra{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:-4px}
 .ra .chev{width:30px;height:30px;padding:7px;color:var(--pencil);transition:transform .2s ease;flex:none}
 .row.open .chev{transform:rotate(180deg)}
-.row.closing .chev{transform:rotate(0)}
+.row.closing .chev{animation:chevdown .22s ease}
+@keyframes chevdown{from{transform:rotate(180deg)}to{transform:rotate(0)}}
 .row.opening .chev{animation:chevup .26s ease}
 @keyframes chevup{from{transform:rotate(0)}to{transform:rotate(180deg)}}
 .rowacts{display:flex;opacity:0;transition:opacity .12s}
@@ -694,7 +696,7 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
 /* 마감(다른 화면 공용) */
 .due{display:inline-flex;align-items:center;gap:6px;font-size:14px}.due svg{width:15px;height:15px;color:var(--pencil)}
 .chev{width:15px;height:15px;color:var(--pencil);flex:none}
-@media (prefers-reduced-motion:reduce){.ra .chev,.row,.rowacts{transition:none}.row.opening,.row.opening .chev{animation:none}}
+@media (prefers-reduced-motion:reduce){.ra .chev,.row,.rowacts{transition:none}.row.opening,.row.opening .chev,.row.closing,.row.closing .chev{animation:none}}
 
 /* 한 줄 빠른 추가: 행과 같은 칸 */
 .row.qadd{padding-top:6px;padding-bottom:10px;align-items:center;cursor:text}

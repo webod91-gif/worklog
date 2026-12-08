@@ -1,10 +1,10 @@
 // 주차 이동·생성 (CLAUDE.md 5.2, 7.1)
 // [이번 주 ▾]: 생성된 주차 목록. 맨 위 "이번 주로 이동", 맨 아래 "+ 새 주차 만들기"(점검으로 연결)
 // [달력]: 생성된 주차를 달력에 표시. 날짜를 누르면 그 주차로 이동, 없는 주차면 만들지 묻는다.
-import { app } from "./app.js?v=26";
-import { el, dialog, toast } from "./dom.js?v=26";
-import { weekIdOf, weekLabel, addDays, fmt, toDate } from "../core/dates.js?v=26";
-import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=26";
+import { app } from "./app.js?v=27";
+import { el, dialog, toast } from "./dom.js?v=27";
+import { weekIdOf, weekLabel, addDays, fmt, toDate } from "../core/dates.js?v=27";
+import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=27";
 
 export function openWeekMenu(anchor) {
   const { state } = app;

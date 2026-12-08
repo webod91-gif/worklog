@@ -1,0 +1,132 @@
+// 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
+import {
+  weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
+} from "./dates.js";
+
+const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
+
+/**
+ * 반복업무가 해당 주차에 표시되는 주기인지. (CLAUDE.md 4.2)
+ * daily/weekly: 매 주차. biweekly: 시작 주차로부터 짝수 주. monthly: 그 달의 N주차/마지막.
+ */
+export function matchesCycle(task, weekId) {
+  const startWk = weekIdOf(task.startDate);
+  switch (task.cycle) {
+    case "daily":
+    case "weekly":
+      return true;
+    case "biweekly":
+      return weeksBetween(startWk, weekId) % 2 === 0;
+    case "monthly": {
+      const info = thursdayInfo(weekId);
+      if (task.monthlyWeek === "last") {
+        return thursdayInfo(addWeeks(weekId, 1)).month !== info.month;
+      }
+      return info.nth === Number(task.monthlyWeek);
+    }
+    default:
+      return false;
+  }
+}
+
+/** 해당 주차에 이 업무를 보여줄지. (CLAUDE.md 5.3) 주차 비교는 YYYY-MM-DD 사전순 = 시간순. */
+export function isVisible(task, weekId) {
+  if (task.deleted) return false;
+  if (task.type === "recurring") {
+    if (weekId < weekIdOf(task.startDate)) return false;
+    if (task.stoppedWeek && weekId > task.stoppedWeek) return false;
+    return matchesCycle(task, weekId);
+  }
+  // project & adhoc(주간 업무)
+  if (weekId < task.createdWeek) return false;
+  if (task.doneWeek && weekId > task.doneWeek) return false;
+  return true;
+}
+
+/** N주째 배지 값. (CLAUDE.md 5.4) 등록 주차=1주째. */
+export function weekOrdinal(task, weekId) {
+  return weeksBetween(task.createdWeek, weekId) + 1;
+}
+
+/**
+ * 마감 표시 상태. (CLAUDE.md 3장 표) 완료됐거나 마감일이 없으면 null.
+ * 반환: { kind, label, tone, display }
+ *  tone: "seal"(지연) | "caution"(주의) | "muted"(보조)
+ *  display: "badge" | "text"
+ */
+export function dueStatus(dueDate, today, { done = false } = {}) {
+  if (done || !dueDate) return null;
+  const diff = diffDays(today, dueDate); // 마감 - 오늘
+  if (diff < 0) return { kind: "overdue", label: `${-diff}일 초과`, tone: "seal", display: "badge" };
+  if (diff === 0) return { kind: "today", label: "금일 마감", tone: "seal", display: "badge" };
+  if (diff === 1) return { kind: "tomorrow", label: "내일 마감", tone: "caution", display: "badge" };
+  // 오늘이 금요일이고 마감이 다음 주 월요일(주말 사이)
+  if (diff === 3 && toDate(today).getDay() === 5) {
+    return { kind: "monday", label: "월요일 마감", tone: "caution", display: "badge" };
+  }
+  if (diff <= 3) return { kind: "soon", label: `D-${diff}`, tone: "caution", display: "text" };
+  return { kind: "far", label: `D-${diff}`, tone: "muted", display: "text" };
+}
+
+/**
+ * 완료(취소선) 여부. (CLAUDE.md 4.4)
+ * project/adhoc: status==="done". recurring-daily: 5일 모두 체크. 그 외 반복: doneDay 있음.
+ */
+export function isStruck(task, entry) {
+  if (task.type === "project" || task.type === "adhoc") return task.status === "done";
+  if (task.type === "recurring") {
+    if (!entry) return false;
+    if (task.cycle === "daily") {
+      const c = entry.checks || {};
+      return DAY_KEYS.every((k) => c[k] === true);
+    }
+    return entry.doneDay != null;
+  }
+  return false;
+}
+
+/** entries 객체에서 키를 만든다. */
+export function entryKey(taskId, weekId) {
+  return `${taskId}|${weekId}`;
+}
+
+/**
+ * 마감 예정일 변경 기록을 추가한다. (CLAUDE.md 4.3) 순수 함수: 새 dueHistory 배열 반환.
+ * from===to면 변화 없음으로 보고 그대로 반환.
+ */
+export function recordDueChange(dueHistory, from, to, changedAt) {
+  const hist = Array.isArray(dueHistory) ? dueHistory.slice() : [];
+  if (from === to) return hist;
+  hist.push({ from: from ?? null, to: to ?? null, changedAt });
+  return hist;
+}
+
+/** 연기 횟수: from·to가 모두 있고 "더 늦은 날짜"로 바꾼 경우만 센다. (CLAUDE.md 4.3) */
+export function deferralCount(dueHistory) {
+  if (!Array.isArray(dueHistory)) return 0;
+  return dueHistory.filter((h) => h.from && h.to && h.to > h.from).length;
+}
+
+/** 최초 마감 예정일: 첫 기록의 from(있으면), 없으면 첫 기록의 to, 기록 없으면 current. */
+export function originalDue(dueHistory, current = null) {
+  if (!Array.isArray(dueHistory) || dueHistory.length === 0) return current;
+  return dueHistory[0].from ?? dueHistory[0].to ?? current;
+}
+
+/**
+ * weekId보다 "이전" 주차 중, filterFn을 만족하는 가장 최근 entry.
+ * (지난주 진척사항·차주 계획·직전 신호등·직전 미수행 판정에 사용. CLAUDE.md 5.4)
+ * entriesByKey: { "taskId|weekId": Entry }, weeks: 생성된 주차 ID 배열(정렬 무관).
+ * 반환: { weekId, entry } 또는 null.
+ */
+export function latestPriorEntry(entriesByKey, weeks, taskId, beforeWeekId, filterFn = () => true) {
+  const prior = weeks
+    .filter((w) => w < beforeWeekId)
+    .sort()
+    .reverse();
+  for (const w of prior) {
+    const e = entriesByKey[entryKey(taskId, w)];
+    if (e && !e.deleted && filterFn(e, w)) return { weekId: w, entry: e };
+  }
+  return null;
+}

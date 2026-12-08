@@ -1,7 +1,7 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=20";
+} from "./dates.js?v=22";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -158,4 +158,43 @@ export function orderBefore(list, dragId, targetId) {
   const next = orderKey(rest[ti]);
   const prev = ti > 0 ? orderKey(rest[ti - 1]) : next - 60000;
   return (prev + next) / 2;
+}
+
+// ── 상태 변경 (4.3 회신 대기, 5.3 완료·중단 주차) ──
+/**
+ * 상태를 바꾸고 따라오는 값을 맞춘다. task를 직접 바꾸고 돌려준다(updatedAt은 호출하는 쪽에서).
+ * - 완료(project·adhoc): doneWeek=weekId, doneDate=today / 되돌리면 null
+ * - 중단(recurring): stoppedWeek·stoppedDate / 되돌리면 null
+ * - 회신 대기(adhoc): waitingSince=today / 다른 상태로 바꾸면 null (대기 대상 텍스트는 유지)
+ */
+export function applyStatus(task, status, { weekId, today }) {
+  if (!status || task.status === status) return task;
+  task.status = status;
+  if (task.type === "project" || task.type === "adhoc") {
+    const done = status === "done";
+    task.doneWeek = done ? weekId : null;
+    task.doneDate = done ? today : null;
+  }
+  if (task.type === "recurring") {
+    const stopped = status === "stopped";
+    task.stoppedWeek = stopped ? weekId : null;
+    task.stoppedDate = stopped ? today : null;
+  }
+  if (task.type === "adhoc") task.waitingSince = status === "waiting" ? today : null;
+  return task;
+}
+
+// ── 직전 미수행 (4.2, 5.4) ──
+/** weekId 이전의 생성된 주차 중, 이 반복업무가 표시되는(주기상 해당) 가장 최근 주차. 없으면 null. */
+export function prevCycleWeek(task, weeks, weekId) {
+  const prior = weeks.filter((w) => w < weekId).sort().reverse();
+  return prior.find((w) => isVisible(task, w)) || null;
+}
+
+/** 직전 해당 주차에 수행하지 않았는지. 직전 해당 주차가 없으면 false. */
+export function missedPrev(task, data, weekId) {
+  const w = prevCycleWeek(task, data.weeks || [], weekId);
+  if (!w) return false;
+  const e = (data.entries || {})[entryKey(task.id, w)];
+  return !isStruck(task, e && !e.deleted ? e : undefined);
 }

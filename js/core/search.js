@@ -1,6 +1,6 @@
 // 업무 이력 검색 (순수 함수). CLAUDE.md 6장.
-import { thursdayInfo, weekIdOf } from "./dates.js?v=20";
-import { deferralCount } from "./rules.js?v=20";
+import { thursdayInfo, weekIdOf } from "./dates.js?v=22";
+import { deferralCount } from "./rules.js?v=22";
 
 const FIELD_LABEL = {
   title: "제목",
@@ -173,7 +173,9 @@ export function search(data, query = {}) {
       if (query.status && query.status !== "all") continue; // 메모는 상태 필터 대상 아님
       if (query.dateBasis === "noteDate" && (query.from || query.to)) {
         if (!inPeriod([note.date].filter(Boolean), query.from, query.to)) continue;
-      } else if (query.dateBasis && query.dateBasis !== "recordWeek" && (query.from || query.to)) {
+      } else if (query.dateBasis === "recordWeek" && (query.from || query.to)) {
+        if (!inPeriod([note.weekId].filter(Boolean), query.from, query.to)) continue; // 메모가 기록된 주차
+      } else if (query.dateBasis && (query.from || query.to)) {
         continue; // 메모는 등록/완료/마감 기준에 해당 없음
       }
       const matches = matchFields(noteFields(note), words);

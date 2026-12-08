@@ -1,24 +1,26 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=22";
+import { SAMPLE_DATA } from "./sample-data.js?v=23";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js?v=22";
+} from "./core/dates.js?v=23";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=22";
-import { search } from "./core/search.js?v=22";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=22";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=22";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=22";
-import * as C from "./controller.js?v=22";
-import { app } from "./ui/app.js?v=22";
-import { renderReview, startNewWeek } from "./ui/review.js?v=22";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=22";
-import { openHistory } from "./ui/history.js?v=22";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=22";
-import { renderSearch } from "./ui/search-view.js?v=22";
-import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=22";
+} from "./core/rules.js?v=23";
+import { search } from "./core/search.js?v=23";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=23";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=23";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=23";
+import * as C from "./controller.js?v=23";
+import { app } from "./ui/app.js?v=23";
+import { renderReview, startNewWeek } from "./ui/review.js?v=23";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=23";
+import { openHistory } from "./ui/history.js?v=23";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=23";
+import { renderSearch } from "./ui/search-view.js?v=23";
+import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=23";
+import { addWeek } from "./core/weeks.js?v=23";
+import { openLinkPicker } from "./ui/link-picker.js?v=23";
 
 const APP_VERSION = "0.5.0";
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
@@ -293,7 +295,7 @@ function renderProjects() {
           rowActs(task))));
 
     const projEl = dragTarget(el("div", { class: "proj hoverable" + (open ? " open" : ""), attrs: { "data-tid": task.id },
-      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a,.grip")) return; state.focusId = task.id; toggleExpand(task.id); } } }, info), task);
+      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a,.grip")) return; state.focusId = task.id; state.kbFocus = false; toggleExpand(task.id); } } }, info), task);
 
     if (open) {
       const prevCol = el("div", { class: "col prev" },
@@ -458,7 +460,7 @@ function renderAdhoc() {
         icon("i-down", "chev")),
       adhocSub(task, e));
     const row = el("div", { class: "wl wr" + (open ? " open" : ""), attrs: { "data-tid": task.id },
-      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a")) return; state.focusId = task.id; toggleExpand(task.id); } } },
+      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a")) return; state.focusId = task.id; state.kbFocus = false; toggleExpand(task.id); } } },
       toggle(task, done),
       el("span", { class: "dept", text: task.department || "" }),
       titleCell,
@@ -516,7 +518,7 @@ function relatedMemoBlock(task) {
   linked.forEach((n) => block.append(el("div", { class: "memoitem" },
     el("button", { class: "link", text: noteLabel(n), on: { click: () => openEdit(n) } }))));
   if (!src && linked.length === 0) block.append(el("div", { class: "ref", text: "연결된 메모 없음" }));
-  block.append(el("button", { class: "link addlink", text: "+ 메모 연결", on: { click: (e) => openMemoPicker(task, e.currentTarget) } }));
+  block.append(el("button", { class: "link addlink", text: "+ 메모 연결", on: { click: () => openMemoPicker(task) } }));
   return block;
 }
 const ST = { todo: ["미착수", "bn"], doing: ["진행중", "bb"], waiting: ["회신 대기", "bc"], done: ["완료", "bo"] };
@@ -855,41 +857,15 @@ function toggleLinkData(note, taskId) {
   if (i >= 0) note.relatedTaskIds.splice(i, 1); else note.relatedTaskIds.push(taskId);
   note.updatedAt = new Date().toISOString();
 }
-// 체크 목록 팝업. getItems: () => [{label, checked, onToggle}]. 닫을 때 전체 렌더.
-function openPicker(anchorBtn, title, getItems) {
-  closeMenu();
-  const menu = el("div", { class: "rowmenu pickmenu" }, el("div", { class: "pickhd", text: title }));
-  const listWrap = el("div", { class: "picklist" });
-  menu.append(listWrap);
-  function rebuild() {
-    listWrap.textContent = "";
-    const items = getItems();
-    if (items.length === 0) { listWrap.append(el("div", { class: "pickempty", text: "연결할 항목이 없습니다" })); return; }
-    items.forEach((it) => listWrap.append(el("button", {
-      class: "mi2 pickrow" + (it.checked ? " on" : ""),
-      on: { click: (e) => { e.stopPropagation(); it.onToggle(); rebuild(); } },
-    }, el("span", { class: "pchk" }, it.checked ? "✓" : ""), el("span", { class: "plbl", text: it.label }))));
-  }
-  rebuild();
-  const r = anchorBtn.getBoundingClientRect();
-  menu.style.position = "fixed";
-  menu.style.top = Math.min(r.bottom + 4, window.innerHeight - 320) + "px";
-  menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 280)) + "px";
-  document.body.append(menu);
-  state._menu = menu;
-  const onDoc = (e) => { if (!menu.contains(e.target)) { closeMenu(); render(); } };
-  menu._onDoc = onDoc;
-  setTimeout(() => document.addEventListener("mousedown", onDoc, true), 0);
+function openMemoPicker(task) {
+  openLinkPicker({ kind: "note", title: "관련 메모 연결", sub: task.title,
+    isLinked: (id) => (state.data.notes[id].relatedTaskIds || []).includes(task.id),
+    toggle: (id) => toggleLinkData(state.data.notes[id], task.id) });
 }
-function openMemoPicker(task, btn) {
-  openPicker(btn, `'${task.title}'에 연결할 메모`, () =>
-    Object.values(state.data.notes).filter((n) => !n.deleted).sort((a, b) => (a.date < b.date ? 1 : -1))
-      .map((n) => ({ label: noteLabel(n), checked: (n.relatedTaskIds || []).includes(task.id), onToggle: () => toggleLinkData(n, task.id) })));
-}
-function openTaskPicker(note, btn) {
-  openPicker(btn, `'${note.title || "메모"}'에 연결할 업무`, () =>
-    (state.data.tasks || []).filter((t) => !t.deleted)
-      .map((t) => ({ label: `[${TYPE_KO[t.type]}] ${t.title}`, checked: (note.relatedTaskIds || []).includes(t.id), onToggle: () => toggleLinkData(note, t.id) })));
+function openTaskPicker(note) {
+  openLinkPicker({ kind: "task", title: "관련 업무 연결", sub: note.title || noteLabel(note),
+    isLinked: (id) => (note.relatedTaskIds || []).includes(id),
+    toggle: (id) => toggleLinkData(note, id) });
 }
 
 // ── ⋯ 행 메뉴 ──
@@ -901,8 +877,8 @@ function openRowMenu(btn, task) {
   const r = btn.getBoundingClientRect();
   const isNote = taskKind(task) === "note";
   const linkItem = isNote
-    ? el("button", { class: "mi2", text: "업무 연결", on: { click: () => { closeMenu(); openTaskPicker(task, btn); } } })
-    : el("button", { class: "mi2", text: "메모 연결", on: { click: () => { closeMenu(); openMemoPicker(task, btn); } } });
+    ? el("button", { class: "mi2", text: "업무 연결", on: { click: () => { closeMenu(); openTaskPicker(task); } } })
+    : el("button", { class: "mi2", text: "메모 연결", on: { click: () => { closeMenu(); openMemoPicker(task); } } });
   const menu = el("div", { class: "rowmenu" },
     el("button", { class: "mi2", text: "편집", on: { click: () => { closeMenu(); openEdit(task); } } }),
     linkItem,
@@ -951,7 +927,8 @@ function render() {
   }
   if (state.focusId) {
     const fe = main.querySelector(`[data-tid="${CSS.escape(state.focusId)}"]`);
-    if (fe) { fe.classList.add("focused"); fe.scrollIntoView({ block: "nearest" }); }
+    // 테두리는 키보드(j/k)로 고를 때만. 마우스로 누른 행은 펼침만 하고 테두리를 그리지 않는다.
+    if (fe) { if (state.kbFocus) { fe.classList.add("focused"); fe.scrollIntoView({ block: "nearest" }); } }
     else state.focusId = null;
   }
   if (state.focusQuick) { state.focusQuick = false; main.querySelector(".qinput")?.focus(); }
@@ -964,7 +941,7 @@ function moveFocus(delta) {
   const ids = focusableTids(); if (!ids.length) return;
   let i = ids.indexOf(state.focusId);
   i = i < 0 ? (delta > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + delta));
-  state.focusId = ids[i]; render();
+  state.focusId = ids[i]; state.kbFocus = true; render();
 }
 function weekNav(delta) {
   const idx = state.data.weeks.indexOf(state.weekId), ni = idx + delta;
@@ -1010,6 +987,14 @@ function onKey(e) {
   }
 }
 document.addEventListener("keydown", onKey);
+// 키보드(j/k)로 고른 행 표시는 마우스·터치로 다른 곳을 누르면 지운다.
+document.addEventListener("pointerdown", (e) => {
+  if (!state.focusId) return;
+  const row = e.target.closest && e.target.closest("[data-tid]");
+  if (row && row.getAttribute("data-tid") === state.focusId) return;
+  state.focusId = null;
+  document.querySelectorAll("#main .focused").forEach((n) => n.classList.remove("focused"));
+}, true);
 
 // ── 명령 팔레트 (⌘K / /) ──
 /** 업무를 보여줄 주차: 지금 주차에 보이면 그대로, 아니면 보이는 생성 주차 중 가장 최근 */
@@ -1025,7 +1010,7 @@ function focusTask(t, weekId) {
   const w = weekId && state.data.weeks.includes(weekId) && isVisible(t, weekId) ? weekId : weekToShow(t);
   if (w) state.weekId = w;
   state.filter = { project: null, adhoc: null };
-  state.focusId = t.id;
+  state.focusId = null; // 키보드 선택 테두리는 남기지 않는다 — 잠깐 형광펜 강조만
   state.flashId = t.id;
   if (t.type === "adhoc") state.expanded.add(t.id);
   render();
@@ -1246,7 +1231,7 @@ function showSyncInfo() {
     actions: [{ label: "닫기", value: null }, { label: "지금 동기화", value: true, primary: true, onClick: () => C.syncNow() }] });
 }
 
-// ── 주차 만들기 (점검 화면은 다음 단계에서 연결) ──
+// ── 주차 만들기 ──
 function nextWeekToCreate() {
   const w = state.data.weeks;
   return addWeeks(w[w.length - 1], 1);
@@ -1254,7 +1239,7 @@ function nextWeekToCreate() {
 function createWeek(weekId) {
   state.view = "week";
   if (!state.data.weeks.includes(weekId)) {
-    state.data.weeks = [...state.data.weeks, weekId].sort();
+    addWeek(state.data, weekId, new Date().toISOString());
     state.weekId = weekId;
     render();
     C.snapshotNewWeek(weekId);
@@ -1520,7 +1505,7 @@ Object.assign(app, {
   shortWeek, fullWeek, struckText, strikeClass, statusBadge, healthBadge, dueEls, readList, makeEditable,
   cycleLabel, noteLabel, ensureEntry, getEntryAt: (taskId, weekId) => { const e = state.data.entries[entryKey(taskId, weekId)]; return e && !e.deleted ? e : undefined; },
   focusTask, weekToShow, openEdit, buildForm, deleteTask, gotoThisWeek, createWeek, nextWeekToCreate,
-  openNoteEditor, openHistory, openSearch, startNewWeek, openPicker, closeMenu, toggleLinkData, openPalette,
+  openNoteEditor, openHistory, openSearch, startNewWeek, closeMenu, toggleLinkData, openPalette,
   rememberDept, normDate, dateInput, setDue, handleListEnter, autoGrow, sbtn, setRow, desc, menuAt,
 });
 

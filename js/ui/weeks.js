@@ -1,9 +1,10 @@
 // 주차 이동·생성 (CLAUDE.md 5.2, 7.1)
 // [이번 주 ▾]: 생성된 주차 목록. 맨 위 "이번 주로 이동", 맨 아래 "+ 새 주차 만들기"(점검으로 연결)
 // [달력]: 생성된 주차를 달력에 표시. 날짜를 누르면 그 주차로 이동, 없는 주차면 만들지 묻는다.
-import { app } from "./app.js?v=22";
-import { el, dialog } from "./dom.js?v=22";
-import { weekIdOf, weekLabel, addDays, fmt, toDate } from "../core/dates.js?v=22";
+import { app } from "./app.js?v=23";
+import { el, dialog, toast } from "./dom.js?v=23";
+import { weekIdOf, weekLabel, addDays, fmt, toDate } from "../core/dates.js?v=23";
+import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=23";
 
 export function openWeekMenu(anchor) {
   const { state } = app;
@@ -22,9 +23,30 @@ export function openWeekMenu(anchor) {
     list,
     el("div", { class: "msep" }),
     item(`+ 새 주차 만들기 (${app.shortWeek(next)})`, () => app.startNewWeek(next), "add"),
-    item("달력에서 다른 주차 만들기…", () => openCalendar(anchor), "sub"));
+    item("달력에서 다른 주차 만들기…", () => openCalendar(anchor), "sub"),
+    el("div", { class: "msep" }),
+    item(`${app.shortWeek(state.weekId)} 삭제…`, () => deleteWeek(state.weekId), "sub del"));
   app.menuAt(anchor, menu, 260);
   list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+}
+
+/** 주차 삭제: 기록이 없는 주차만. 실수로 만든 주차를 정리하는 용도다. */
+export async function deleteWeek(w) {
+  const { state } = app;
+  const tw = weekIdOf(state.today);
+  const chk = canDeleteWeek(state.data, w, tw);
+  if (!chk.ok) {
+    await dialog({ title: `${app.shortWeek(w)}를 지울 수 없습니다`, body: chk.reason });
+    return;
+  }
+  const ok = await dialog({ title: `${app.fullWeek(w)}를 삭제할까요?`, body: "이 주차에는 기록이 없습니다. 삭제해도 업무는 그대로이며, 필요하면 다시 만들 수 있습니다.", dismissValue: false,
+    actions: [{ label: "취소", value: false }, { label: "주차 삭제", value: true, danger: true }] });
+  if (!ok) return;
+  removeWeek(state.data, w, new Date().toISOString());
+  const ws = state.data.weeks;
+  state.weekId = ws.includes(tw) && w > tw ? tw : ws.filter((x) => x < w).pop() || ws[0];
+  app.setView("week");
+  toast(`${app.shortWeek(w)}를 삭제했습니다`);
 }
 
 function goWeek(w) {

@@ -1,6 +1,7 @@
 // 충돌 병합 (순수 함수). CLAUDE.md 8.6장.
 // 레코드 단위로 합친다. 같은 레코드가 양쪽에 있으면 updatedAt이 최신인 쪽,
 // 같으면 remote를 채택. 삭제는 묘비(deleted:true)로 남아 병합 후에도 유지된다.
+import { mergeWeekLog, resolveWeeks } from "./weeks.js?v=23";
 
 /** 두 레코드 중 채택할 것. updatedAt 최신 우선, 같으면 remote(b). */
 function pick(a, b) {
@@ -68,18 +69,22 @@ export function sameData(a, b) {
 
 /**
  * 전체 데이터 병합. local(이 기기), remote(원격).
- * tasks: id 기준 / entries·notes: 키·id 기준 / weeks: 합집합 / settings·meta: updatedAt 최신.
+ * tasks: id 기준 / entries·notes: 키·id 기준 / weeks: 합집합 − 삭제(weekLog) / settings·meta: updatedAt 최신.
  */
 export function mergeData(local, remote) {
   const L = local || {};
   const R = remote || {};
-  return {
+  const out = {
     schemaVersion: Math.max(L.schemaVersion || 0, R.schemaVersion || 0),
     meta: pickByUpdatedAt(L.meta, R.meta),
     settings: pickByUpdatedAt(L.settings, R.settings),
     weeks: mergeWeeks(L.weeks, R.weeks),
+    weekLog: mergeWeekLog(L.weekLog, R.weekLog),
     tasks: mergeById(L.tasks, R.tasks),
     entries: mergeByKey(L.entries, R.entries),
     notes: mergeByKey(L.notes, R.notes),
   };
+  // 삭제한 주차는 합집합에서 뺀다(weekLog 최신 기준). 삭제 후 다른 기기가 기록을 남긴 주차는 유지.
+  out.weeks = resolveWeeks(out.weeks, out.weekLog, out);
+  return out;
 }

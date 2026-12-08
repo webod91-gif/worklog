@@ -1,6 +1,6 @@
 // 스키마 버전·마이그레이션 (순수 함수). CLAUDE.md 9장·17.4장.
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /** 신규·빈 데이터 구조. */
 export function emptyData(nowIso = new Date().toISOString(), device = "") {
@@ -9,6 +9,7 @@ export function emptyData(nowIso = new Date().toISOString(), device = "") {
     meta: { createdAt: nowIso, updatedAt: nowIso, lastDevice: device },
     settings: { departments: [], updatedAt: nowIso },
     weeks: [],
+    weekLog: {}, // 주차별 마지막 생성·삭제 기록 (v3)
     tasks: [],
     entries: {},
     notes: {},
@@ -18,6 +19,7 @@ export function emptyData(nowIso = new Date().toISOString(), device = "") {
 // 버전 N → N+1 변환 함수. (아직 실제 구버전은 없으나 골격을 둔다.)
 const MIGRATIONS = {
   1: (d) => ({ ...d, schemaVersion: 2 }),
+  2: (d) => ({ ...d, weekLog: {}, schemaVersion: 3 }), // 주차 삭제 기록
 };
 
 /** 구버전이 더 높은 schemaVersion을 만나면 던지는 오류. (17.4: 저장 금지) */
@@ -48,6 +50,7 @@ export function migrate(data) {
   d.settings = d.settings || { departments: [], updatedAt: d.meta.updatedAt || "" };
   if (!Array.isArray(d.settings.departments)) d.settings.departments = [];
   d.weeks = Array.isArray(d.weeks) ? d.weeks : [];
+  d.weekLog = d.weekLog && typeof d.weekLog === "object" ? d.weekLog : {};
   d.tasks = Array.isArray(d.tasks) ? d.tasks : [];
   d.entries = d.entries && typeof d.entries === "object" ? d.entries : {};
   d.notes = d.notes && typeof d.notes === "object" ? d.notes : {};

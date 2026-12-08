@@ -1,6 +1,8 @@
 // 주간 스냅샷 보관 규칙과 복원 (순수 함수). CLAUDE.md 8.7장.
 // 최근 N개(기본 12)만 남기고 오래된 것부터 삭제한다.
 
+import { mergeWeekLog, resolveWeeks } from "./weeks.js?v=23";
+
 export const MAX_SNAPSHOTS = 12;
 
 // 스냅샷 ID
@@ -78,15 +80,18 @@ export function replaceAuthoritative(current, incoming, nowIso = new Date().toIS
     return out;
   };
 
-  return {
+  const out = {
     ...inc,
     meta: { ...(inc.meta || {}), updatedAt: nowIso },
     settings: { departments: [], ...(inc.settings || {}), updatedAt: nowIso },
     weeks: [...new Set([...(cur.weeks || []), ...(inc.weeks || [])])].sort(),
+    weekLog: mergeWeekLog(cur.weekLog, inc.weekLog),
     tasks,
     entries: byKey(inc.entries, cur.entries),
     notes: byKey(inc.notes, cur.notes),
   };
+  out.weeks = resolveWeeks(out.weeks, out.weekLog, out);
+  return out;
 }
 
 /** 의미 있는 기록이 있는지(업무·메모·주차 기록 중 하나라도). */

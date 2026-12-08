@@ -3,11 +3,12 @@
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=22";
-import { el, icon, dialog, toast } from "./dom.js?v=22";
-import { weekIdOf } from "../core/dates.js?v=22";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=22";
-import { isStruck } from "../core/rules.js?v=22";
+import { app } from "./app.js?v=23";
+import { el, icon, dialog, toast } from "./dom.js?v=23";
+import { weekIdOf } from "../core/dates.js?v=23";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=23";
+import { isStruck } from "../core/rules.js?v=23";
+import { openLinkPicker } from "./link-picker.js?v=23";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -58,6 +59,7 @@ export function openNoteEditor(n) {
   const b = cur.els.body;
   b.focus();
   b.setSelectionRange(b.value.length, b.value.length);
+  grow();
 }
 
 function build(n) {
@@ -90,7 +92,7 @@ function build(n) {
 
   els.body = el("textarea", { class: "ne-body", attrs: { "aria-label": "본문", placeholder: "내용을 바로 적으세요. '- '로 시작하면 다음 줄도 목록으로 이어집니다." } });
   els.body.value = n.body || "";
-  els.body.addEventListener("input", () => { typed(); write({ body: els.body.value }); });
+  els.body.addEventListener("input", () => { typed(); write({ body: els.body.value }); grow(); });
   els.body.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
     const r = listEnter(els.body.value, els.body.selectionStart);
@@ -98,7 +100,7 @@ function build(n) {
     e.preventDefault();
     els.body.value = r.value;
     els.body.setSelectionRange(r.pos, r.pos);
-    typed(); write({ body: els.body.value });
+    typed(); write({ body: els.body.value }); grow();
   });
 
   // 하단: 관련 업무 · 후속 업무 · [후속 업무 추가] · 저장 상태
@@ -109,14 +111,16 @@ function build(n) {
     on: { pointerdown: () => { pickedText = selectedText(); }, click: () => { const t = pickedText || selectedText(); pickedText = ""; openFollowUp(t); } } });
   els.status = el("span", { class: "ne-status", attrs: { "aria-live": "polite" } });
   const del = el("button", { class: "link ne-del", text: "메모 삭제", attrs: { type: "button" }, on: { click: () => deleteNote() } });
-  const foot = el("div", { class: "ne-foot" }, els.rel, els.follow, el("div", { class: "ne-actions" }, addFollow, del, el("span", { class: "ne-sp" }), els.status));
+  // 스크롤은 한 곳(.ne-scroll)에서만 한다. 본문은 내용만큼 늘어나고, 아래 버튼 줄은 고정.
+  els.scroll = el("div", { class: "ne-scroll" }, els.week, els.title, els.body, el("div", { class: "ne-foot" }, els.rel, els.follow));
+  const actions = el("div", { class: "ne-actions" }, addFollow, del, el("span", { class: "ne-sp" }), els.status);
 
   const resize = el("div", { class: "ne-resize", attrs: { title: "끌어서 폭 조절", "aria-hidden": "true" } });
   resize.addEventListener("pointerdown", startResize);
 
-  panel.append(resize, top, els.week, els.title, els.body, foot);
+  panel.append(resize, top, els.scroll, actions);
   panel.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.querySelector(".dlg-back,.pickmenu")) { e.preventDefault(); closeNoteEditor(); }
+    if (e.key === "Escape" && !document.querySelector(".dlg-back")) { e.preventDefault(); closeNoteEditor(); }
   });
   document.body.append(panel);
   document.body.classList.add("ne-open");
@@ -125,8 +129,10 @@ function build(n) {
   cur.panel = panel;
   cur.els = els;
   fitViewport();
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitViewport);
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", fitViewport); window.visualViewport.addEventListener("scroll", fitViewport); }
+  window.addEventListener("resize", fitViewport);
   updatePlaceholder();
+  grow();
   refreshNoteEditor();
   setStatus(n.updatedAt && inserted() ? "saved" : "");
 }
@@ -191,7 +197,7 @@ export function refreshNoteEditor() {
   const linked = (n.relatedTaskIds || []).map((id) => tasks.find((t) => t.id === id)).filter((t) => t && !t.deleted);
   const chips = el("div", { class: "ne-chips" });
   linked.forEach((t) => chips.append(taskChip(t)));
-  chips.append(el("button", { class: "link addlink", text: "+ 업무 연결", attrs: { type: "button" }, on: { click: (e) => pickTasks(e.currentTarget) } }));
+  chips.append(el("button", { class: "link addlink", text: "+ 업무 연결", attrs: { type: "button" }, on: { click: () => pickTasks() } }));
   rel.append(chips);
 
   const fol = cur.els.follow;
@@ -219,15 +225,12 @@ function gotoTask(t) {
   else app.focusTask(t);
 }
 
-function pickTasks(btn) {
-  const { state } = app;
+function pickTasks() {
   const n = persist();
-  const order = { project: 0, adhoc: 1, recurring: 2 };
-  app.openPicker(btn, "이 메모와 연결할 업무", () => state.data.tasks
-    .filter((t) => !t.deleted)
-    .sort((a, b) => ((a.status === "done" || a.status === "stopped") - (b.status === "done" || b.status === "stopped")) || order[a.type] - order[b.type])
-    .map((t) => ({ label: `[${app.TYPE_KO[t.type]}] ${t.title}`, checked: (n.relatedTaskIds || []).includes(t.id),
-      onToggle: () => { app.toggleLinkData(n, t.id); cur.lastWriteAt = n.updatedAt; } })));
+  openLinkPicker({ kind: "task", title: "관련 업무 연결", sub: n.title || autoNoteTitle(n),
+    isLinked: (id) => (n.relatedTaskIds || []).includes(id),
+    toggle: (id) => { app.toggleLinkData(n, id); cur.lastWriteAt = n.updatedAt; },
+    onClose: () => { app.changed(); } });
 }
 
 /** [후속 업무 추가]: 주간 업무 추가 창. 고른 본문 텍스트를 업무 내용에 미리 채운다. */
@@ -304,21 +307,57 @@ export async function closeNoteEditor() {
 function teardown() {
   if (!cur) return;
   clearTimeout(cur.saveT);
-  if (window.visualViewport) window.visualViewport.removeEventListener("resize", fitViewport);
+  if (window.visualViewport) { window.visualViewport.removeEventListener("resize", fitViewport); window.visualViewport.removeEventListener("scroll", fitViewport); }
+  window.removeEventListener("resize", fitViewport);
   cur.panel.remove();
+  unlockPage();
   document.body.classList.remove("ne-open");
   cur = null;
   app.changed();
 }
 
-// 아이폰: 키보드가 올라오면 보이는 영역에 맞춰 시트 높이를 줄여 입력 줄이 가려지지 않게 한다.
+/** 본문 칸을 내용만큼 늘린다. 입력 줄이 화면 아래로 내려가면 스크롤을 따라 내린다. */
+function grow() {
+  if (!cur) return;
+  const b = cur.els.body, sc = cur.els.scroll;
+  const keep = sc.scrollTop;
+  b.style.flex = "none"; // 늘어난 칸 높이가 아니라 내용 높이를 재기 위해 잠시 끈다
+  b.style.height = "auto";
+  const h = b.scrollHeight;
+  b.style.flex = "";
+  b.style.height = h + "px";
+  sc.scrollTop = keep;
+  if (document.activeElement === b && b.selectionEnd === b.value.length) {
+    const bottom = b.offsetTop + b.offsetHeight + 8;
+    if (bottom > sc.scrollTop + sc.clientHeight) sc.scrollTop = bottom - sc.clientHeight;
+  }
+}
+
+const isSheet = () => window.matchMedia("(max-width:1023px)").matches;
+
+// 아이폰·아이패드 세로: 전체 화면 시트. 뒤 화면이 함께 스크롤되지 않게 고정하고,
+// 키보드가 올라오면 보이는 영역(visualViewport)에 시트를 맞춰 입력 줄이 가려지지 않게 한다.
+let lockY = null;
+function lockPage() {
+  if (lockY != null) return;
+  lockY = window.scrollY;
+  Object.assign(document.body.style, { position: "fixed", top: `-${lockY}px`, left: "0", right: "0", width: "100%" });
+}
+function unlockPage() {
+  if (lockY == null) return;
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "" });
+  window.scrollTo(0, lockY);
+  lockY = null;
+}
 function fitViewport() {
   if (!cur) return;
   const vv = window.visualViewport;
-  const sheet = window.matchMedia("(max-width:1023px)").matches;
-  if (!vv || !sheet) { cur.panel.style.height = ""; cur.panel.style.top = ""; return; }
+  if (!isSheet()) { unlockPage(); cur.panel.style.height = ""; cur.panel.style.top = ""; return; }
+  lockPage();
+  if (!vv) return;
   cur.panel.style.height = vv.height + "px";
   cur.panel.style.top = vv.offsetTop + "px";
+  grow();
 }
 
 function startResize(e) {

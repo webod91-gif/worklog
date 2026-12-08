@@ -1,7 +1,7 @@
 // 개발·둘러보기용 샘플 데이터 (가상의 부서·업무). CLAUDE.md 9장 스키마.
 // 실제 배포에서는 첫 실행 시 빈 데이터로 시작한다(17.3).
 export const SAMPLE_DATA = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   meta: { createdAt: "2026-09-07T09:00:00Z", updatedAt: "2026-09-18T09:00:00Z", lastDevice: "맥북" },
   settings: { departments: ["인사부", "여신기획부", "리스크관리부", "경영기획부", "IB그룹"], updatedAt: "2026-09-18T09:00:00Z" },
   weeks: ["2026-09-07", "2026-09-14"],

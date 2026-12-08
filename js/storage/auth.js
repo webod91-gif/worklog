@@ -1,6 +1,6 @@
 // Google 로그인(GIS 토큰 방식). CLAUDE.md 8.1장.
 // 접근 토큰은 이 모듈의 변수(메모리)에만 둔다. 콘솔 출력·영구 저장 금지.
-import { CONFIG } from "../config.js?v=23";
+import { CONFIG } from "../config.js?v=24";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";

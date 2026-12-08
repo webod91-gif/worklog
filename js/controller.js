@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=23";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=23";
-import { DriveAdapter } from "./storage/gdrive.js?v=23";
-import { SyncEngine } from "./storage/sync.js?v=23";
-import * as auth from "./storage/auth.js?v=23";
-import { emptyData, migrate } from "./core/schema.js?v=23";
-import { mergeData } from "./core/merge.js?v=23";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=23";
-import { todayStr, weekIdOf } from "./core/dates.js?v=23";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=23";
+import * as idb from "./storage/idb.js?v=24";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=24";
+import { DriveAdapter } from "./storage/gdrive.js?v=24";
+import { SyncEngine } from "./storage/sync.js?v=24";
+import * as auth from "./storage/auth.js?v=24";
+import { emptyData, migrate } from "./core/schema.js?v=24";
+import { mergeData } from "./core/merge.js?v=24";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=24";
+import { todayStr, weekIdOf } from "./core/dates.js?v=24";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=24";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -165,6 +165,12 @@ export function reconnect({ silent = false, consent = false } = {}) {
 }
 
 function authFailed(e, { silent = false, retry } = {}) {
+  // 첫 탭이 Google 로그인 스크립트 준비 전이었으면 실패로 보지 않고, 준비되면 다음 탭을 다시 기다린다.
+  if (silent && e && e.code === "notready") {
+    auth.loadGis().then(() => { if (ctl.mode === "gdrive" && !auth.getToken()) auth.armSilentReconnect(() => reconnect({ silent: true })); }).catch(() => {});
+    if (ctl.engine && ctl.mode === "gdrive") ctl.engine._status("auth", { waiting: true });
+    return;
+  }
   if (silent) { silentFailed = true; auth.disarmSilentReconnect(); }
   if (ctl.engine && ctl.mode === "gdrive") ctl.engine._status("auth");
   const code = e && e.code;
@@ -465,7 +471,11 @@ export function syncLabel(s = ctl.status) {
     case "synced": return { text: `✓ 동기화됨 ${hhmm(s.at)}`.trim(), tone: "ok" };
     case "saving": return { text: s.connecting ? "↻ 연결 중…" : "↻ 저장 중…", tone: "muted" };
     case "pending": return { text: s.offline ? "● 저장 대기 (오프라인)" : s.retrying ? "● 저장 대기 (재시도 중)" : "● 저장 대기", tone: "ct" };
-    case "auth": return { text: s.waiting ? "● Google 연결 대기" : "● 저장 대기", tone: "ct", reconnect: true };
+    // 토큰은 메모리에만 두므로 앱을 열 때마다 첫 탭에서 조용히 다시 연결한다.
+    // 그 자동 연결이 실패했을 때만 [Google 다시 연결] 버튼을 보인다.
+    case "auth": return silentFailed
+      ? { text: "● 저장 대기", tone: "ct", reconnect: true }
+      : { text: "↻ 누르면 동기화", tone: "muted" };
     default: return { text: "", tone: "muted" };
   }
 }

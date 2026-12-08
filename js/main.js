@@ -1,26 +1,26 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=23";
+import { SAMPLE_DATA } from "./sample-data.js?v=24";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js?v=23";
+} from "./core/dates.js?v=24";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=23";
-import { search } from "./core/search.js?v=23";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=23";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=23";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=23";
-import * as C from "./controller.js?v=23";
-import { app } from "./ui/app.js?v=23";
-import { renderReview, startNewWeek } from "./ui/review.js?v=23";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=23";
-import { openHistory } from "./ui/history.js?v=23";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=23";
-import { renderSearch } from "./ui/search-view.js?v=23";
-import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=23";
-import { addWeek } from "./core/weeks.js?v=23";
-import { openLinkPicker } from "./ui/link-picker.js?v=23";
+} from "./core/rules.js?v=24";
+import { search } from "./core/search.js?v=24";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=24";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=24";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=24";
+import * as C from "./controller.js?v=24";
+import { app } from "./ui/app.js?v=24";
+import { renderReview, startNewWeek } from "./ui/review.js?v=24";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=24";
+import { openHistory } from "./ui/history.js?v=24";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=24";
+import { renderSearch } from "./ui/search-view.js?v=24";
+import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=24";
+import { addWeek } from "./core/weeks.js?v=24";
+import { openLinkPicker } from "./ui/link-picker.js?v=24";
 
 const APP_VERSION = "0.5.0";
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
@@ -1181,7 +1181,7 @@ function fillPill(node) {
   node.textContent = "";
   const L = C.syncLabel();
   node.append(el("button", { class: "sync-t " + (L.tone || ""), text: L.text, attrs: { type: "button", title: "동기화 상태 자세히" },
-    on: { click: () => showSyncInfo() } }));
+    on: { click: () => { if (C.ctl.status.kind === "auth" && !L.reconnect) return; /* 첫 탭 자동 연결이 처리 */ showSyncInfo(); } } }));
   if (L.reconnect) {
     node.append(el("button", { class: "sync-re", text: "Google 다시 연결", attrs: { type: "button", "data-auth": "" },
       on: { click: () => C.reconnect() } }));

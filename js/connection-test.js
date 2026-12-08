@@ -7,7 +7,7 @@ function input(id){ return document.getElementById(id); }
 // --- config.js에서 클라이언트 ID를 불러오되, 없으면 무시 ---
 let cfgScopes = "https://www.googleapis.com/auth/drive.appdata openid email";
 try {
-  const mod = await import("./config.js?v=23");
+  const mod = await import("./config.js?v=24");
   if (mod?.CONFIG?.GOOGLE_CLIENT_ID) input("cid").value = mod.CONFIG.GOOGLE_CLIENT_ID;
   if (mod?.CONFIG?.SCOPES) cfgScopes = mod.CONFIG.SCOPES;
 } catch (_) { /* config.js가 아직 없으면 무시 */ }

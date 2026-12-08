@@ -1,28 +1,29 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=24";
+import { SAMPLE_DATA } from "./sample-data.js?v=25";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js?v=24";
+} from "./core/dates.js?v=25";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=24";
-import { search } from "./core/search.js?v=24";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=24";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=24";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=24";
-import * as C from "./controller.js?v=24";
-import { app } from "./ui/app.js?v=24";
-import { renderReview, startNewWeek } from "./ui/review.js?v=24";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=24";
-import { openHistory } from "./ui/history.js?v=24";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=24";
-import { renderSearch } from "./ui/search-view.js?v=24";
-import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=24";
-import { addWeek } from "./core/weeks.js?v=24";
-import { openLinkPicker } from "./ui/link-picker.js?v=24";
+} from "./core/rules.js?v=25";
+import { search } from "./core/search.js?v=25";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=25";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=25";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=25";
+import * as C from "./controller.js?v=25";
+import { app } from "./ui/app.js?v=25";
+import { renderReview, startNewWeek } from "./ui/review.js?v=25";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=25";
+import { openHistory } from "./ui/history.js?v=25";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=25";
+import { renderSearch } from "./ui/search-view.js?v=25";
+import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=25";
+import { addWeek } from "./core/weeks.js?v=25";
+import { openLinkPicker } from "./ui/link-picker.js?v=25";
+import { openGuide } from "./ui/guide.js?v=25";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=25";
 
-const APP_VERSION = "0.5.0";
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
 
@@ -1363,13 +1364,15 @@ function renderStart() {
         el("span", { text: "로그인 없이 바로 씁니다. 다른 기기와 동기화되지 않고, 브라우저 데이터를 지우면 함께 사라질 수 있습니다." }))),
     el("div", { class: "start-note" },
       el("p", { text: "업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다." }),
-      el("p", { text: "회사 정보보호 지침에서 허용하는 범위의 내용만 입력하세요." })),
+      el("p", { text: "회사 정보보호 지침에서 허용하는 범위의 내용만 입력하세요." }),
+      el("p", {}, el("a", { attrs: { href: "privacy.html" }, text: "개인정보 처리 안내" }))),
     el("button", { class: "link", text: "샘플 데이터로 둘러보기", on: { click: () => onStartSample() } }));
 }
 function enterWeek() { state.view = "week"; state.weekId = null; pickWeek(); render(); }
-function onStartGoogle() { C.startGoogle().then((ok) => { if (ok) enterWeek(); }); }
-async function onStartLocal() { adopt(await C.startLocal()); enterWeek(); }
-function onStartSample() { adopt(C.startSample(SAMPLE_DATA)); enterWeek(); }
+// 처음 시작한 직후 사용 안내를 한 번 보여준다(17.2). 설정 > [사용 안내]에서 다시 볼 수 있다.
+function onStartGoogle() { C.startGoogle().then((ok) => { if (ok) { enterWeek(); openGuide({ first: true }); } }); }
+async function onStartLocal() { adopt(await C.startLocal()); enterWeek(); openGuide({ first: true }); }
+function onStartSample() { adopt(C.startSample(SAMPLE_DATA)); enterWeek(); openGuide({ first: true }); }
 
 // ── 설정 화면 (7.4) ──
 function sbtn(label, fn, cls = "", attrs = {}) {
@@ -1474,7 +1477,11 @@ function renderSettings() {
 
   // 앱 정보
   out.push(setCard("앱 정보", setRow("버전", APP_VERSION),
-    desc("업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다.")));
+    desc("업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다."),
+    el("div", { class: "setact" },
+      sbtn("사용 안내", () => openGuide()),
+      sbtn("변경 내역", () => openChangelog()),
+      el("a", { class: "tb", attrs: { href: "privacy.html" }, text: "개인정보 처리 안내" }))));
   return el("div", { class: "settings" }, ...out);
 }
 
@@ -1496,6 +1503,56 @@ async function loadBackupList(box) {
     box.textContent = "";
     box.append(desc(e && e.code === "auth" ? "Google에 연결하면 드라이브의 백업 목록이 보입니다." : "백업 목록을 불러오지 못했습니다. 인터넷 연결을 확인하세요."));
   }
+}
+
+// ── 변경 내역 (7.4 앱 정보, 17.4) ──
+function openChangelog() {
+  const body = CHANGELOG.map((c) => el("div", { class: "chg" },
+    el("b", { text: `${c.version}` }), el("span", { class: "chg-d", text: ` · ${c.date}` }),
+    el("ul", { class: "dlg-list" }, ...c.items.map((t) => el("li", { text: t })))));
+  return dialog({ title: "변경 내역", body, actions: [{ label: "닫기", value: null, primary: true }] });
+}
+// 업데이트로 버전이 바뀌었으면 한 번 알려 준다.
+const SEEN_VERSION_KEY = "worklog.seenVersion"; // 마지막으로 연 앱 버전(개인 정보 아님)
+function noticeUpdated() {
+  let prev = null;
+  try { prev = localStorage.getItem(SEEN_VERSION_KEY); localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION); } catch { return; }
+  if (prev && prev !== APP_VERSION) showBar(`${APP_VERSION} 버전으로 업데이트했습니다`, "변경 내역", () => openChangelog());
+}
+
+// ── 홈 화면 앱: 서비스 워커와 새 버전 안내 (11장) ──
+function showBar(text, label, fn) {
+  document.querySelector(".upbar")?.remove();
+  const bar = el("div", { class: "upbar", attrs: { role: "status" } },
+    el("span", { text }),
+    el("button", { class: "tb sm pri", text: label, attrs: { type: "button" }, on: { click: () => { bar.remove(); fn(); } } }),
+    el("button", { class: "upx", text: "✕", attrs: { type: "button", "aria-label": "닫기" }, on: { click: () => bar.remove() } }));
+  document.body.append(bar);
+}
+function registerSW() {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+  let updating = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (updating) location.reload(); });
+  const offer = (w) => showBar("새 버전이 있습니다", "새로고침", async () => {
+    updating = true;
+    try { await closeNoteEditorIfOpen(); await Promise.race([C.ctl.engine?.flush(), new Promise((r) => setTimeout(r, 3000))]); } catch { /* 저장은 다음 실행 때 이어서 */ }
+    w.postMessage({ type: "SKIP_WAITING" });
+  });
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      if (!w) return;
+      w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) offer(w); });
+    });
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+    setInterval(check, 60 * 60 * 1000);
+  }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
+}
+async function closeNoteEditorIfOpen() {
+  const m = await import("./ui/note-editor.js?v=25");
+  if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 
 // ── 화면 모듈과 공유 (ui/app.js) ──
@@ -1535,3 +1592,5 @@ function checkToday() {
 setInterval(checkToday, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkToday(); });
 startApp();
+registerSW();
+noticeUpdated();

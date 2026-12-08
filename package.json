@@ -1,9 +1,9 @@
 {
   "name": "worklog",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "주간업무일지 — 핵심 로직 테스트용 (앱은 빌드 없이 순수 HTML/CSS/JS로 동작)",
+  "description": "주간업무일지 — 빌드 없이 순수 HTML/CSS/JS로 동작하는 PWA",
   "scripts": {
     "test": "node --test \"tests/**/*.test.js\""
   }

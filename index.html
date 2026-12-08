@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="주간업무일지">
 <meta name="theme-color" content="#F6F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111615" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="css/app.css?v=24">
+<link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body>
 <!-- 아이콘 스프라이트 (Lucide 계열, 앱 내장) -->
@@ -37,11 +37,14 @@
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6M10.5 6.5l1.2-1.2a3.5 3.5 0 0 1 5 5l-1.2 1.2M13.5 17.5l-1.2 1.2a3.5 3.5 0 0 1-5-5l1.2-1.2"/></symbol>
 <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M8.5 9H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1.5M12 3v12M8.5 6.5 12 3l3.5 3.5"/></symbol>
+<symbol id="i-addsq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
 </defs></svg>
 
 <div class="app">
   <aside class="side">
-    <div class="logo"><span class="lg"><svg class="i"><use href="#i-cbx"/></svg></span>주간업무일지</div>
+    <div class="logo"><img class="lg" src="icons/icon.svg?v=2" alt="">주간업무일지</div>
     <button class="mi on" data-view="week"><svg class="i"><use href="#i-cal"/></svg>이번 주</button>
     <button class="mi" data-view="projects"><svg class="i"><use href="#i-fold"/></svg>프로젝트</button>
     <button class="mi" data-view="recurring"><svg class="i"><use href="#i-rep"/></svg>반복 업무</button>
@@ -56,6 +59,6 @@
   <main id="main"><!-- JS 렌더 --></main>
 </div>
 
-<script type="module" src="js/main.js?v=24"></script>
+<script type="module" src="js/main.js?v=25"></script>
 </body>
 </html>

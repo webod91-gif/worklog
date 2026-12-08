@@ -32,7 +32,7 @@ main{padding:20px 32px 60px 36px;max-width:1320px}
 /* ===== 사이드바 ===== */
 aside.side{background:var(--sheet);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:0 10px 24px}
-.logo .lg{width:30px;height:30px;border-radius:10px;background:var(--fp);color:var(--on-fp);display:grid;place-items:center}.logo .lg svg{width:17px;height:17px}
+.logo .lg{width:30px;height:30px;border-radius:9px;display:block}
 .mi{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--ink);background:none;border:0;width:100%;text-align:left;font-size:15px}
 .mi svg{color:var(--pencil)}
 .mi:hover{background:var(--hover)}
@@ -784,3 +784,32 @@ mark{background:linear-gradient(transparent 20%,var(--marker) 20%,var(--marker) 
   .lp-back{align-items:flex-end;padding:0}
   .lp{width:100%;height:88vh;height:88dvh;border-radius:20px 20px 0 0}
 }
+
+/* ── 사용 안내 (17.2) ── */
+.dlg.gd{width:500px;padding:22px 24px 18px}
+.gd-dots{display:flex;gap:6px;margin-bottom:14px}
+.gd-dots i{width:6px;height:6px;border-radius:50%;background:var(--rule)}
+.gd-dots i.on{width:18px;border-radius:3px;background:var(--fp)}
+.dlg.gd h3{font-size:20px;margin-bottom:4px}
+.gd-lead{margin:0 0 6px;color:var(--pencil);font-size:15px}
+.gd-body{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.gd-step{display:flex;gap:12px;align-items:flex-start}
+.gd-step b{font-size:15px;display:block}
+.gd-step p{margin:2px 0 0;font-size:14px;color:var(--pencil);line-height:1.55}
+.gd-ic{flex:none;width:38px;height:38px;border-radius:12px;background:var(--select);color:var(--fp-t);display:grid;place-items:center}
+.gd-ic .i{width:20px;height:20px}
+.gd-sub{margin:6px 0 -2px;font-size:13px;font-weight:700;color:var(--pencil)}
+.gd-note{margin:2px 0 0;font-size:13px;color:var(--pencil);background:var(--paper);border-radius:12px;padding:10px 12px}
+.gd-more{margin:0;font-size:14px}
+.gd-more a{color:var(--fp-t);font-weight:600}
+.start-note a{color:var(--fp-t);font-weight:600}
+.chg{margin-bottom:10px}
+.chg-d{color:var(--pencil);font-size:13px}
+.setact a.tb{text-decoration:none}
+
+/* ── 새 버전 안내 띠 ── */
+.upbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:400;display:flex;align-items:center;gap:12px;
+  background:var(--ink);color:var(--sheet);border-radius:16px;padding:10px 10px 10px 18px;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.25);width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;word-break:keep-all}
+.upbar .tb.sm{cursor:pointer}
+.upx{border:0;background:none;color:inherit;opacity:.6;font-size:13px;width:32px;height:32px;cursor:pointer}
+@media print{.upbar{display:none!important}}

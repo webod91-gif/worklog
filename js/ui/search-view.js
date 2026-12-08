@@ -1,11 +1,11 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=25";
-import { el, icon } from "./dom.js?v=25";
-import { search } from "../core/search.js?v=25";
-import { md } from "../core/dates.js?v=25";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=25";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=25";
+import { app } from "./app.js?v=26";
+import { el, icon } from "./dom.js?v=26";
+import { search } from "../core/search.js?v=26";
+import { md } from "../core/dates.js?v=26";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=26";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=26";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "진행 중"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];
@@ -97,9 +97,9 @@ export function renderSearch() {
     el("div", { class: "sfoot" }, reset));
 
   const head = el("div", { class: "hd" },
+    el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", type: "button" }, on: { click: () => app.openNav() } }, icon("i-menu")),
     el("div", { class: "ttl" }, el("h1", { text: "검색" }), el("span", { class: "range", text: "업무명·코멘트·진척사항·메모를 전 주차에서 찾습니다" })),
     el("div", { class: "tools" },
-      el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", type: "button" }, on: { click: () => app.openPalette() } }, icon("i-menu")),
       el("button", { class: "tb", text: "이번 주로 돌아가기", attrs: { type: "button" }, on: { click: () => app.gotoThisWeek() } })));
 
   const resCard = el("section", { class: "card sres" },

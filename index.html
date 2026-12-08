@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="주간업무일지">
 <meta name="theme-color" content="#F6F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111615" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="css/app.css?v=25">
+<link rel="stylesheet" href="css/app.css?v=26">
 </head>
 <body>
 <!-- 아이콘 스프라이트 (Lucide 계열, 앱 내장) -->
@@ -40,6 +40,9 @@
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M8.5 9H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1.5M12 3v12M8.5 6.5 12 3l3.5 3.5"/></symbol>
 <symbol id="i-addsq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
 </defs></svg>
 
 <div class="app">
@@ -51,6 +54,7 @@
     <button class="mi" data-view="adhoc"><svg class="i"><use href="#i-cbx"/></svg>주간 업무</button>
     <button class="mi" data-view="notes"><svg class="i"><use href="#i-doc"/></svg>회의·연수 메모</button>
     <button class="mi" data-view="done"><svg class="i"><use href="#i-cir"/></svg>완료</button>
+    <button class="mi drawer-only" data-act="report"><svg class="i"><use href="#i-copy"/></svg>보고용 복사</button>
     <div class="foot">
       <button class="mi" data-view="settings" style="padding:0;color:var(--ink)"><svg class="i"><use href="#i-gear"/></svg>설정</button>
       <span id="syncState"></span>
@@ -59,6 +63,6 @@
   <main id="main"><!-- JS 렌더 --></main>
 </div>
 
-<script type="module" src="js/main.js?v=25"></script>
+<script type="module" src="js/main.js?v=26"></script>
 </body>
 </html>

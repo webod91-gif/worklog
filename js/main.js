@@ -1,28 +1,28 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=25";
+import { SAMPLE_DATA } from "./sample-data.js?v=26";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js?v=25";
+} from "./core/dates.js?v=26";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=25";
-import { search } from "./core/search.js?v=25";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=25";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=25";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=25";
-import * as C from "./controller.js?v=25";
-import { app } from "./ui/app.js?v=25";
-import { renderReview, startNewWeek } from "./ui/review.js?v=25";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=25";
-import { openHistory } from "./ui/history.js?v=25";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=25";
-import { renderSearch } from "./ui/search-view.js?v=25";
-import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=25";
-import { addWeek } from "./core/weeks.js?v=25";
-import { openLinkPicker } from "./ui/link-picker.js?v=25";
-import { openGuide } from "./ui/guide.js?v=25";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=25";
+} from "./core/rules.js?v=26";
+import { search } from "./core/search.js?v=26";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=26";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=26";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=26";
+import * as C from "./controller.js?v=26";
+import { app } from "./ui/app.js?v=26";
+import { renderReview, startNewWeek } from "./ui/review.js?v=26";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=26";
+import { openHistory } from "./ui/history.js?v=26";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=26";
+import { renderSearch } from "./ui/search-view.js?v=26";
+import { openWeekMenu, openCalendar } from "./ui/weeks.js?v=26";
+import { addWeek } from "./core/weeks.js?v=26";
+import { openLinkPicker } from "./ui/link-picker.js?v=26";
+import { openGuide } from "./ui/guide.js?v=26";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=26";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -105,19 +105,26 @@ function renderHeader() {
   nextBtn.disabled = idx >= state.data.weeks.length - 1;
 
   const [, range] = /\((.+)\)/.exec(weekLabel(state.weekId)) || [];
+  // 상단 바 배열 규칙:
+  //  왼쪽 = [☰(사이드바가 없을 때)] 주차 제목 / 기간·동기화 상태
+  //  오른쪽 = 보조 도구 → 주요 버튼(메모 쓰기)은 항상 맨 오른쪽
+  //  아이폰·아이패드 세로: 주차 제목을 눌러 주차 메뉴, 도구는 [검색][메모 쓰기] 아이콘 두 개만
   const head = el("div", { class: "hd" },
+    el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", "aria-expanded": "false" }, on: { click: () => openNav() } }, icon("i-menu")),
     el("div", { class: "ttl" },
-      el("h1", { text: weekLabel(state.weekId).split(" (")[0] }),
-      el("span", { class: "range", text: range || "" })),
+      el("h1", {}, el("button", { class: "wkbtn", attrs: { type: "button", "aria-haspopup": "menu", title: "주차 이동" }, on: { click: (e) => openWeekMenu(e.currentTarget) } },
+        el("span", { class: "wk-full", text: weekLabel(state.weekId).split(" (")[0] }),
+        el("span", { class: "wk-short", text: shortWeek(state.weekId) }),
+        icon("i-down", "wk-chev"))),
+      el("div", { class: "subline" }, el("span", { class: "range", text: range || "" }), syncPill())),
     el("div", { class: "tools" },
-      el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴" }, on: { click: () => openPalette() } }, icon("i-menu")),
-      el("button", { class: "tb sq", attrs: { "aria-label": "달력에서 주차 고르기", title: "달력" }, on: { click: (e) => openCalendar(e.currentTarget) } }, icon("i-cal")),
-      el("button", { class: "tb pri", on: { click: () => openNoteEditor(null) } }, icon("i-pen"), "메모 쓰기"),
-      el("button", { class: "tb", attrs: { "aria-haspopup": "menu" }, on: { click: (e) => openWeekMenu(e.currentTarget) } },
+      el("button", { class: "tb sq d-tool", attrs: { "aria-label": "달력에서 주차 고르기", title: "달력" }, on: { click: (e) => openCalendar(e.currentTarget) } }, icon("i-cal")),
+      el("button", { class: "tb d-tool", attrs: { "aria-haspopup": "menu" }, on: { click: (e) => openWeekMenu(e.currentTarget) } },
         state.weekId === weekIdOf(state.today) ? "이번 주" : shortWeek(state.weekId), icon("i-down", "")),
       headerSearch(),
-      el("button", { class: "tb sq", attrs: { "aria-label": "더보기" }, on: { click: (e) => openMoreMenu(e.currentTarget) } }, icon("i-dots")),
-      syncPill()));
+      el("button", { class: "tb sq m-tool", attrs: { "aria-label": "검색" }, on: { click: () => openSearch("") } }, icon("i-srch")),
+      el("button", { class: "tb sq d-tool", attrs: { "aria-label": "더보기" }, on: { click: (e) => openMoreMenu(e.currentTarget) } }, icon("i-dots")),
+      el("button", { class: "tb pri memo-btn", attrs: { "aria-label": "메모 쓰기" }, on: { click: () => openNoteEditor(null) } }, icon("i-pen"), el("span", { class: "lbl", text: "메모 쓰기" }))));
 
   const days = el("div", { class: "days" }, prevBtn);
   const dates = weekDaysMonToFri(state.weekId);
@@ -140,7 +147,7 @@ function headerSearch() {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); openSearch(input.value.trim()); }
     if (e.key === "Escape") input.blur();
   });
-  return el("label", { class: "tb search" }, icon("i-srch"), input);
+  return el("label", { class: "tb search d-tool" }, icon("i-srch"), input);
 }
 
 // 날짜 줄 상태 점 (매일 반복업무 기준)
@@ -268,50 +275,98 @@ const PROJECT_FILTERS = {
   yellow: (t) => effHealth(t).val === "yellow",
   red: (t) => effHealth(t).val === "red",
 };
+// ── 행 배열 규칙 (데스크톱·모바일 공통) ──
+// 한 행 = [완료 칸 32] [본문: 제목 / 보조 줄 / 회색 미리보기] [반복 체크] [날짜] [상태] [⌄ ⋯]
+//  · 제목은 섹션 제목 글자와 같은 세로선에서 시작한다. 완료 칸이 없는 행(반복·메모)도 자리는 비워 둔다.
+//  · 날짜·상태처럼 행마다 반복되는 값은 오른쪽 고정 칸에 둔다. 좁은 화면에서는 날짜가 보조 줄로 내려가고
+//    상태(또는 반복 체크)만 오른쪽에 남는다.
+//  · 접힌 행은 제목+보조 줄 두 줄, 미리보기가 있으면 세 줄. 넘치면 말줄임(7.7).
+//  · 행을 누르면 아래로 펼쳐지고, 펼친 영역 맨 아래에 그 업무의 동작(편집·메모 연결·삭제)을 모은다.
+function taskRow({ kind, id, attr = "data-tid", open = false, cls = "", lead, title, meta = [], preview, x, date, side, trail, xp, onClick }) {
+  const row = el("div", { class: `row r-${kind}` + (open ? " open" : "") + (cls ? " " + cls : ""), attrs: { [attr]: id } });
+  const metaEls = meta.filter(Boolean);
+  row.append(
+    el("div", { class: "rl" }, lead || null),
+    el("div", { class: "rm" },
+      el("div", { class: "rt" }, title),
+      metaEls.length ? el("div", { class: "rmeta" }, ...metaEls) : null,
+      preview ? el("div", { class: "rpv" }, preview) : null),
+    x ? el("div", { class: "rx" }, x) : null,
+    el("div", { class: "rd" }, ...(date || [])),
+    el("div", { class: "rs" }, ...(side || [])),
+    el("div", { class: "ra" }, ...(trail || [])));
+  // 기본 append는 null을 "null" 글자로 넣는다 — 빠진 칸은 지운다
+  [...row.childNodes].forEach((n) => { if (n.nodeType === 3) n.remove(); });
+  if (xp) row.append(xp);
+  if (onClick) row.addEventListener("click", (ev) => {
+    if (ev.target.closest("button,input,select,textarea,label,a,.editable,.grip,.xp")) return;
+    onClick(ev);
+  });
+  return row;
+}
+const mt = (text, cls = "") => (text ? el("span", { class: "mt" + (cls ? " " + cls : ""), text }) : null);
+const mOnly = (...kids) => el("span", { class: "m-only" }, ...kids);
+const chev = () => icon("i-down", "chev");
+/** 회색 미리보기 한 줄: 첫 줄 + 남은 줄 수(7.7). "- " 목록 기호는 뗀다. */
+function previewOf(text, prefix = "") {
+  const lines = (text || "").split("\n").map((s) => s.replace(/^\s*-\s+/, "").trim()).filter(Boolean);
+  if (!lines.length && !prefix) return null;
+  const first = [prefix, lines[0]].filter(Boolean).join(" · ");
+  return el("span", { class: "pv" }, el("span", { class: "pvt", text: first }),
+    lines.length > 1 ? el("span", { class: "pvn", text: `+${lines.length - 1}줄` }) : null);
+}
+/** 날짜 칸: 1줄 날짜, 2줄 남은 날(3장 마감 표시 규칙). 완료면 날짜만. */
+function dateCol(dateStr, done, { prefix = "", empty = "마감 미정" } = {}) {
+  if (!dateStr) return [el("span", { class: "rdl muted", text: empty })];
+  const st = dueStatus(dateStr, state.today, { done });
+  const tone = st ? ({ seal: " seal", caution: " ct" }[st.tone] || "") : "";
+  const out = [el("span", { class: "rdl" + tone }, icon("i-cal"), (prefix ? prefix + " " : "") + md(dateStr))];
+  if (st) out.push(st.display === "badge"
+    ? el("span", { class: "badge nb " + (st.tone === "seal" ? "bs" : "bc"), text: st.label })
+    : el("span", { class: "rdx" + (tone || " muted"), text: st.label }));
+  return out;
+}
+/** 펼친 영역: 내용 + 맨 아래 동작 줄. 높이 애니메이션을 위해 .xp 한 겹으로 감싼다. */
+function xpWrap(parts, acts) {
+  return el("div", { class: "xp" }, el("div", { class: "xp-in" }, ...parts, acts));
+}
+function xpActions(task, extra = []) {
+  const b = (label, fn, c = "") => el("button", { class: "xb" + (c ? " " + c : ""), text: label, attrs: { type: "button" }, on: { click: fn } });
+  return el("div", { class: "xp-acts" },
+    ...extra.map(([label, fn]) => b(label, fn)),
+    b("편집", () => openEdit(task)),
+    b("메모 연결", () => openMemoPicker(task)),
+    el("span", { class: "sp" }),
+    b("삭제", () => deleteTask(task), "danger"));
+}
+const fieldBlock = (label, ...kids) => el("div", { class: "fb" }, el("span", { class: "lab", text: label }), ...kids);
+
+// ── 섹션: 프로젝트 ──
 function renderProjects() {
   const all = visibleTasks("project");
   const f = PROJECT_FILTERS[state.filter.project];
   const list = f ? all.filter(f) : all;
-  const sec = sectionShell("i-fold", "프로젝트", projectSummary(all), "+ 프로젝트 추가", "project");
-  if (all.length === 0) { sec.append(el("div", { class: "empty", text: "이번 주 등록된 프로젝트가 없습니다. [+ 프로젝트 추가]로 시작하세요." })); return sec; }
+  const sec = sectionShell("i-fold", "프로젝트", projectSummary(all), "프로젝트 추가", "project");
+  if (all.length === 0) { sec.append(el("div", { class: "empty", text: "이번 주 등록된 프로젝트가 없습니다. [+ 추가]로 시작하세요." })); return sec; }
   if (list.length === 0) sec.append(el("div", { class: "empty", text: "조건에 맞는 프로젝트가 없습니다." }));
 
   list.forEach((task) => {
     if (state.editingId === task.id) { sec.append(buildForm("project", task, cancelEdit)); return; }
     const e = getEntry(task.id) || {};
+    const done = task.status === "done";
     const open = state.expanded.has(task.id);
-    const prior = latestPriorEntry(state.data.entries, state.data.weeks, task.id, state.weekId,
-      (x) => (x.progress || "").trim() || (x.nextPlan || "").trim());
-    const info = el("div", { class: "pi" },
-      toggle(task, task.status === "done"),
-      el("div", { class: "pgrow" },
-        el("div", { class: "pnline" },
-          grip(task),
-          el("div", { class: "pn" }, struckText(task.title, task.id, task.status === "done")),
-          icon("i-down", "chev")),
-        projMeta(task),
-        el("div", { class: "plinks" },
-          relatedCount(task) ? el("button", { class: "link", on: { click: () => toggleExpand(task.id) } }, "관련 메모 " + relatedCount(task)) : null,
-          el("button", { class: "link", on: { click: () => openHistory(task) } }, "이력"),
-          rowActs(task))));
-
-    const projEl = dragTarget(el("div", { class: "proj hoverable" + (open ? " open" : ""), attrs: { "data-tid": task.id },
-      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a,.grip")) return; state.focusId = task.id; state.kbFocus = false; toggleExpand(task.id); } } }, info), task);
-
-    if (open) {
-      const prevCol = el("div", { class: "col prev" },
-        el("div", { class: "ch3" }, el("i", { class: "dot" }), "지난주 진행"),
-        readList(prior && prior.entry.progress, "지난주 기록 없음"));
-      if (prior && prior.entry.nextPlan) prevCol.append(el("div", { class: "plan", text: "당시 계획" }), readList(prior.entry.nextPlan, ""));
-      const nowCol = el("div", { class: "col current" },
-        el("div", { class: "ch3 now" }, el("i", { class: "dot now" }), "이번 주"),
-        makeEditable({ ...entryField(task.id, "progress"), placeholder: "이번 주 진행을 입력하세요", label: task.title + " — 이번 주 진행" }));
-      const nextCol = el("div", { class: "col" },
-        el("div", { class: "ch3" }, el("i", { class: "dot" }), "다음 주"),
-        makeEditable({ ...entryField(task.id, "nextPlan"), placeholder: "차주 계획을 입력하세요", label: task.title + " — 차주 계획" }));
-      projEl.append(prevCol, nowCol, nextCol, projExpand(task));
-    }
-    sec.append(projEl);
+    const rc = relatedCount(task);
+    const dc = () => dateCol(task.targetDate, done, { prefix: "목표", empty: "목표 없음" });
+    sec.append(dragTarget(taskRow({
+      kind: "project", id: task.id, open, cls: task.status === "hold" ? "hold" : "",
+      lead: [grip(task), toggle(task, done)],
+      title: struckText(task.title, task.id, done),
+      meta: [mOnly(...dc()), task.status === "hold" ? mt("보류") : null, rc ? mt(`관련 메모 ${rc}`) : null],
+      preview: open ? null : previewOf(e.progress),
+      date: dc(), side: [healthBadge(task)], trail: [chev(), rowActs(task)],
+      xp: open ? projXp(task) : null,
+      onClick: () => toggleExpand(task.id),
+    }), task));
   });
   return sec;
 }
@@ -322,22 +377,36 @@ function memoField(task, hint) {
     placeholder: hint, label: task.title + " — 메모", boxed: true,
   });
 }
-function projExpand(task) {
-  return el("div", { class: "pexp" },
-    el("div", { class: "fieldblock" }, el("span", { class: "lab", text: "메모" }),
-      memoField(task, "클릭해서 메모를 입력하세요 (프로젝트가 끝날 때까지 유지됩니다)")),
-    relatedMemoBlock(task));
+function projXp(task) {
+  const prior = latestPriorEntry(state.data.entries, state.data.weeks, task.id, state.weekId,
+    (x) => (x.progress || "").trim() || (x.nextPlan || "").trim());
+  const prevCol = el("div", { class: "col prev" },
+    el("div", { class: "ch3" }, el("i", { class: "dot" }), "지난주 진행"),
+    readList(prior && prior.entry.progress, "지난주 기록 없음"));
+  if (prior && prior.entry.nextPlan) prevCol.append(el("div", { class: "plan", text: "당시 계획" }), readList(prior.entry.nextPlan, ""));
+  const nowCol = el("div", { class: "col current" },
+    el("div", { class: "ch3 now" }, el("i", { class: "dot now" }), "이번 주"),
+    makeEditable({ ...entryField(task.id, "progress"), placeholder: "이번 주 진행을 입력하세요", label: task.title + " — 이번 주 진행" }));
+  const nextCol = el("div", { class: "col" },
+    el("div", { class: "ch3" }, el("i", { class: "dot" }), "다음 주"),
+    makeEditable({ ...entryField(task.id, "nextPlan"), placeholder: "차주 계획을 입력하세요", label: task.title + " — 차주 계획" }));
+  const left = el("div", { class: "xp-col" },
+    task.status === "active" ? fieldBlock("이번 주 신호등", healthSegs(task)) : null,
+    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (프로젝트가 끝날 때까지 유지)")));
+  return xpWrap([el("div", { class: "p3" }, prevCol, nowCol, nextCol), el("div", { class: "xp-grid" }, left, relatedMemoBlock(task))],
+    xpActions(task, [["이력 보기", () => openHistory(task)]]));
 }
-function projMeta(task) {
-  const m = el("div", { class: "pm" });
-  if (task.targetDate) {
-    const st = dueStatus(task.targetDate, state.today, { done: task.status === "done" });
-    m.append("목표 " + md(task.targetDate));
-    if (st) m.append(el("span", { class: st.tone === "seal" ? "txt-seal" : st.tone === "caution" ? "txt-ct" : "" }, " · " + st.label));
-  } else m.append("목표 없음");
-  const hb = healthBadge(task);
-  if (hb) m.append(hb);
-  return m;
+/** 신호등 선택(4.1). 고른 값을 다시 누르면 해제되고, 비어 있으면 직전 주 값이 흐리게 보인다. */
+function healthSegs(task) {
+  const cur = (getEntry(task.id) || {}).health || null;
+  const { val, carried } = effHealth(task);
+  const box = el("div", { class: "segs sm hsegs", attrs: { role: "group", "aria-label": "신호등" } });
+  Object.entries(HEALTH).forEach(([k, [label]]) => box.append(el("button", {
+    class: "seg h-" + k + (cur === k ? " on" : "") + (!cur && carried && val === k ? " carried" : ""),
+    text: label, attrs: { type: "button", "aria-pressed": String(cur === k), title: !cur && carried && val === k ? "지난주 값" : "" },
+    on: { click: () => { const en = ensureEntry(task.id); en.health = cur === k ? null : k; en.updatedAt = new Date().toISOString(); render(); } },
+  })));
+  return box;
 }
 function projectSummary(list) {
   return summaryChips("project", [
@@ -367,38 +436,59 @@ function relatedCount(task) {
 function renderRecurring() {
   const list = visibleTasks("recurring");
   const doneCnt = list.filter((t) => isStruck(t, getEntry(t.id))).length;
-  const sec = sectionShell("i-rep", "반복 업무", list.length ? `이번 주 ${doneCnt}/${list.length}` : "", "+ 반복 업무 추가", "recurring");
+  const sec = sectionShell("i-rep", "반복 업무", list.length ? `이번 주 ${doneCnt}/${list.length}` : "", "반복 업무 추가", "recurring");
   if (list.length === 0) { sec.append(el("div", { class: "empty", text: "이번 주 해당하는 반복 업무가 없습니다." })); return sec; }
 
   const dates = weekDaysMonToFri(state.weekId);
-  const head = el("div", { class: "rg rh" }, el("span", { text: "업무" }));
-  dates.forEach((dt, i) => head.append(el("span", { class: "c" + (dt === state.today ? " tcol" : "") },
+  const dayHead = el("div", { class: "days5" });
+  dates.forEach((dt, i) => dayHead.append(el("span", { class: "c" + (dt === state.today ? " tcol" : "") },
     el("b", { text: DAY_KO[DAYS[i]] }), el("small", { text: md(dt) }))));
-  head.append(el("span", { text: "종료 예정" }), el("span", { text: "코멘트" }));
-  sec.append(head);
+  sec.append(el("div", { class: "row rh r-recurring", attrs: { "aria-hidden": "true" } },
+    el("div", { class: "rl" }), el("div", { class: "rm", text: "업무" }), el("div", { class: "rx" }, dayHead),
+    el("div", { class: "rd", text: "종료 예정" }), el("div", { class: "rs" }), el("div", { class: "ra" })));
 
   list.forEach((task) => {
     if (state.editingId === task.id) { sec.append(buildForm("recurring", task, cancelEdit)); return; }
     const e = getEntry(task.id) || {};
     const struck = isStruck(task, e);
-    const row = dragTarget(el("div", { class: "rg rr", attrs: { "data-tid": task.id } }), task);
-    row.append(el("span", { class: "rname" },
-      el("div", { class: "rnline" },
-        grip(task),
-        el("span", { class: "rntext" }, struckText(task.title, task.id, struck)),
-        rowActs(task)),
-      el("span", { class: "cy" }, cycleLabel(task), missedBadge(task) ? " " : "", missedBadge(task))));
-    dates.forEach((dt, i) => {
-      const dk = DAYS[i];
-      const cell = el("span", { class: "c" + (dt === state.today ? " tcol" : "") });
-      cell.append(dayCheck(task, e, dk));
-      row.append(cell);
-    });
-    row.append(el("span", { class: "endcell", text: e.endDate ? md(e.endDate) : "—" }));
-    row.append(makeEditable({ ...entryField(task.id, "comment"), placeholder: "코멘트", label: task.title + " — 코멘트" }));
-    sec.append(row);
+    const open = state.expanded.has(task.id);
+    const rc = relatedCount(task);
+    const checks = el("div", { class: "days5" });
+    dates.forEach((dt, i) => checks.append(el("span", { class: "c" + (dt === state.today ? " tcol" : "") }, dayCheck(task, e, DAYS[i]))));
+    const missed = missedPrev(task, state.data, state.weekId);
+    sec.append(dragTarget(taskRow({
+      kind: "recurring", id: task.id, open,
+      lead: [grip(task)],
+      title: struckText(task.title, task.id, struck),
+      meta: [mt(cycleLabel(task)), missed ? mOnly(missedBadge(task)) : null, rc ? mt(`관련 메모 ${rc}`) : null,
+        e.endDate ? mOnly(mt("종료 예정 " + md(e.endDate))) : null],
+      preview: open ? null : previewOf(e.comment),
+      x: checks,
+      date: e.endDate ? dateCol(e.endDate, struck) : [el("span", { class: "rdl muted", text: "—" })],
+      side: [missed ? missedBadge(task) : null], trail: [chev(), rowActs(task)],
+      xp: open ? recXp(task) : null,
+      onClick: () => toggleExpand(task.id),
+    }), task));
   });
   return sec;
+}
+function recXp(task) {
+  const e = getEntry(task.id) || {};
+  const end = dateInput("endDate", e.endDate);
+  end.classList.add("fin");
+  end.addEventListener("change", () => {
+    const v = normDate(end.value);
+    if (end.value && !v) { end.classList.add("bad"); return; }
+    const en = ensureEntry(task.id); en.endDate = v; en.updatedAt = new Date().toISOString(); render();
+  });
+  const left = el("div", { class: "xp-col" },
+    fieldBlock(shortWeek(state.weekId) + " 코멘트",
+      makeEditable({ ...entryField(task.id, "comment"), placeholder: "이번 주 코멘트를 입력하세요", label: `${task.title} — ${shortWeek(state.weekId)} 코멘트`, boxed: true })),
+    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (중단할 때까지 유지)")));
+  const right = el("div", { class: "xp-col" },
+    fieldBlock("종료 예정일 (이번 주)", end),
+    relatedMemoBlock(task));
+  return xpWrap([el("div", { class: "xp-grid" }, left, right)], xpActions(task));
 }
 function cycleLabel(t) {
   const wd = t.weekday ? " · " + DAY_KO[t.weekday] : "";
@@ -415,11 +505,11 @@ function missedBadge(task) {
 function dayCheck(task, e, dk) {
   if (task.cycle === "daily") {
     const on = e.checks && e.checks[dk];
-    return el("button", { class: "bx" + (on ? " on" : ""), attrs: { "aria-label": DAY_KO[dk] },
+    return el("button", { class: "bx" + (on ? " on" : ""), attrs: { "aria-label": DAY_KO[dk], "aria-pressed": String(!!on) },
       on: { click: () => toggleDaily(task, dk) } });
   }
   const isDone = e.doneDay === dk;
-  return el("button", { class: "bx " + (isDone ? "on" : "lt"), attrs: { "aria-label": DAY_KO[dk] },
+  return el("button", { class: "bx " + (isDone ? "on" : "lt"), attrs: { "aria-label": DAY_KO[dk], "aria-pressed": String(isDone) },
     on: { click: () => toggleDoneDay(task, dk) } });
 }
 
@@ -440,36 +530,31 @@ function renderAdhoc() {
   ]);
   const f = ADHOC_FILTERS[state.filter.adhoc];
   if (f) list = list.filter(f);
-  const sec = sectionShell("i-list", "주간 업무", summary, "+ 주간 업무 추가", "adhoc");
+  const sec = sectionShell("i-list", "주간 업무", summary, "주간 업무 추가", "adhoc");
   sec.append(quickAddRow());
-  if (total === 0) { sec.append(el("div", { class: "empty", text: "이번 주 주간 업무가 없습니다. 위 칸에 한 줄로 추가하거나 [+ 주간 업무 추가]를 누르세요." })); return sec; }
+  if (total === 0) { sec.append(el("div", { class: "empty", text: "이번 주 주간 업무가 없습니다. 위 칸에 한 줄로 쓰거나 [+ 추가]를 누르세요." })); return sec; }
   if (list.length === 0) { sec.append(el("div", { class: "empty", text: "조건에 맞는 업무가 없습니다." })); return sec; }
 
-  const head = el("div", { class: "wl wh" },
-    el("span", {}), el("span", { text: "요청부서" }), el("span", { text: "업무 내용" }),
-    el("span", { text: "마감" }), el("span", { text: "상태" }), el("span", {}));
-  sec.append(head);
+  sec.append(el("div", { class: "row rh r-adhoc", attrs: { "aria-hidden": "true" } },
+    el("div", { class: "rl" }), el("div", { class: "rm", text: "업무 내용" }),
+    el("div", { class: "rd", text: "마감" }), el("div", { class: "rs", text: "상태" }), el("div", { class: "ra" })));
 
   list.forEach((task) => {
     if (state.editingId === task.id) { sec.append(buildForm("adhoc", task, cancelEdit)); return; }
-    const e = getEntry(task.id) || {};
     const done = task.status === "done";
     const open = state.expanded.has(task.id);
-    const titleCell = el("div", { class: "ctcell" },
-      el("div", { class: "ctline" },
-        el("span", { class: "ct" }, struckText(task.title, task.id, done)),
-        icon("i-down", "chev")),
-      adhocSub(task, e));
-    const row = el("div", { class: "wl wr" + (open ? " open" : ""), attrs: { "data-tid": task.id },
-      on: { click: (ev) => { if (ev.target.closest("button,textarea,.editable,a")) return; state.focusId = task.id; state.kbFocus = false; toggleExpand(task.id); } } },
-      toggle(task, done),
-      el("span", { class: "dept", text: task.department || "" }),
-      titleCell,
-      el("span", { class: "duecell" }, ...dueEls(task.dueDate, done)),
-      el("span", { class: "stwrap" }, statusBadge(task), ...adhocBadges(task)),
-      rowActs(task));
-    if (open) row.append(adhocExpand(task));
-    sec.append(row);
+    const rc = relatedCount(task);
+    const dc = () => dateCol(task.dueDate, done);
+    sec.append(taskRow({
+      kind: "adhoc", id: task.id, open,
+      lead: toggle(task, done),
+      title: struckText(task.title, task.id, done),
+      meta: [mt(task.department, "dept"), mOnly(...dc()), ...adhocBadges(task), rc ? mt(`관련 메모 ${rc}`) : null],
+      preview: open ? null : adhocPreview(task),
+      date: dc(), side: [statusBadge(task)], trail: [chev(), rowActs(task)],
+      xp: open ? adhocXp(task) : null,
+      onClick: () => toggleExpand(task.id),
+    }));
   });
   return sec;
 }
@@ -478,38 +563,23 @@ const ADHOC_FILTERS = {
   waiting: (t) => t.status === "waiting",
   overdue: (t) => t.status !== "done" && !!t.dueDate && t.dueDate < state.today,
 };
-function toggleExpand(id) {
-  if (state.expanded.has(id)) state.expanded.delete(id); else state.expanded.add(id);
-  render();
-}
-function priorComments(taskId, limit = 3) {
-  return state.data.weeks.filter((w) => w < state.weekId)
-    .map((w) => ({ w, e: state.data.entries[entryKey(taskId, w)] }))
-    .filter((x) => x.e && !x.e.deleted && (x.e.comment || "").trim())
-    .sort((a, b) => (a.w < b.w ? 1 : -1)).slice(0, limit);
-}
-function adhocExpand(task) {
-  // 왼쪽: 단일 메모(업무가 끝날 때까지 유지) / 오른쪽: 마감 변경 + 관련 메모
-  const left = el("div", { class: "expcol" },
-    el("span", { class: "lab", text: "메모" }),
-    memoField(task, "클릭해서 메모를 입력하세요 (이 업무가 끝날 때까지 유지됩니다)"));
-
-  const right = el("div", { class: "expcol ref" });
-  // 마감 변경 이력
+function adhocXp(task) {
+  const left = el("div", { class: "xp-col" },
+    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (이 업무가 끝날 때까지 유지)")));
+  const right = el("div", { class: "xp-col" });
   const hist = (task.dueHistory || []).filter((h) => h.to);
   if (hist.length) {
-    const block = el("div", { class: "fieldblock" }, el("span", { class: "lab", text: "마감 변경" }));
-    block.append(el("div", { text: "최초 " + (originalDue(task.dueHistory) ? md(originalDue(task.dueHistory)) : "미정") + ` · 연기 ${deferralCount(task.dueHistory)}회` }));
+    const block = fieldBlock("마감 변경");
+    block.append(el("div", { class: "ref", text: "최초 " + (originalDue(task.dueHistory) ? md(originalDue(task.dueHistory)) : "미정") + ` · 연기 ${deferralCount(task.dueHistory)}회` }));
     hist.forEach((h) => block.append(el("div", { class: "prevc", text: (h.from ? md(h.from) : "미정") + " → " + md(h.to) })));
     right.append(block);
   }
   right.append(relatedMemoBlock(task));
-
-  return el("div", { class: "exp" }, left, right);
+  return xpWrap([el("div", { class: "xp-grid" }, left, right)], xpActions(task));
 }
-// 관련 메모 목록 + 출처 + [+ 메모 연결]. 주간·프로젝트 펼침 공용.
+// 관련 메모 목록 + 출처. 연결·해제는 펼친 영역 아래 [메모 연결].
 function relatedMemoBlock(task) {
-  const block = el("div", { class: "fieldblock" }, el("span", { class: "lab", text: "관련 메모" }));
+  const block = fieldBlock("관련 메모");
   const src = task.sourceNoteId && state.data.notes[task.sourceNoteId];
   if (src && !src.deleted) {
     block.append(el("div", { class: "memoitem" }, el("span", { class: "src", text: "출처 " }),
@@ -519,7 +589,6 @@ function relatedMemoBlock(task) {
   linked.forEach((n) => block.append(el("div", { class: "memoitem" },
     el("button", { class: "link", text: noteLabel(n), on: { click: () => openEdit(n) } }))));
   if (!src && linked.length === 0) block.append(el("div", { class: "ref", text: "연결된 메모 없음" }));
-  block.append(el("button", { class: "link addlink", text: "+ 메모 연결", on: { click: () => openMemoPicker(task) } }));
   return block;
 }
 const ST = { todo: ["미착수", "bn"], doing: ["진행중", "bb"], waiting: ["회신 대기", "bc"], done: ["완료", "bo"] };
@@ -532,39 +601,42 @@ function adhocBadges(task) {
   // 검색 필터·상세에서 활용한다. deferralCount 는 그 용도로 유지.
   return out;
 }
-function adhocSub(task, e) {
+/** 주간 업무 미리보기 줄: 대기 N일·대기 대상 / 출처 메모 / 메모 첫 줄 (4.3) */
+function adhocPreview(task) {
   const bits = [];
   if (task.status === "waiting" && task.waitingSince) {
     const days = Math.max(0, Math.round((new Date(state.today) - new Date(task.waitingSince)) / 86400000));
     bits.push(`대기 ${days}일` + (task.waitingFor ? `: ${task.waitingFor}` : ""));
   }
-  if (task.sourceNoteId && state.data.notes[task.sourceNoteId]) {
-    const src = state.data.notes[task.sourceNoteId];
-    bits.push(`출처: ${md(src.date)} ${src.title}`);
-  }
-  if (task.memo) bits.push(task.memo.split("\n")[0]);
-  if (bits.length === 0) return null;
-  return el("span", { class: "sub", text: bits.join(" · ") });
+  const src = task.sourceNoteId && state.data.notes[task.sourceNoteId];
+  if (src && !src.deleted) bits.push(`출처: ${md(src.date)} ${src.title}`);
+  return previewOf(task.memo, bits.join(" · "));
 }
 
 // ── 섹션: 회의·연수 메모 ──
 const KIND = { meeting: "회의", training: "연수", etc: "기타" };
+const WD_KO = ["일", "월", "화", "수", "목", "금", "토"];
 function renderNotes() {
   const list = Object.values(state.data.notes).filter((n) => !n.deleted && n.weekId === state.weekId)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
-  const sec = sectionShell("i-doc", "회의·연수 메모", "", "+ 메모 추가", "note");
+  const sec = sectionShell("i-doc", "회의·연수 메모", "", "메모 추가", "note");
   if (list.length === 0) { sec.append(el("div", { class: "empty", text: "이번 주 메모가 없습니다. 회의나 연수가 시작되면 [메모 쓰기]로 바로 적으세요." })); return sec; }
   list.forEach((note) => {
-    const wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(note.date).getDay()];
-    sec.append(el("div", { class: "note",
-      attrs: { tabindex: "0", role: "button", "data-nid": note.id },
-      on: { click: (ev) => { if (ev.target.closest("button,a,.editable,textarea")) return; openNoteEditor(note); },
-            keydown: (ev) => { if (ev.key === "Enter" && ev.target === ev.currentTarget) openNoteEditor(note); } } },
-      el("span", { class: "nd", text: `${md(note.date)} ${wd} · ${KIND[note.kind] || ""}` }),
-      el("div", {},
-        el("div", { class: "nt", text: note.title || `${md(note.date)}(${wd}) ${KIND[note.kind] || ""}` }),
-        el("p", { text: (note.body || "").split("\n")[0].replace(/^-\s+/, "") })),
-      el("span", { class: "nd noteright" }, relatedNoteMeta(note), rowActs(note))));
+    const day = `${md(note.date)} ${WD_KO[new Date(note.date).getDay()]}`;
+    const row = taskRow({
+      kind: "note", id: note.id, attr: "data-nid",
+      title: el("span", { text: note.title || `${md(note.date)}(${WD_KO[new Date(note.date).getDay()]}) ${KIND[note.kind] || ""}` }),
+      meta: [mOnly(mt(day)), mOnly(mt(KIND[note.kind] || "")), mt(relatedNoteMeta(note))],
+      preview: previewOf(note.body),
+      date: [el("span", { class: "rdl", text: day })],
+      side: [el("span", { class: "badge bn", text: KIND[note.kind] || "메모" })],
+      trail: [rowActs(note)],
+      onClick: () => openNoteEditor(note),
+    });
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("role", "button");
+    row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target === ev.currentTarget) openNoteEditor(note); });
+    sec.append(row);
   });
   return sec;
 }
@@ -578,21 +650,51 @@ function relatedNoteMeta(note) {
 }
 
 // ── 공통 조각 ──
+// 섹션 머리: [아이콘] 제목 요약 ········ [+ 추가] — 추가 버튼은 모든 섹션에서 같은 이름·크기
 function sectionShell(iconId, title, summary, addLabel, addType) {
   const st = el("div", { class: "st" }, icon(iconId), el("h2", { text: title }));
   if (summary) st.append(summary.nodeType ? summary : el("span", { class: "sm", text: summary }));
-  st.append(el("button", { class: "add", text: addLabel,
-    on: { click: (e) => (addType === "note" ? openNoteEditor(null) : openAdd(addType, e.target.closest("section"))) } }));
+  st.append(el("button", { class: "add", attrs: { type: "button", "aria-label": addLabel, title: addLabel },
+    on: { click: (e) => (addType === "note" ? openNoteEditor(null) : openAdd(addType, e.currentTarget.closest("section"))) } },
+    icon("i-plus"), el("span", { text: "추가" })));
   return el("section", { class: "card", attrs: { "data-kind": addType } }, st);
 }
 function toggle(task, done) {
-  return el("button", { class: "tog" + (done ? " done" : ""), attrs: { "aria-label": "완료 토글", "aria-pressed": String(done) },
+  return el("button", { class: "tog" + (done ? " done" : ""), attrs: { "aria-label": done ? "완료 취소" : "완료 처리", "aria-pressed": String(done) },
     on: { click: () => toggleDone(task) } });
 }
 function rowActs(task) {
   return el("span", { class: "rowacts" },
-    el("button", { class: "b", attrs: { "aria-label": "더보기" },
+    el("button", { class: "b", attrs: { "aria-label": "더보기", type: "button" },
       on: { click: (e) => { e.stopPropagation(); openRowMenu(e.currentTarget, task); } } }, icon("i-dots")));
+}
+
+// ── 펼침·접힘 (높이 애니메이션) ──
+// 접을 때는 지금 보이는 펼침 영역을 줄인 뒤 다시 그리고, 펼칠 때는 다시 그린 뒤 0에서 늘린다.
+let xpBusy = false;
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rowById = (id) => document.querySelector(`#main [data-tid="${CSS.escape(id)}"]`);
+function toggleExpand(id) {
+  if (xpBusy) return;
+  if (state.expanded.has(id)) {
+    state.expanded.delete(id);
+    const row = rowById(id), xp = row && row.querySelector(":scope > .xp");
+    if (!xp || reduceMotion() || !xp.animate) { render(); return; }
+    if (document.activeElement && xp.contains(document.activeElement)) document.activeElement.blur(); // 입력 중이던 칸 저장
+    xpBusy = true;
+    row.classList.add("closing");
+    const a = xp.animate([{ height: xp.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }],
+      { duration: 200, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    a.onfinish = a.oncancel = () => { xpBusy = false; render(); };
+    return;
+  }
+  state.expanded.add(id);
+  render();
+  const row = rowById(id), xp = row && row.querySelector(":scope > .xp");
+  if (!xp || reduceMotion() || !xp.animate) return;
+  row.classList.add("opening");
+  xp.animate([{ height: "0px", opacity: 0 }, { height: xp.offsetHeight + "px", opacity: 1 }],
+    { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = () => row.classList.remove("opening");
 }
 
 // ── 조작(메모리 내 변경 → 재렌더). 저장은 Phase 4. ──
@@ -689,8 +791,9 @@ function quickAdd(str) {
 }
 function quickAddRow() {
   const input = el("input", { class: "qinput", attrs: { type: "text", placeholder: "빠른 추가:  [부서] 업무 내용 ~9/25", autocomplete: "off", "aria-label": "한 줄 빠른 추가" } });
-  return el("form", { class: "qadd", on: { submit: (e) => { e.preventDefault(); quickAdd(input.value); } } },
-    el("span", { class: "qplus" }), input, el("span", { class: "qhint" }, el("kbd", { text: "Enter" })));
+  return el("form", { class: "row qadd", on: { submit: (e) => { e.preventDefault(); quickAdd(input.value); } } },
+    el("div", { class: "rl" }, el("span", { class: "qplus" })), el("div", { class: "rm" }, input),
+    el("div", { class: "ra" }, el("span", { class: "qhint" }, el("kbd", { text: "Enter" }))));
 }
 // 드래그 순서 변경 (같은 구분 안에서). 옮긴 업무의 order만 바꿔 기기 간 병합에도 순서가 유지된다.
 function reorderTask(dragId, targetId) {
@@ -723,14 +826,21 @@ function dateInput(name, value) {
   });
   return i;
 }
+// ── 업무 입력 화면 (추가·편집 공통) ──
+// 배열 규칙: ① 제목(무엇)을 맨 위 큰 밑줄 칸에 → ② 속성 칸(누가·언제·주기)을 라벨 위 박스형으로 →
+// ③ 상태처럼 몇 개 중 하나를 고르는 값은 버튼 묶음 → ④ 맨 아래 오른쪽 [취소][추가]. 주요 버튼이 항상 오른쪽 끝.
+// 데스크톱은 그 자리(섹션 안, 편집할 행 자리)에, 아이폰·아이패드 세로는 아래에서 올라오는 시트로 연다.
+const isNarrow = () => window.matchMedia("(max-width:1023px)").matches;
 function openAdd(type, sectionEl) {
-  if (!sectionEl || sectionEl.querySelector(".addform")) return;
+  if (isNarrow() || !sectionEl) { openFormSheet(type, null); return; }
+  if (sectionEl.querySelector(".addform")) { sectionEl.querySelector(".addform .tf-title")?.focus(); return; }
   const form = buildForm(type, null, () => form.remove());
   sectionEl.querySelector(".st").after(form);
-  form.querySelector("input,select,textarea")?.focus();
+  form.querySelector(".tf-title")?.focus();
 }
 function openEdit(task) {
   if (taskKind(task) === "note") { openNoteEditor(task); return; }
+  if (isNarrow()) { openFormSheet(task.type, task); return; }
   // 그 자리에서 편집: 해당 행이 편집 폼으로 바뀐다. 목록 화면에서는 목록 안에서 편집한다.
   if (!LIST_VIEWS[state.view]) {
     state.view = "week";
@@ -738,72 +848,100 @@ function openEdit(task) {
   }
   state.editingId = task.id;
   render();
-  document.querySelector(".addform input,.addform select,.addform textarea")?.focus();
+  const f = document.querySelector(".addform");
+  if (f) { f.scrollIntoView({ block: "nearest" }); f.querySelector(".tf-title")?.focus(); }
+}
+const FORM_NAME = { project: "프로젝트", recurring: "반복 업무", adhoc: "주간 업무" };
+/** 시트(또는 대화상자)로 여는 입력 화면. opts: buildForm 옵션 + heading, sub */
+function openFormSheet(type, task, opts = {}) {
+  const back = el("div", { class: "dlg-back fs-back" });
+  const prevFocus = document.activeElement;
+  const close = () => {
+    back.remove();
+    document.removeEventListener("keydown", onEsc, true);
+    if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
+  };
+  const onEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  const form = buildForm(type, task, close, { ...opts, onDone: () => { close(); if (opts.onDone) opts.onDone(); } });
+  const heading = opts.heading || `${FORM_NAME[type]} ${task ? "편집" : "추가"}`;
+  const box = el("div", { class: "dlg fsheet", attrs: { role: "dialog", "aria-modal": "true", "aria-label": heading } },
+    el("div", { class: "fs-hd" },
+      el("h3", { text: heading }),
+      el("button", { class: "fs-x", attrs: { type: "button", "aria-label": "닫기" }, on: { click: close } }, icon("i-x"))),
+    opts.sub ? el("p", { class: "dlg-sub", text: opts.sub }) : null,
+    form);
+  back.append(box);
+  back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
+  document.addEventListener("keydown", onEsc, true);
+  document.body.append(back);
+  // 새로 쓸 때만 첫 칸에 커서(편집은 키보드가 화면을 가리지 않게 그대로 둔다)
+  if (!task) (opts.focus ? form.querySelector(opts.focus) : form.querySelector(".tf-title"))?.focus();
+  return close;
 }
 // opts: { prefill: { title }, extra: 새 업무에 더할 값(예: sourceNoteId), onDone: 저장 후 호출 }
 function buildForm(type, task, onCancel, opts = {}) {
   const isEdit = !!task;
   const pre = opts.prefill || {};
-  const form = el("form", { class: "addform" });
-  const row = (label, node) => el("label", { class: "ff" }, el("span", { class: "ffl", text: label }), node);
-  const inp = (name, attrs) => el("input", { attrs: { name, ...attrs } });
+  const form = el("form", { class: "addform tform", attrs: { "data-type": type } });
+  const field = (label, node, cls = "") => el("label", { class: "ff" + (cls ? " " + cls : "") }, el("span", { class: "ffl", text: label }), node);
+  const group = (label, node, cls = "") => el("div", { class: "ff" + (cls ? " " + cls : ""), attrs: { role: "group", "aria-label": label } }, el("span", { class: "ffl", text: label }), node);
+  const inp = (name, attrs) => el("input", { attrs: { name, autocomplete: "off", ...attrs } });
   const sel = (name, opts, val) => {
     const s = el("select", { attrs: { name } });
     opts.forEach(([v, l]) => { const o = el("option", { attrs: { value: v }, text: l }); if (v === val) o.selected = true; s.append(o); });
     return s;
   };
-  const rows = [];
+  // 몇 개 중 하나: 라디오 버튼 묶음(form.elements[name].value 로 읽힌다)
+  const choice = (name, opts, val) => {
+    const box = el("div", { class: "segs fsegs" });
+    opts.forEach(([v, l]) => box.append(el("label", { class: "seg" + (v === val ? " on" : "") },
+      el("input", { attrs: { type: "radio", name, value: v, ...(v === val ? { checked: "" } : {}) } }), el("span", { text: l }))));
+    box.addEventListener("change", () => box.querySelectorAll(".seg").forEach((s) => s.classList.toggle("on", s.querySelector("input").checked)));
+    return box;
+  };
+  const TITLE = { project: "프로젝트명", recurring: "반복 업무명", adhoc: "업무 내용" }[type];
+  const title = inp("title", { class: "tf-title", type: "text", required: "", placeholder: TITLE, "aria-label": TITLE, value: task ? task.title : (pre.title || "") });
+  title.className = "tf-title";
+  const fields = [];
   if (type === "project") {
-    rows.push(row("프로젝트명", inp("title", { type: "text", required: "", value: task ? task.title : "" })));
-    rows.push(row("타겟일", dateInput("targetDate", task && task.targetDate)));
+    fields.push(field("목표일", dateInput("targetDate", task && task.targetDate)));
     // 상태는 신규 등록 시 항상 '진행중' — 편집할 때만 바꿀 수 있게 한다.
-    if (isEdit) rows.push(row("상태", sel("status", [["active", "진행중"], ["hold", "보류"], ["done", "완료"]], task.status)));
+    if (isEdit) fields.push(group("상태", choice("status", [["active", "진행중"], ["hold", "보류"], ["done", "완료"]], task.status), "wide"));
   } else if (type === "recurring") {
-    rows.push(row("업무명", inp("title", { type: "text", required: "", value: task ? task.title : "" })));
-    const cyc = sel("cycle", [["daily", "매일"], ["weekly", "매주"], ["biweekly", "격주"], ["monthly", "매월"]], task ? task.cycle : "weekly");
-    rows.push(row("주기", cyc));
-    const mwRow = row("매월 세부", sel("monthlyWeek", [["1", "첫째 주"], ["2", "둘째 주"], ["3", "셋째 주"], ["4", "넷째 주"], ["last", "마지막 주"]], (task && task.monthlyWeek) || "1"));
-    mwRow.hidden = (task ? task.cycle : "weekly") !== "monthly";
-    rows.push(mwRow);
+    const cyc0 = task ? task.cycle : "weekly";
+    fields.push(group("주기", choice("cycle", [["daily", "매일"], ["weekly", "매주"], ["biweekly", "격주"], ["monthly", "매월"]], cyc0), "wide"));
+    const mw = field("매월 몇째 주", sel("monthlyWeek", [["1", "첫째 주"], ["2", "둘째 주"], ["3", "셋째 주"], ["4", "넷째 주"], ["last", "마지막 주"]], (task && task.monthlyWeek) || "1"));
+    mw.hidden = cyc0 !== "monthly";
     // 수행 요일(매일 외 주기): 보통 무슨 요일에 하는지
-    const wdRow = row("수행 요일", sel("weekday", [["", "미정"], ["mon", "월"], ["tue", "화"], ["wed", "수"], ["thu", "목"], ["fri", "금"]], (task && task.weekday) || ""));
-    wdRow.hidden = (task ? task.cycle : "weekly") === "daily";
-    rows.push(wdRow);
-    cyc.addEventListener("change", () => { mwRow.hidden = cyc.value !== "monthly"; wdRow.hidden = cyc.value === "daily"; });
-    rows.push(row("시작일", dateInput("startDate", (task && task.startDate) || state.today)));
-    if (isEdit) rows.push(row("상태", sel("status", [["active", "활성"], ["stopped", "중단"]], task.status)));
+    const wd = group("수행 요일", choice("weekday", [["", "미정"], ["mon", "월"], ["tue", "화"], ["wed", "수"], ["thu", "목"], ["fri", "금"]], (task && task.weekday) || ""), "wide");
+    wd.hidden = cyc0 === "daily";
+    fields.push(mw, field("시작일", dateInput("startDate", (task && task.startDate) || state.today)), wd);
+    form.addEventListener("change", (e) => {
+      if (e.target.name !== "cycle") return;
+      mw.hidden = e.target.value !== "monthly"; wd.hidden = e.target.value === "daily";
+    });
+    if (isEdit) fields.push(group("상태", choice("status", [["active", "활성"], ["stopped", "중단"]], task.status), "wide"));
   } else if (type === "adhoc") {
-    rows.push(row("요청부서", inp("department", { type: "text", required: "", list: "deptlist", value: (task && task.department) || "" })));
-    rows.push(row("업무 내용", inp("title", { type: "text", required: "", value: task ? task.title : (pre.title || "") })));
-    rows.push(row("마감 예정일", dateInput("dueDate", task && task.dueDate)));
+    fields.push(field("요청부서", inp("department", { type: "text", required: "", list: "deptlist", placeholder: "예: 인사부", value: (task && task.department) || "" })));
+    fields.push(field("마감 예정일", dateInput("dueDate", task && task.dueDate)));
     // 신규 등록 시 상태는 '미착수' 고정, 편집할 때만 상태 변경
     if (isEdit) {
-      const st = sel("status", [["todo", "미착수"], ["doing", "진행중"], ["waiting", "회신 대기"], ["done", "완료"]], task.status);
-      rows.push(row("상태", st));
-      const wf = row("대기 대상", inp("waitingFor", { type: "text", placeholder: "예: 여신심사부 자료 회신", value: task.waitingFor || "" }));
+      fields.push(group("상태", choice("status", [["todo", "미착수"], ["doing", "진행중"], ["waiting", "회신 대기"], ["done", "완료"]], task.status), "wide"));
+      const wf = field("대기 대상", inp("waitingFor", { type: "text", placeholder: "예: 여신심사부 자료 회신", value: task.waitingFor || "" }), "wide");
       wf.hidden = task.status !== "waiting" && !task.waitingFor;
-      st.addEventListener("change", () => { if (st.value === "waiting") wf.hidden = false; });
-      rows.push(wf);
+      form.addEventListener("change", (e) => { if (e.target.name === "status" && e.target.value === "waiting") wf.hidden = false; });
+      fields.push(wf);
     }
     const dl = el("datalist", { attrs: { id: "deptlist" } });
     (state.data.settings.departments || []).forEach((d) => dl.append(el("option", { attrs: { value: d } })));
     form.append(dl);
-  } else if (type === "note") {
-    form.classList.add("note-form");
-    rows.push(row("종류", sel("kind", [["meeting", "회의"], ["training", "연수"], ["etc", "기타"]], (task && task.kind) || "meeting")));
-    rows.push(row("날짜", dateInput("date", (task && task.date) || defaultNoteDate())));
-    const titleRow = row("제목", inp("title", { type: "text", value: (task && task.title) || "" }));
-    titleRow.classList.add("ff-grow");
-    rows.push(titleRow);
-    const bodyRow = row("본문", el("textarea", { class: "edit-ta", attrs: { name: "body", rows: "6" } }, (task && task.body) || ""));
-    bodyRow.classList.add("ff-wide");
-    rows.push(bodyRow);
   }
-  const actions = el("div", { class: "ffact" },
-    el("button", { class: "tb pri", attrs: { type: "submit" }, text: isEdit ? "저장" : "추가" }),
+  const actions = el("div", { class: "tf-acts" },
     el("button", { class: "tb", attrs: { type: "button" }, text: "취소",
-      on: { click: () => (onCancel ? onCancel() : form.remove()) } }));
-  form.append(...rows, actions);
+      on: { click: () => (onCancel ? onCancel() : form.remove()) } }),
+    el("button", { class: "tb pri", attrs: { type: "submit" }, text: isEdit ? "저장" : "추가" }));
+  form.append(title, el("div", { class: "tf-grid" }, ...fields), actions);
+  form.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); (onCancel || (() => form.remove()))(); } });
   form.addEventListener("submit", (e) => { e.preventDefault(); submitForm(type, task, form, opts); });
   return form;
 }
@@ -1171,11 +1309,33 @@ function updateSideMenu() {
 function wireSideMenu() {
   document.querySelectorAll(".side .mi[data-view]").forEach((b) => b.addEventListener("click", () => {
     const v = b.dataset.view;
+    closeNav();
     if (!state.data) return;
     if (v === "week") { state.view = "week"; gotoThisWeek(); }
     else setView(v);
   }));
+  document.querySelector('.side .mi[data-act="report"]')?.addEventListener("click", () => { closeNav(); openReportDialog(); });
 }
+// ☰ 메뉴(사이드바가 없는 폭): 사이드바를 왼쪽에서 밀어 넣는다. 검색창에 포커스를 주지 않는다.
+function openNav() {
+  if (document.body.classList.contains("nav-open")) { closeNav(); return; }
+  closeMenu();
+  const back = el("div", { class: "nav-back", on: { click: closeNav } });
+  document.body.append(back);
+  document.body.classList.add("nav-open");
+  document.querySelectorAll(".menu-btn").forEach((b) => b.setAttribute("aria-expanded", "true"));
+  document.addEventListener("keydown", navKey, true);
+  // 화면이 그려진 뒤 클래스를 붙여야 미끄러지는 효과가 난다
+  requestAnimationFrame(() => back.classList.add("on"));
+}
+function closeNav() {
+  if (!document.body.classList.contains("nav-open")) return;
+  document.body.classList.remove("nav-open");
+  document.querySelectorAll(".menu-btn").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  document.removeEventListener("keydown", navKey, true);
+  document.querySelectorAll(".nav-back").forEach((b) => { b.classList.remove("on"); setTimeout(() => b.remove(), 220); });
+}
+function navKey(e) { if (e.key === "Escape") { e.stopPropagation(); closeNav(); } }
 
 // ── 동기화 상태 표시 (7.1) ──
 function fillPill(node) {
@@ -1391,9 +1551,9 @@ function fullWeek(weekId) { const { year, month, nth } = thursdayInfo(weekId); r
 function renderSettings() {
   const ctl = C.ctl;
   const out = [el("div", { class: "hd" },
+    el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", type: "button" }, on: { click: () => openNav() } }, icon("i-menu")),
     el("div", { class: "ttl" }, el("h1", { text: "설정" })),
     el("div", { class: "tools" },
-      el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴" }, on: { click: () => openPalette() } }, icon("i-menu")),
       sbtn("이번 주로 돌아가기", () => gotoThisWeek())))];
 
   // 저장 방식
@@ -1551,7 +1711,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=25");
+  const m = await import("./ui/note-editor.js?v=26");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 
@@ -1561,8 +1721,8 @@ Object.assign(app, {
   render, setView, changed, toast, dialog,
   shortWeek, fullWeek, struckText, strikeClass, statusBadge, healthBadge, dueEls, readList, makeEditable,
   cycleLabel, noteLabel, ensureEntry, getEntryAt: (taskId, weekId) => { const e = state.data.entries[entryKey(taskId, weekId)]; return e && !e.deleted ? e : undefined; },
-  focusTask, weekToShow, openEdit, buildForm, deleteTask, gotoThisWeek, createWeek, nextWeekToCreate,
-  openNoteEditor, openHistory, openSearch, startNewWeek, closeMenu, toggleLinkData, openPalette,
+  focusTask, weekToShow, openEdit, openAdd, openFormSheet, buildForm, deleteTask, gotoThisWeek, createWeek, nextWeekToCreate,
+  openNoteEditor, openHistory, openSearch, startNewWeek, closeMenu, toggleLinkData, openPalette, openNav,
   rememberDept, normDate, dateInput, setDue, handleListEnter, autoGrow, sbtn, setRow, desc, menuAt,
 });
 

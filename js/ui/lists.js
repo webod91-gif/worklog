@@ -1,12 +1,12 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=25";
-import { el, icon, toast } from "./dom.js?v=25";
-import { md, weekIdOf } from "../core/dates.js?v=25";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=25";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=25";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=25";
+import { app } from "./app.js?v=26";
+import { el, icon, toast } from "./dom.js?v=26";
+import { md, weekIdOf } from "../core/dates.js?v=26";
+import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=26";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=26";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=26";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -38,9 +38,9 @@ function segs(options, value, onPick, label) {
 
 function pageHead(title, sub, ...tools) {
   return el("div", { class: "hd" },
+    el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", type: "button" }, on: { click: () => app.openNav() } }, icon("i-menu")),
     el("div", { class: "ttl" }, el("h1", { text: title }), sub ? el("span", { class: "range", text: sub }) : null),
     el("div", { class: "tools" },
-      el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", type: "button" }, on: { click: () => app.openPalette() } }, icon("i-menu")),
       ...tools,
       el("button", { class: "tb", text: "이번 주로 돌아가기", attrs: { type: "button" }, on: { click: () => app.gotoThisWeek() } })));
 }
@@ -61,7 +61,7 @@ function renderTaskList(view) {
 
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": cfg.type } },
     el("div", { class: "st" }, icon(cfg.icon), el("h2", { text: `${list.length}건` }),
-      el("button", { class: "add", text: cfg.add, attrs: { type: "button" }, on: { click: (e) => addInList(cfg.type, e.currentTarget.closest("section")) } })));
+      el("button", { class: "add", attrs: { type: "button", "aria-label": cfg.add.replace("+ ", ""), title: cfg.add.replace("+ ", "") }, on: { click: (e) => addInList(cfg.type, e.currentTarget.closest("section")) } }, icon("i-plus"), el("span", { text: "추가" }))));
   if (!list.length) sec.append(el("div", { class: "empty", text: emptyText(cfg.type, f.status) }));
   list.forEach((t) => sec.append(state.editingId === t.id ? app.buildForm(cfg.type, t, () => { state.editingId = null; app.render(); }) : taskRow(t)));
 
@@ -75,8 +75,8 @@ function emptyText(type, status) {
   if (status === "closed") return type === "recurring" ? "중단한 반복 업무가 없습니다." : "완료한 업무가 없습니다.";
   if (status === "waiting") return "회신을 기다리는 업무가 없습니다.";
   if (status === "hold") return "보류 중인 프로젝트가 없습니다.";
-  return { project: "등록된 프로젝트가 없습니다. [+ 프로젝트 추가]로 시작하세요.", recurring: "등록된 반복 업무가 없습니다. [+ 반복 업무 추가]로 시작하세요.",
-    adhoc: "등록된 주간 업무가 없습니다. [+ 주간 업무 추가]로 시작하세요." }[type];
+  return { project: "등록된 프로젝트가 없습니다. [+ 추가]로 시작하세요.", recurring: "등록된 반복 업무가 없습니다. [+ 추가]로 시작하세요.",
+    adhoc: "등록된 주간 업무가 없습니다. [+ 추가]로 시작하세요." }[type];
 }
 
 function sortList(list, type) {
@@ -88,12 +88,7 @@ function sortList(list, type) {
   return sortedOpen.concat(closed);
 }
 
-function addInList(type, sec) {
-  if (!sec || sec.querySelector(".addform")) return;
-  const form = app.buildForm(type, null, () => form.remove());
-  sec.querySelector(".st").after(form);
-  form.querySelector("input,select")?.focus();
-}
+function addInList(type, sec) { app.openAdd(type, sec); }
 
 const STATUS = {
   project: { active: ["진행중", "bb"], hold: ["보류", "bn"], done: ["완료", "bo"] },
@@ -146,7 +141,7 @@ function taskRow(t) {
 function rowMenu(btn, t) {
   const item = (label, fn, cls = "") => el("button", { class: "mi2 " + cls, text: label, attrs: { type: "button" }, on: { click: () => { app.closeMenu(); fn(); } } });
   const menu = el("div", { class: "rowmenu" },
-    item("편집", () => { app.state.editingId = t.id; app.render(); app.state.editingId && document.querySelector(".addform input")?.focus(); }),
+    item("편집", () => app.openEdit(t)),
     t.type === "project" ? item("이력 보기", () => app.openHistory(t)) : null,
     item("주간 화면에서 보기", () => app.focusTask(t)),
     isClosed(t) ? item(t.status === "stopped" ? "중단 취소" : "완료 취소", () => reopen(t)) : null,

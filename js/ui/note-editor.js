@@ -3,12 +3,12 @@
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=25";
-import { el, icon, dialog, toast } from "./dom.js?v=25";
-import { weekIdOf } from "../core/dates.js?v=25";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=25";
-import { isStruck } from "../core/rules.js?v=25";
-import { openLinkPicker } from "./link-picker.js?v=25";
+import { app } from "./app.js?v=26";
+import { el, icon, dialog, toast } from "./dom.js?v=26";
+import { weekIdOf } from "../core/dates.js?v=26";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=26";
+import { isStruck } from "../core/rules.js?v=26";
+import { openLinkPicker } from "./link-picker.js?v=26";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -237,23 +237,14 @@ function pickTasks() {
 function openFollowUp(prefill) {
   const n = persist();
   app.changed();
-  const back = el("div", { class: "dlg-back" });
-  const close = () => { back.remove(); document.removeEventListener("keydown", onEsc, true); cur && cur.els.body.focus(); };
-  const onEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-  const form = app.buildForm("adhoc", null, close, {
+  app.openFormSheet("adhoc", null, {
+    heading: "후속 업무 추가",
+    sub: `출처: ${n.title || autoNoteTitle(n)} · ${app.shortWeek(app.state.weekId)} 주간 업무로 등록됩니다`,
     prefill: { title: prefill },
     extra: { sourceNoteId: n.id },
-    onDone: () => { close(); toast("후속 업무를 추가했습니다"); },
+    focus: prefill ? "input[name=department]" : ".tf-title",
+    onDone: () => { toast("후속 업무를 추가했습니다"); cur && cur.els.body.focus(); },
   });
-  const box = el("div", { class: "dlg wide", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "후속 업무 추가" } },
-    el("h3", { text: "후속 업무 추가" }),
-    el("p", { class: "dlg-sub", text: `출처: ${n.title || autoNoteTitle(n)} · ${app.shortWeek(app.state.weekId)} 주간 업무로 등록됩니다` }),
-    form);
-  back.append(box);
-  back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
-  document.addEventListener("keydown", onEsc, true);
-  document.body.append(back);
-  (form.querySelector("input[name=department]") || form.querySelector("input"))?.focus();
 }
 
 async function deleteNote() {

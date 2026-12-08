@@ -40,6 +40,32 @@ function pickByUpdatedAt(a, b) {
   return pick(a || {}, b || {});
 }
 
+/** 키를 정렬한 결정적 직렬화. 배열 순서는 유지한다. */
+function stable(v) {
+  if (Array.isArray(v)) return v.map(stable);
+  if (v && typeof v === "object") {
+    const o = {};
+    for (const k of Object.keys(v).sort()) if (v[k] !== undefined) o[k] = stable(v[k]);
+    return o;
+  }
+  return v;
+}
+
+/**
+ * 비교용 정규 JSON. 객체 키 순서와 tasks 배열 순서에 영향받지 않는다.
+ * (표시 순서는 task.order로 정하므로 배열 순서 차이는 같은 데이터로 본다.)
+ */
+export function canonicalJson(data) {
+  const d = data || {};
+  const tasks = [...(d.tasks || [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return JSON.stringify(stable({ ...d, tasks }));
+}
+
+/** 두 데이터가 내용상 같은지. */
+export function sameData(a, b) {
+  return canonicalJson(a) === canonicalJson(b);
+}
+
 /**
  * 전체 데이터 병합. local(이 기기), remote(원격).
  * tasks: id 기준 / entries·notes: 키·id 기준 / weeks: 합집합 / settings·meta: updatedAt 최신.

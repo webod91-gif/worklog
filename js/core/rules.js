@@ -130,3 +130,32 @@ export function latestPriorEntry(entriesByKey, weeks, taskId, beforeWeekId, filt
   }
   return null;
 }
+
+// ── 표시 순서 (드래그 정렬) ──
+// 배열 순서 대신 task.order 숫자로 순서를 정한다. 없으면 등록 시각(ms).
+// 순서를 바꾼 업무 하나만 order·updatedAt이 바뀌므로 기기 간 병합에서도 순서가 유지된다.
+
+/** 정렬 키. */
+export function orderKey(task) {
+  if (typeof task.order === "number") return task.order;
+  return Date.parse(task.createdAt || "") || 0;
+}
+
+/** order 순(동률은 id 순)으로 정렬한 새 배열. */
+export function sortByOrder(list) {
+  return list.slice().sort((a, b) => orderKey(a) - orderKey(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * dragId 업무를 targetId 업무 바로 앞으로 옮길 때의 새 order 값.
+ * list: 같은 구분의 업무 목록(순서 무관). 옮길 수 없으면 null.
+ */
+export function orderBefore(list, dragId, targetId) {
+  if (!dragId || dragId === targetId) return null;
+  const rest = sortByOrder(list.filter((t) => t.id !== dragId));
+  const ti = rest.findIndex((t) => t.id === targetId);
+  if (ti < 0) return null;
+  const next = orderKey(rest[ti]);
+  const prev = ti > 0 ? orderKey(rest[ti - 1]) : next - 60000;
+  return (prev + next) / 2;
+}

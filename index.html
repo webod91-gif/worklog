@@ -11,7 +11,7 @@
            style-src 'self' 'unsafe-inline';
            img-src 'self' data:; base-uri 'none'; object-src 'none'">
 <title>주간업무일지</title>
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body>
 <!-- 아이콘 스프라이트 (Lucide 계열, 앱 내장) -->
@@ -43,12 +43,12 @@
     <button class="mi" data-view="done"><svg class="i"><use href="#i-cir"/></svg>완료</button>
     <div class="foot">
       <button class="mi" data-view="settings" style="padding:0;color:var(--ink)"><svg class="i"><use href="#i-gear"/></svg>설정</button>
-      <span id="syncState">이 기기에만 저장 중</span>
+      <span id="syncState"></span>
     </div>
   </aside>
   <main id="main"><!-- JS 렌더 --></main>
 </div>
 
-<script type="module" src="js/main.js?v=13"></script>
+<script type="module" src="js/main.js?v=16"></script>
 </body>
 </html>

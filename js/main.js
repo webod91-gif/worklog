@@ -1,17 +1,17 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js";
+import { SAMPLE_DATA } from "./sample-data.js?v=20";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo,
-} from "./core/dates.js";
+} from "./core/dates.js?v=20";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore,
-} from "./core/rules.js";
-import { search } from "./core/search.js";
-import { buildReport, REPORT_SCOPES } from "./core/report.js";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js";
-import { el, icon, dialog, toast } from "./ui/dom.js";
-import * as C from "./controller.js";
+} from "./core/rules.js?v=20";
+import { search } from "./core/search.js?v=20";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=20";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=20";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=20";
+import * as C from "./controller.js?v=20";
 
 const APP_VERSION = "0.4.0";
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];

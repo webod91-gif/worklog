@@ -1,8 +1,6 @@
 // Google 드라이브 저장 어댑터 (appDataFolder). CLAUDE.md 8.2~8.4, 8.7, 8.8장.
 import { getTokenForAccount, clearToken } from "./auth.js?v=35";
 import { StorageError } from "./sync.js?v=35";
-import { mergeData } from "../core/merge.js?v=35";
-import { migrate } from "../core/schema.js?v=35";
 import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=35";
 
 const API = "https://www.googleapis.com";
@@ -36,10 +34,18 @@ async function api(account, path, opts = {}, { raw = false } = {}) {
 
 const q = (s) => encodeURIComponent(s);
 
-async function listByName(account, name) {
-  const r = await api(account, `/drive/v3/files?spaces=appDataFolder&q=${q(`name='${name}' and trashed=false`)}&orderBy=createdTime&fields=files(id,name,version,createdTime)`);
-  return r.files || [];
+async function listFiles(account, query = "") {
+  const files = [];
+  let page = "";
+  do {
+    const r = await api(account, "/drive/v3/files?spaces=appDataFolder&pageSize=100&fields=nextPageToken,files(id,name,version,createdTime,modifiedTime)" +
+      (query ? "&q=" + q(query) : "") + (page ? "&pageToken=" + q(page) : ""));
+    files.push(...(r.files || []));
+    page = r.nextPageToken || "";
+  } while (page);
+  return files;
 }
+function listByName(account, name) { return listFiles(account, "name='" + name + "' and trashed=false"); }
 
 async function createFile(account, name, bodyText) {
   const boundary = "wl" + Math.random().toString(16).slice(2);
@@ -60,67 +66,86 @@ const readJson = async (account, id) => JSON.parse(await api(account, `/drive/v3
 const toText = (data) => JSON.stringify(data, null, 2);
 
 export class DriveAdapter {
-  constructor(account) { this.isRemote = true; this.fileId = null; this.account = account; }
-
-  /** worklog.json을 찾는다. 여러 개면 병합해 가장 먼저 만든 파일에 저장하고 나머지는 삭제(8.2). */
-  async _find() {
-    const files = await listByName(this.account, DATA_FILE);
-    if (files.length === 0) { this.fileId = null; return null; }
-    if (files.length > 1) {
-      let merged = null;
-      for (const f of files) {
-        const d = migrate(await readJson(this.account, f.id));
-        merged = merged ? mergeData(merged, d) : d;
-      }
-      const r = await updateFile(this.account, files[0].id, toText(merged));
-      for (const f of files.slice(1)) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
-      this.fileId = files[0].id;
-      return { id: files[0].id, version: String(r.version) };
-    }
-    this.fileId = files[0].id;
-    return { id: files[0].id, version: String(files[0].version) };
+  constructor(account, { allowCreate = false } = {}) {
+    this.isRemote = true; this.fileId = null; this.account = account;
+    this.allowCreate = allowCreate; this.deleting = false; this.activeWrites = new Set();
+  }
+  bindFileId(id) { if (id) { this.fileId = id; this.allowCreate = false; } }
+  allowInitialCreate() { if (!this.fileId && !this.deleting) this.allowCreate = true; }
+  _missing() { return new StorageError("remote-missing", "이전에 연결한 원격 기록이 없거나 변경되었습니다."); }
+  _checkActive() {
+    if (this.deleting) throw this._missing();
+    if (!getTokenForAccount(this.account)) throw new StorageError("auth", "Google 연결이 필요합니다.");
+  }
+  async _write(run) {
+    this._checkActive();
+    const p = run();
+    this.activeWrites.add(p);
+    try { return await p; } finally { this.activeWrites.delete(p); }
   }
 
-  /** 원격 버전. 파일이 없으면 null. */
+  /** 새 연결만 이름으로 검색한다. 기존 파일 ID를 잃으면 다른 파일로 갈아타지 않는다. */
+  async _find() {
+    this._checkActive();
+    const files = await listByName(this.account, DATA_FILE);
+    this._checkActive();
+    if (files.length === 0) return null;
+    // 중복 파일 자동 병합은 삭제/세대 변경과 구분할 수 없어 안전하게 중단한다.
+    if (files.length > 1) throw new StorageError("remote-missing", "원격 기록 파일이 여러 개입니다. 자동 병합을 중단했습니다.");
+    this.bindFileId(files[0].id);
+    return { id: this.fileId, version: String(files[0].version) };
+  }
+
   async getRemoteVersion() {
+    this._checkActive();
     if (this.fileId) {
       try {
         const m = await api(this.account, `/drive/v3/files/${this.fileId}?fields=id,version,trashed`);
-        if (!m.trashed) return String(m.version);
+        this._checkActive();
+        if (m.trashed || m.id !== this.fileId) throw this._missing();
+        return String(m.version);
       } catch (e) {
-        if (e.code !== "notfound") throw e;
+        if (e.code === "notfound") throw this._missing();
+        throw e;
       }
     }
     const f = await this._find();
     return f ? f.version : null;
   }
 
-  /** 원격 본문(가공 전 JSON). 파일이 없으면 null. */
   async load() {
+    this._checkActive();
     if (!this.fileId && !(await this._find())) return null;
-    try { return await readJson(this.account, this.fileId); }
-    catch (e) {
-      if (e.code !== "notfound") throw e;
-      return (await this._find()) ? readJson(this.account, this.fileId) : null;
-    }
+    try {
+      const data = await readJson(this.account, this.fileId);
+      this._checkActive();
+      return data;
+    } catch (e) { if (e.code === "notfound") throw this._missing(); throw e; }
   }
 
-  /** 저장하고 새 버전을 돌려준다. 파일이 없으면 만든다. */
+  /** 파일이 삭제된 뒤 PATCH 실패를 POST로 바꾸지 않는다. */
   async save(data) {
-    const text = toText(data); // 호출 시점 내용으로 고정
-    if (!this.fileId) await this._find();
-    if (this.fileId) {
-      try { return String((await updateFile(this.account, this.fileId, text)).version); }
-      catch (e) { if (e.code !== "notfound") throw e; this.fileId = null; }
-    }
-    const r = await createFile(this.account, DATA_FILE, text);
-    this.fileId = r.id;
-    return String(r.version);
+    return this._write(async () => {
+      const body = toText(data);
+      if (!this.fileId) {
+        if (!this.allowCreate) throw this._missing();
+        // 최초 명시적 연결만 생성한다. 그 사이 다른 파일이 생겼으면 재연결한다.
+        if (await this._find()) throw this._missing();
+        this._checkActive();
+        this.allowCreate = false;
+        const r = await createFile(this.account, DATA_FILE, body);
+        this.bindFileId(r.id);
+        return String(r.version);
+      }
+      try { return String((await updateFile(this.account, this.fileId, body)).version); }
+      catch (e) { if (e.code === "notfound") throw this._missing(); throw e; }
+    });
   }
 
   async _backupFiles() {
-    const r = await api(this.account, `/drive/v3/files?spaces=appDataFolder&q=${q("name contains 'backup-' and trashed=false")}&fields=files(id,name,modifiedTime)&pageSize=100`);
-    return (r.files || []).map((f) => ({ ...f, info: snapshotInfo(f.name) })).filter((f) => f.info);
+    this._checkActive();
+    const files = await listFiles(this.account, "name contains 'backup-' and trashed=false");
+    return files.map((f) => ({ ...f, info: snapshotInfo(f.name) })).filter((f) => f.info);
   }
 
   /** → [{ id, savedAt }] 최신순 */
@@ -132,14 +157,24 @@ export class DriveAdapter {
 
   /** 스냅샷 저장 후 최근 12개만 남긴다(8.7). */
   async saveBackup(id, data) {
+    return this._write(async () => {
+    if (!this.fileId) throw this._missing();
+    await this.getRemoteVersion();
     const text = toText(data);
     const files = await this._backupFiles();
+    // 삭제가 목록 확인 중에 진행되었는지 다시 확인한다.
+    await this.getRemoteVersion();
+    this._checkActive();
     const same = files.find((f) => f.info.id === id);
     if (same) await updateFile(this.account, same.id, text);
     else await createFile(this.account, snapshotName(id), text);
     const all = same ? files : [...files, { info: { id } }];
     const { remove } = pruneSnapshots(all.map((f) => f.info.id));
-    for (const f of files) if (remove.includes(f.info.id)) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+    for (const f of files) {
+      this._checkActive();
+      if (remove.includes(f.info.id)) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+    }
+    });
   }
 
   /** 스냅샷 본문(가공 전 JSON). */
@@ -151,8 +186,19 @@ export class DriveAdapter {
 
   /** 앱 공간의 파일을 모두 삭제(데이터 완전 삭제). */
   async deleteAll() {
-    const r = await api(this.account, `/drive/v3/files?spaces=appDataFolder&fields=files(id)&pageSize=200`);
-    for (const f of r.files || []) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" });
-    this.fileId = null;
+    this.deleting = true;
+    this.allowCreate = false;
+    await Promise.allSettled([...this.activeWrites]);
+    // 페이지 전체 수집 후 본 파일부터 삭제한다. 다른 기기의 쓰기가 남아 있으면 재확인한다.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const files = await listFiles(this.account);
+      if (!files.length) return;
+      files.sort((a, b) => Number(b.name === DATA_FILE) - Number(a.name === DATA_FILE));
+      for (const f of files) {
+        try { await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }); }
+        catch (e) { if (e.code !== "notfound") throw e; }
+      }
+    }
+    if ((await listFiles(this.account)).length) throw new StorageError("other", "일부 원격 파일이 남아 있습니다. 다시 삭제하세요.");
   }
 }

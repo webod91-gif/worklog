@@ -107,7 +107,7 @@ export async function boot() {
     auth.loadGis().catch(() => {});
     wireLifecycle();
     ctl.engine.start();
-    ctl.engine._status("auth", { waiting: true }); // 첫 조작 때 조용히 연결
+    if (!ctl.engine.meta.remoteMissing) ctl.engine._status("auth", { waiting: true }); // 첫 조작 때 조용히 연결
   } else {
     weeklySnapshot();
   }
@@ -159,6 +159,7 @@ export function reconnect({ silent = false, consent = false } = {}) {
     if (email !== prefs.email) return switchAccount(email);
     await savePrefs({ email });
     scheduleRefresh();
+    if (ctl.engine.meta.remoteMissing) { ctl.engine.showRemoteMissing(); return; }
     await ctl.engine.syncNow();
     weeklySnapshot();
   }).catch((e) => authFailed(e, { silent, retry: (o) => reconnect(o) }));
@@ -172,7 +173,10 @@ function authFailed(e, { silent = false, retry } = {}) {
     return;
   }
   if (silent) { silentFailed = true; auth.disarmSilentReconnect(); }
-  if (ctl.engine && ctl.mode === "gdrive") ctl.engine._status("auth");
+  if (ctl.engine && ctl.mode === "gdrive") {
+    if (ctl.engine.meta.remoteMissing) ctl.engine.showRemoteMissing();
+    else ctl.engine._status("auth");
+  }
   const code = e && e.code;
   if (code === "scope") return scopeDialog(retry);
   if (silent || code === "closed" || code === "denied") return;
@@ -212,7 +216,14 @@ async function openDrive(email, localData) {
   const raw = await adapter.load();
   const remote = raw ? migrate(raw) : null;
   let data;
-  if (!remote) data = localData || freshData();
+  if (!remote) {
+    if (localData && hasContent(localData)) {
+      const proceed = await confirmDialog("새 드라이브 기록을 만들까요?", "드라이브에 기록이 없습니다. 이전에 삭제된 기록일 수도 있습니다. 이 기기의 기록을 새로 올리려는 경우에만 계속하세요.", "새로 올리기");
+      if (!proceed) return false;
+    }
+    adapter.allowInitialCreate();
+    data = localData || freshData();
+  }
   else if (localData && hasContent(localData) && hasContent(remote)) {
     const choice = await dialog({
       title: "드라이브에 이미 기록이 있습니다",
@@ -246,7 +257,7 @@ async function openDrive(email, localData) {
   ctl.mode = "gdrive";
   ctl.engine = makeEngine(adapter);
   ctl.engine.data = data;
-  ctl.engine.meta = { lastVersion: null, dirty: true, lastSyncAt: null };
+  ctl.engine.meta = { lastVersion: null, remoteFileId: adapter.fileId, remoteMissing: false, dirty: true, lastSyncAt: null };
   hooks.onData(data);
   await ctl.engine.commit();
   wireLifecycle();
@@ -365,12 +376,20 @@ export async function wipeAll() {
   const second = await confirmDialog("정말 삭제할까요?", "마지막 확인입니다. 필요한 기록은 먼저 JSON으로 내보내 두세요.", "영구 삭제", { danger: true });
   if (!second) return;
   if (drive) {
-    if (!auth.hasToken()) {
+    const engine = ctl.engine;
+    if (!auth.getTokenForAccount(prefs.email)) {
       await dialog({ title: "Google 연결이 필요합니다", body: "드라이브의 기록을 지우려면 먼저 [Google 다시 연결]로 연결한 뒤 다시 시도하세요." });
       return;
     }
-    try { await ctl.engine.adapter.deleteAll(); }
-    catch (_) { await dialog({ title: "삭제하지 못했습니다", body: "인터넷 연결을 확인한 뒤 다시 시도하세요. 기록은 지워지지 않았습니다." }); return; }
+    try {
+      await engine.holdRemote();
+      if (engine !== ctl.engine) return;
+      await engine.adapter.deleteAll();
+    } catch (_) {
+      await dialog({ title: "삭제가 완료되지 않았습니다", body: "일부 드라이브 기록은 이미 삭제되었을 수 있습니다. 자동 동기화를 중단했으며 이 기기의 기록은 남겨 두었습니다. 연결 상태를 확인한 뒤 다시 삭제하세요." });
+      return;
+    }
+    if (engine !== ctl.engine) return;
   }
   await resetAll({ revoke: drive });
   await dialog({
@@ -383,19 +402,19 @@ export async function wipeAll() {
 let snapDone = null;
 /** 이번 주 스냅샷이 없으면 만든다. 연결 전이면 다음 기회에. */
 export async function weeklySnapshot(weekId = thisWeek()) {
-  if (!ctl.engine || ctl.mode === "sample" || snapDone === weekId) return;
+  if (!ctl.engine || ctl.engine.meta.remoteMissing || ctl.mode === "sample" || snapDone === weekId) return;
   try {
     const engine = ctl.engine;
     const ad = engine.adapter;
     const list = await ad.listBackups();
-    if (engine !== ctl.engine || engine.disposed) return;
+    if (engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return;
     if (!list.some((b) => b.id === weekId)) await ad.saveBackup(weekId, engine.data);
     if (engine === ctl.engine && !engine.disposed) snapDone = weekId;
   } catch (_) { /* 다음 연결 때 다시 시도 */ }
 }
 /** 새 주차를 만들 때 스냅샷 */
 export function snapshotNewWeek(weekId) {
-  if (!ctl.engine || ctl.mode === "sample") return;
+  if (!ctl.engine || ctl.engine.meta.remoteMissing || ctl.mode === "sample") return;
   backupAdapter().saveBackup(weekId, ctl.engine.data).catch(() => {});
 }
 
@@ -405,13 +424,13 @@ export async function restoreBackup(id, label) {
   const engine = ctl.engine;
   const ok = await confirmDialog("이 시점으로 복원할까요?",
     `${label} 상태로 되돌립니다. 지금 기록은 복원 전에 백업으로 한 번 더 저장되므로 다시 되돌릴 수 있습니다.`, "복원");
-  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
   try {
     const ad = engine.adapter;
     const cur = engine.data;
     const restored = validateBackup(await ad.restoreBackup(id));
     await ad.saveBackup(snapshotId(thisWeek(), "restore"), cur);
-    if (engine !== ctl.engine || engine.disposed) return false;
+    if (engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
     await engine.replaceData(replaceAuthoritative(cur, restored, new Date().toISOString()));
     engine.syncNow();
     toast("복원했습니다");
@@ -445,13 +464,13 @@ export async function importJson() {
   const m = Object.values(incoming.notes).filter((x) => !x.deleted).length;
   const ok = await confirmDialog("이 파일로 바꿀까요?",
     `${file.name}\n업무 ${n}개, 회의·연수 메모 ${m}개가 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
-  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
   try { await engine.adapter.saveBackup(snapshotId(thisWeek(), "import"), engine.data); }
   catch (_) {
     await dialog({ title: "백업을 저장하지 못했습니다", body: "현재 기록을 보호하기 위해 가져오기를 중단했습니다. 연결과 저장 상태를 확인한 뒤 다시 시도하세요." });
     return false;
   }
-  if (engine !== ctl.engine || engine.disposed) return false;
+  if (engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
   await engine.replaceData(replaceAuthoritative(engine.data, incoming, new Date().toISOString()));
   engine.syncNow();
   toast("가져왔습니다");

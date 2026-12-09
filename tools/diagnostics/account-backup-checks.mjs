@@ -34,7 +34,7 @@ async function runChecks({ auth, DriveAdapter, SyncEngine, emptyData, migrate, v
     const before=driveCalls.length;let rejected=false;
     try{await old.save(emptyData());}catch(e){rejected=e.code==="auth";}
     assert(rejected&&driveCalls.length===before,"old adapter used new token");
-    await new DriveAdapter("b@example.invalid").save(emptyData());
+    await new DriveAdapter("b@example.invalid", {allowCreate:true}).save(emptyData());
     assert(driveCalls.slice(before).every(c=>c.authorization==="Bearer fake-B"),"wrong verified token");
   });
   await check("C: failed identity verification clears candidate",async()=>{

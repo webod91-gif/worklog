@@ -1950,7 +1950,7 @@ function renderSettings() {
       setRow("상태", syncPill()),
       desc("같은 기록을 두 기기에서 거의 동시에 고치면 나중에 고친 쪽이 남습니다. 서로 다른 업무를 고친 경우에는 양쪽 변경이 모두 남습니다."),
       el("div", { class: "setact" },
-        sbtn("지금 동기화", () => C.syncNow()),
+        ...(ctl.engine?.meta.remoteMissing ? [sbtn("Google 다시 연결", () => C.reconnect(), "", { "data-auth": "" })] : [sbtn("지금 동기화", () => C.syncNow())]),
         sbtn("이 기기에만 저장으로 전환", () => C.switchToLocal().then((ok) => { if (ok) render(); })))));
   }
 

@@ -37,6 +37,18 @@ function partition(kind,a,b){
   return groups;
 }
 function diffRecord(kind,id,a,b,out){
+  if(kind==="entries"&&b){
+    // A weekly entry may be created independently on multiple devices using the same key.
+    const seed={taskId:b.taskId,weekId:b.weekId};
+    need(safe(seed.taskId)&&safe(seed.weekId)&&id===seed.taskId+"|"+seed.weekId,"entry identity mismatch");
+    if(!a){out.push({kind,id,op:"ensure-entry",after:seed});a=seed;}
+    need(a.taskId===b.taskId&&a.weekId===b.weekId,"entry identity changed");
+    for(const day of ["mon","tue","wed","thu","fri"]){
+      const before=a.checks?.[day]===true,after=b.checks?.[day]===true;
+      if(before!==after)out.push({kind,id,op:"check",day,before,after});
+    }
+    a={...a};b={...b};delete a.checks;delete b.checks;
+  }
   if(!a && b){out.push({kind,id,op:"create",before:null,after:clone(b)});return;}
   if(a && !b){
     // WorkLog uses tombstones; raw disappearance must not silently delete a record.
@@ -99,6 +111,17 @@ export function replayJournal({generation,base,batches}){
       }
       need(COLLECTIONS.includes(kind)||kind==="settings","unknown collection");
       const records=collections[kind];
+      if(op.op==="ensure-entry"){
+        need(kind==="entries"&&object(op.after)&&safe(op.after.taskId)&&safe(op.after.weekId)&&id===op.after.taskId+"|"+op.after.weekId,"invalid entry identity");
+        if(!records.has(id))records.set(id,{...op.after,updatedAt:b.at});
+        continue;
+      }
+      if(op.op==="check"){
+        need(kind==="entries"&&["mon","tue","wed","thu","fri"].includes(op.day)&&typeof op.before==="boolean"&&typeof op.after==="boolean"&&records.has(id),"invalid daily check");
+        const entry=records.get(id);entry.checks={...(entry.checks||{}),[op.day]:op.after};
+        entry.updatedAt=[entry.updatedAt||"",b.at].sort(cmp).at(-1);
+        continue;
+      }
       if(op.op==="create"){
         need(kind!=="settings"&&object(op.after)&&op.before===null,"invalid create");
         need(!records.has(id),"duplicate record creation: "+id);

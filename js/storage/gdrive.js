@@ -1,5 +1,5 @@
 // Google 드라이브 저장 어댑터 (appDataFolder). CLAUDE.md 8.2~8.4, 8.7, 8.8장.
-import { getToken, clearToken } from "./auth.js?v=35";
+import { getTokenForAccount, clearToken } from "./auth.js?v=35";
 import { StorageError } from "./sync.js?v=35";
 import { mergeData } from "../core/merge.js?v=35";
 import { migrate } from "../core/schema.js?v=35";
@@ -8,8 +8,8 @@ import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=
 const API = "https://www.googleapis.com";
 const DATA_FILE = "worklog.json";
 
-async function api(path, opts = {}, { raw = false } = {}) {
-  const t = getToken();
+async function api(account, path, opts = {}, { raw = false } = {}) {
+  const t = getTokenForAccount(account);
   if (!t) throw new StorageError("auth", "Google 연결이 필요합니다.");
   let res;
   try {
@@ -23,7 +23,7 @@ async function api(path, opts = {}, { raw = false } = {}) {
   }
   let reason = "";
   try { const j = await res.json(); reason = (j.error && (j.error.errors?.[0]?.reason || j.error.status)) || ""; } catch (_) {}
-  if (res.status === 401) { clearToken(); throw new StorageError("auth", "Google 연결이 만료되었습니다.", 401); }
+  if (res.status === 401) { clearToken(t); throw new StorageError("auth", "Google 연결이 만료되었습니다.", 401); }
   if (res.status === 403) {
     if (/storageQuotaExceeded|quotaExceeded/i.test(reason)) throw new StorageError("quota", "저장 공간 부족", 403);
     if (/rateLimit/i.test(reason)) throw new StorageError("retry", "요청이 많습니다", 403);
@@ -36,44 +36,44 @@ async function api(path, opts = {}, { raw = false } = {}) {
 
 const q = (s) => encodeURIComponent(s);
 
-async function listByName(name) {
-  const r = await api(`/drive/v3/files?spaces=appDataFolder&q=${q(`name='${name}' and trashed=false`)}&orderBy=createdTime&fields=files(id,name,version,createdTime)`);
+async function listByName(account, name) {
+  const r = await api(account, `/drive/v3/files?spaces=appDataFolder&q=${q(`name='${name}' and trashed=false`)}&orderBy=createdTime&fields=files(id,name,version,createdTime)`);
   return r.files || [];
 }
 
-async function createFile(name, bodyText) {
+async function createFile(account, name, bodyText) {
   const boundary = "wl" + Math.random().toString(16).slice(2);
   const meta = { name, parents: ["appDataFolder"], mimeType: "application/json" };
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${bodyText}\r\n--${boundary}--`;
-  return api(`/upload/drive/v3/files?uploadType=multipart&fields=id,version`,
+  return api(account, `/upload/drive/v3/files?uploadType=multipart&fields=id,version`,
     { method: "POST", headers: { "Content-Type": `multipart/related; boundary=${boundary}` }, body });
 }
 
-function updateFile(id, bodyText) {
-  return api(`/upload/drive/v3/files/${id}?uploadType=media&fields=id,version`,
+function updateFile(account, id, bodyText) {
+  return api(account, `/upload/drive/v3/files/${id}?uploadType=media&fields=id,version`,
     { method: "PATCH", headers: { "Content-Type": "application/json; charset=UTF-8" }, body: bodyText });
 }
 
-const readJson = async (id) => JSON.parse(await api(`/drive/v3/files/${id}?alt=media`, {}, { raw: true }));
+const readJson = async (account, id) => JSON.parse(await api(account, `/drive/v3/files/${id}?alt=media`, {}, { raw: true }));
 const toText = (data) => JSON.stringify(data, null, 2);
 
 export class DriveAdapter {
-  constructor() { this.isRemote = true; this.fileId = null; }
+  constructor(account) { this.isRemote = true; this.fileId = null; this.account = account; }
 
   /** worklog.json을 찾는다. 여러 개면 병합해 가장 먼저 만든 파일에 저장하고 나머지는 삭제(8.2). */
   async _find() {
-    const files = await listByName(DATA_FILE);
+    const files = await listByName(this.account, DATA_FILE);
     if (files.length === 0) { this.fileId = null; return null; }
     if (files.length > 1) {
       let merged = null;
       for (const f of files) {
-        const d = migrate(await readJson(f.id));
+        const d = migrate(await readJson(this.account, f.id));
         merged = merged ? mergeData(merged, d) : d;
       }
-      const r = await updateFile(files[0].id, toText(merged));
-      for (const f of files.slice(1)) await api(`/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+      const r = await updateFile(this.account, files[0].id, toText(merged));
+      for (const f of files.slice(1)) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
       this.fileId = files[0].id;
       return { id: files[0].id, version: String(r.version) };
     }
@@ -85,7 +85,7 @@ export class DriveAdapter {
   async getRemoteVersion() {
     if (this.fileId) {
       try {
-        const m = await api(`/drive/v3/files/${this.fileId}?fields=id,version,trashed`);
+        const m = await api(this.account, `/drive/v3/files/${this.fileId}?fields=id,version,trashed`);
         if (!m.trashed) return String(m.version);
       } catch (e) {
         if (e.code !== "notfound") throw e;
@@ -98,10 +98,10 @@ export class DriveAdapter {
   /** 원격 본문(가공 전 JSON). 파일이 없으면 null. */
   async load() {
     if (!this.fileId && !(await this._find())) return null;
-    try { return await readJson(this.fileId); }
+    try { return await readJson(this.account, this.fileId); }
     catch (e) {
       if (e.code !== "notfound") throw e;
-      return (await this._find()) ? readJson(this.fileId) : null;
+      return (await this._find()) ? readJson(this.account, this.fileId) : null;
     }
   }
 
@@ -110,16 +110,16 @@ export class DriveAdapter {
     const text = toText(data); // 호출 시점 내용으로 고정
     if (!this.fileId) await this._find();
     if (this.fileId) {
-      try { return String((await updateFile(this.fileId, text)).version); }
+      try { return String((await updateFile(this.account, this.fileId, text)).version); }
       catch (e) { if (e.code !== "notfound") throw e; this.fileId = null; }
     }
-    const r = await createFile(DATA_FILE, text);
+    const r = await createFile(this.account, DATA_FILE, text);
     this.fileId = r.id;
     return String(r.version);
   }
 
   async _backupFiles() {
-    const r = await api(`/drive/v3/files?spaces=appDataFolder&q=${q("name contains 'backup-' and trashed=false")}&fields=files(id,name,modifiedTime)&pageSize=100`);
+    const r = await api(this.account, `/drive/v3/files?spaces=appDataFolder&q=${q("name contains 'backup-' and trashed=false")}&fields=files(id,name,modifiedTime)&pageSize=100`);
     return (r.files || []).map((f) => ({ ...f, info: snapshotInfo(f.name) })).filter((f) => f.info);
   }
 
@@ -135,24 +135,24 @@ export class DriveAdapter {
     const text = toText(data);
     const files = await this._backupFiles();
     const same = files.find((f) => f.info.id === id);
-    if (same) await updateFile(same.id, text);
-    else await createFile(snapshotName(id), text);
+    if (same) await updateFile(this.account, same.id, text);
+    else await createFile(this.account, snapshotName(id), text);
     const all = same ? files : [...files, { info: { id } }];
     const { remove } = pruneSnapshots(all.map((f) => f.info.id));
-    for (const f of files) if (remove.includes(f.info.id)) await api(`/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+    for (const f of files) if (remove.includes(f.info.id)) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
   }
 
   /** 스냅샷 본문(가공 전 JSON). */
   async restoreBackup(id) {
     const f = (await this._backupFiles()).find((x) => x.info.id === id);
     if (!f) throw new StorageError("notfound", "백업을 찾을 수 없습니다.");
-    return readJson(f.id);
+    return readJson(this.account, f.id);
   }
 
   /** 앱 공간의 파일을 모두 삭제(데이터 완전 삭제). */
   async deleteAll() {
-    const r = await api(`/drive/v3/files?spaces=appDataFolder&fields=files(id)&pageSize=200`);
-    for (const f of r.files || []) await api(`/drive/v3/files/${f.id}`, { method: "DELETE" });
+    const r = await api(this.account, `/drive/v3/files?spaces=appDataFolder&fields=files(id)&pageSize=200`);
+    for (const f of r.files || []) await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" });
     this.fileId = null;
   }
 }

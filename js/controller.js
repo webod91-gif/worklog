@@ -5,7 +5,7 @@ import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=35
 import { DriveAdapter } from "./storage/gdrive.js?v=35";
 import { SyncEngine } from "./storage/sync.js?v=35";
 import * as auth from "./storage/auth.js?v=35";
-import { emptyData, migrate } from "./core/schema.js?v=35";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=35";
 import { mergeData } from "./core/merge.js?v=35";
 import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=35";
 import { todayStr, weekIdOf } from "./core/dates.js?v=35";
@@ -99,7 +99,7 @@ export async function boot() {
   await savePrefs(prefs.device ? {} : { device: guessDevice() });
   if (!prefs.mode) return null;
   ctl.mode = prefs.mode;
-  ctl.engine = makeEngine(prefs.mode === "gdrive" ? new DriveAdapter() : new LocalAdapter());
+  ctl.engine = makeEngine(prefs.mode === "gdrive" ? new DriveAdapter(prefs.email) : new LocalAdapter());
   let data = await ctl.engine.init();
   if (!data) { data = freshData(); ctl.engine.data = data; await ctl.engine.commit(); }
   else if (!data.weeks.length) { ensureWeeks(data); await ctl.engine.commit(); }
@@ -156,7 +156,7 @@ export function reconnect({ silent = false, consent = false } = {}) {
   return p.then(async () => {
     silentFailed = false;
     const email = await auth.fetchEmail();
-    if (prefs.email && email && email !== prefs.email) return switchAccount(email);
+    if (email !== prefs.email) return switchAccount(email);
     await savePrefs({ email });
     scheduleRefresh();
     await ctl.engine.syncNow();
@@ -207,7 +207,8 @@ function popupDialog() {
 
 /** 연결된 계정에 드라이브 데이터를 연다. localData가 있으면 합칠지 묻는다(17.1). */
 async function openDrive(email, localData) {
-  const adapter = new DriveAdapter();
+  const previous = ctl.engine;
+  const adapter = new DriveAdapter(email);
   const raw = await adapter.load();
   const remote = raw ? migrate(raw) : null;
   let data;
@@ -235,7 +236,12 @@ async function openDrive(email, localData) {
   } else data = localData && hasContent(localData) ? mergeData(localData, remote) : remote;
   ensureWeeks(data);
 
-  if (ctl.engine) ctl.engine.stop();
+  if (previous !== ctl.engine || !auth.getTokenForAccount(email)) throw new auth.AuthError("other", "연결 상태가 바뀌었습니다. 다시 시도하세요.");
+  const changingAccount = ctl.mode === "gdrive" && prefs.email !== email;
+  if (previous) await previous.dispose();
+  // 새 계정 확인·읽기 성공 후에만 기존 캐시를 비운다.
+  // 새 계정 설정이 먼저 기록되어 이전 계정 캐시를 읽는 일을 막는다.
+  if (changingAccount) await cache.clearData();
   await savePrefs({ mode: "gdrive", email });
   ctl.mode = "gdrive";
   ctl.engine = makeEngine(adapter);
@@ -285,8 +291,7 @@ async function switchAccount(email) {
   });
   if (!c) { auth.clearToken(); ctl.engine._status("auth"); return; }
   if (c === "export") exportJson(ctl.engine.data);
-  ctl.engine.stop();
-  await cache.clearData();
+  // 새 계정 읽기가 실패하면 기존 로컬 기록을 지우지 않는다.
   await openDrive(email, null);
   toast(`${email} 계정으로 바꿨습니다`);
 }
@@ -299,7 +304,7 @@ export async function switchToLocal() {
     (dirty ? "\n드라이브에 아직 저장되지 않은 변경은 이 기기에만 남습니다." : ""), "전환");
   if (!ok) return false;
   const data = ctl.engine.data;
-  ctl.engine.stop();
+  await ctl.engine.dispose();
   auth.disarmSilentReconnect();
   auth.clearToken();
   clearTimeout(refreshTimer);
@@ -317,7 +322,7 @@ export async function switchToLocal() {
 }
 
 async function resetAll({ revoke }) {
-  if (ctl.engine) ctl.engine.stop();
+  if (ctl.engine) await ctl.engine.dispose();
   ctl.engine = null;
   auth.disarmSilentReconnect();
   clearTimeout(refreshTimer);
@@ -380,10 +385,12 @@ let snapDone = null;
 export async function weeklySnapshot(weekId = thisWeek()) {
   if (!ctl.engine || ctl.mode === "sample" || snapDone === weekId) return;
   try {
-    const ad = backupAdapter();
+    const engine = ctl.engine;
+    const ad = engine.adapter;
     const list = await ad.listBackups();
-    if (!list.some((b) => b.id === weekId)) await ad.saveBackup(weekId, ctl.engine.data);
-    snapDone = weekId;
+    if (engine !== ctl.engine || engine.disposed) return;
+    if (!list.some((b) => b.id === weekId)) await ad.saveBackup(weekId, engine.data);
+    if (engine === ctl.engine && !engine.disposed) snapDone = weekId;
   } catch (_) { /* 다음 연결 때 다시 시도 */ }
 }
 /** 새 주차를 만들 때 스냅샷 */
@@ -395,16 +402,18 @@ export function snapshotNewWeek(weekId) {
 export function listBackups() { return backupAdapter().listBackups(); }
 
 export async function restoreBackup(id, label) {
+  const engine = ctl.engine;
   const ok = await confirmDialog("이 시점으로 복원할까요?",
     `${label} 상태로 되돌립니다. 지금 기록은 복원 전에 백업으로 한 번 더 저장되므로 다시 되돌릴 수 있습니다.`, "복원");
-  if (!ok) return false;
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
   try {
-    const ad = backupAdapter();
-    const cur = ctl.engine.data;
+    const ad = engine.adapter;
+    const cur = engine.data;
+    const restored = validateBackup(await ad.restoreBackup(id));
     await ad.saveBackup(snapshotId(thisWeek(), "restore"), cur);
-    const restored = migrate(await ad.restoreBackup(id));
-    await ctl.engine.replaceData(replaceAuthoritative(cur, restored, new Date().toISOString()));
-    ctl.engine.syncNow();
+    if (engine !== ctl.engine || engine.disposed) return false;
+    await engine.replaceData(replaceAuthoritative(cur, restored, new Date().toISOString()));
+    engine.syncNow();
     toast("복원했습니다");
     return true;
   } catch (e) {
@@ -423,10 +432,11 @@ export function exportJson(data) {
 }
 
 export async function importJson() {
+  const engine = ctl.engine;
   const file = await pickFile("application/json,.json");
   if (!file) return false;
   let incoming;
-  try { incoming = migrate(JSON.parse(await file.text())); }
+  try { incoming = validateBackup(JSON.parse(await file.text())); }
   catch (e) {
     await dialog({ title: "가져올 수 없는 파일입니다", body: e && e.name === "NewerSchemaError" ? e.message : "이 앱에서 내보낸 JSON 파일인지 확인하세요." });
     return false;
@@ -435,15 +445,15 @@ export async function importJson() {
   const m = Object.values(incoming.notes).filter((x) => !x.deleted).length;
   const ok = await confirmDialog("이 파일로 바꿀까요?",
     `${file.name}\n업무 ${n}개, 회의·연수 메모 ${m}개가 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
-  if (!ok) return false;
-  try { await backupAdapter().saveBackup(snapshotId(thisWeek(), "import"), ctl.engine.data); }
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
+  try { await engine.adapter.saveBackup(snapshotId(thisWeek(), "import"), engine.data); }
   catch (_) {
-    const go = await confirmDialog("백업을 저장하지 못했습니다",
-      "Google 연결이 끊겨 지금 기록을 백업하지 못했습니다. 그래도 가져올까요?", "가져오기", { danger: true });
-    if (!go) return false;
+    await dialog({ title: "백업을 저장하지 못했습니다", body: "현재 기록을 보호하기 위해 가져오기를 중단했습니다. 연결과 저장 상태를 확인한 뒤 다시 시도하세요." });
+    return false;
   }
-  await ctl.engine.replaceData(replaceAuthoritative(ctl.engine.data, incoming, new Date().toISOString()));
-  ctl.engine.syncNow();
+  if (engine !== ctl.engine || engine.disposed) return false;
+  await engine.replaceData(replaceAuthoritative(engine.data, incoming, new Date().toISOString()));
+  engine.syncNow();
   toast("가져왔습니다");
   return true;
 }

@@ -77,14 +77,38 @@ export function confirmDialog(title, body, okLabel = "확인", { danger = false 
 }
 
 let toastTimer = null;
-/** 화면 아래 짧은 알림 */
-export function toast(text, { tone = "" } = {}) {
+/**
+ * 화면 아래 짧은 알림. action: { label, onClick } 을 주면 되돌리기 같은 버튼이 붙고 더 오래(6초) 남는다.
+ * 마우스를 올리거나 버튼에 포커스가 있으면 사라지지 않는다.
+ */
+export function toast(text, { tone = "", action = null } = {}) {
   let t = document.querySelector(".toast");
-  if (!t) { t = el("div", { class: "toast", attrs: { role: "status", "aria-live": "polite" } }); document.body.append(t); }
-  t.textContent = text;
-  t.className = "toast show" + (tone ? " " + tone : "");
+  if (!t) {
+    t = el("div", { class: "toast", attrs: { role: "status", "aria-live": "polite" } });
+    t.addEventListener("mouseenter", () => clearTimeout(toastTimer));
+    t.addEventListener("mouseleave", () => { if (t.classList.contains("show")) arm(t, 2000); });
+    document.body.append(t);
+  }
+  t.textContent = "";
+  t.append(el("span", { class: "tt", text }));
+  if (action) {
+    t.append(el("button", { class: "tact", text: action.label, attrs: { type: "button" },
+      on: { click: () => { hideToast(); action.onClick(); } } }));
+  }
+  t.className = "toast show" + (action ? " act" : "") + (tone ? " " + tone : "");
+  arm(t, action ? 6000 : 2600);
+}
+function arm(t, ms) {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.className = "toast"; }, 2600);
+  toastTimer = setTimeout(() => {
+    if (t.contains(document.activeElement)) { arm(t, 1500); return; }
+    t.classList.remove("show", "act");
+  }, ms);
+}
+export function hideToast() {
+  clearTimeout(toastTimer);
+  const t = document.querySelector(".toast");
+  if (t) t.classList.remove("show", "act");
 }
 
 /** 텍스트 파일 내려받기 */

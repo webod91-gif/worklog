@@ -1,34 +1,11 @@
 // 주차 이동·생성 (CLAUDE.md 5.2, 7.1)
-// [이번 주 ▾]: 생성된 주차 목록. 맨 위 "이번 주로 이동", 맨 아래 "+ 새 주차 만들기"(점검으로 연결)
-// [달력]: 생성된 주차를 달력에 표시. 날짜를 누르면 그 주차로 이동, 없는 주차면 만들지 묻는다.
-import { app } from "./app.js?v=27";
-import { el, dialog, toast } from "./dom.js?v=27";
-import { weekIdOf, weekLabel, addDays, fmt, toDate } from "../core/dates.js?v=27";
-import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=27";
-
-export function openWeekMenu(anchor) {
-  const { state } = app;
-  const tw = weekIdOf(state.today);
-  const item = (label, fn, cls = "", sub = "") => el("button", { class: "mi2 wk " + cls, attrs: { type: "button" }, on: { click: () => { app.closeMenu(); fn(); } } },
-    el("span", { text: label }), sub ? el("small", { text: sub }) : null);
-  const list = el("div", { class: "wklist" });
-  state.data.weeks.slice().reverse().forEach((w) => {
-    const [, range] = /\((.+)\)/.exec(weekLabel(w)) || [];
-    list.append(item(app.shortWeek(w) + (w === tw ? " · 이번 주" : ""), () => goWeek(w), w === state.weekId ? "on" : "", range || ""));
-  });
-  const next = app.nextWeekToCreate();
-  const menu = el("div", { class: "rowmenu weekmenu", attrs: { role: "menu" } },
-    item("이번 주로 이동", () => app.gotoThisWeek(), "strong"),
-    el("div", { class: "msep" }),
-    list,
-    el("div", { class: "msep" }),
-    item(`+ 새 주차 만들기 (${app.shortWeek(next)})`, () => app.startNewWeek(next), "add"),
-    item("달력에서 다른 주차 만들기…", () => openCalendar(anchor), "sub"),
-    el("div", { class: "msep" }),
-    item(`${app.shortWeek(state.weekId)} 삭제…`, () => deleteWeek(state.weekId), "sub del"));
-  app.menuAt(anchor, menu, 260);
-  list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
-}
+// 주차 이동은 두 가지로만: 날짜 줄 ‹ ›(한 주씩), 주차 제목을 누르면 여는 달력(멀리).
+// 달력: 만든 주차를 칠해 보여 주고, 누르면 그 주차로. 없는 주차면 만들지 묻는다. 아래에 [이번 주로][+ 새 주차].
+// 주차 삭제는 설정 > 주차 정리로 옮겼다(실수로 누르기 쉬운 자리에서 뺌).
+import { app } from "./app.js?v=35";
+import { el, dialog, toast } from "./dom.js?v=35";
+import { weekIdOf, addDays, fmt, toDate } from "../core/dates.js?v=35";
+import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=35";
 
 /** 주차 삭제: 기록이 없는 주차만. 실수로 만든 주차를 정리하는 용도다. */
 export async function deleteWeek(w) {
@@ -45,7 +22,7 @@ export async function deleteWeek(w) {
   removeWeek(state.data, w, new Date().toISOString());
   const ws = state.data.weeks;
   state.weekId = ws.includes(tw) && w > tw ? tw : ws.filter((x) => x < w).pop() || ws[0];
-  app.setView("week");
+  if (state.view === "settings") app.render(); else app.setView("week"); // 설정 > 주차 정리에서는 그 화면에 머문다
   toast(`${app.shortWeek(w)}를 삭제했습니다`);
 }
 
@@ -88,6 +65,14 @@ export function openCalendar(anchor) {
       w = addDays(w, 7);
     }
     box.append(grid, el("div", { class: "cal-legend" }, el("i", { class: "lg made" }), "만든 주차", el("i", { class: "lg cur" }), "보고 있는 주차"));
+    const tw = weekIdOf(state.today), next = app.nextWeekToCreate();
+    const foot = el("div", { class: "dp-quick cal-foot" });
+    if (state.weekId !== tw && state.data.weeks.includes(tw)) {
+      foot.append(el("button", { class: "tb sm", text: "이번 주로", attrs: { type: "button" }, on: { click: () => { app.closeMenu(); app.gotoThisWeek(); } } }));
+    }
+    foot.append(el("button", { class: "tb sm", text: `+ ${app.shortWeek(next)} 만들기`, attrs: { type: "button" },
+      on: { click: () => { app.closeMenu(); app.startNewWeek(next); } } }));
+    box.append(foot);
   }
   async function pick(w) {
     app.closeMenu();

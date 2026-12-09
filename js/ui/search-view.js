@@ -1,11 +1,11 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=27";
-import { el, icon } from "./dom.js?v=27";
-import { search } from "../core/search.js?v=27";
-import { md } from "../core/dates.js?v=27";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=27";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=27";
+import { app } from "./app.js?v=35";
+import { el, icon } from "./dom.js?v=35";
+import { search } from "../core/search.js?v=35";
+import { md } from "../core/dates.js?v=35";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=35";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=35";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "진행 중"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];
@@ -51,7 +51,8 @@ export function renderSearch() {
   BASES.forEach(([v, l]) => { const o = el("option", { attrs: { value: v }, text: l }); if (v === s.basis) o.selected = true; basis.append(o); });
   basis.addEventListener("change", () => { s.basis = basis.value; update(); });
 
-  const from = app.dateInput("from", s.from), to = app.dateInput("to", s.to);
+  const fromF = app.dateField("from", s.from, { label: "시작일 고르기" }), toF = app.dateField("to", s.to, { label: "종료일 고르기" });
+  const from = fromF.input, to = toF.input;
   from.classList.add("sdate"); to.classList.add("sdate");
   from.setAttribute("aria-label", "시작일"); to.setAttribute("aria-label", "종료일");
   let periodSegs;
@@ -92,7 +93,7 @@ export function renderSearch() {
     el("div", { class: "skwrow" }, icon("i-srch"), kw),
     frow("구분", kinds),
     frow("상태", status),
-    frow("기간", el("div", { class: "speriod" }, basis, periodSegs, el("span", { class: "srange" }, from, el("span", { text: "~" }), to))),
+    frow("기간", el("div", { class: "speriod" }, basis, periodSegs, el("span", { class: "srange" }, fromF, el("span", { text: "~" }), toF))),
     frow("추가 조건", el("div", { class: "sextra" }, chk("지연 신호 이력이 있는 프로젝트", "delayedOnly"), chk("마감 연기 1회 이상", "deferredOnly"))),
     el("div", { class: "sfoot" }, reset));
 

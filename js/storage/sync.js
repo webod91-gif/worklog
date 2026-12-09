@@ -42,6 +42,8 @@ export class SyncEngine {
     this.backoff = 0;
     this.running = null;
     this.again = false;
+    this.disposed = false;
+    this.localWrites = new Set();
   }
 
   get isRemote() { return !!(this.adapter && this.adapter.isRemote); }
@@ -69,13 +71,14 @@ export class SyncEngine {
   }
 
   _status(kind, extra = {}) {
+    if (this.disposed) return;
     this.status = { kind, at: this.meta.lastSyncAt, ...extra };
     this.onStatus(this.status);
   }
 
   /** 화면에서 데이터를 바꾼 뒤 호출. */
   commit() {
-    if (!this.data) return;
+    if (this.disposed || !this.data) return;
     this.rev++;
     const d = this.data;
     d.meta = d.meta || {};
@@ -83,6 +86,8 @@ export class SyncEngine {
     if (this.device) d.meta.lastDevice = this.device;
     this.meta.dirty = true;
     const saved = this.cache.saveData(d).then(() => this._saveMeta());
+    this.localWrites.add(saved);
+    saved.then(() => this.localWrites.delete(saved), () => this.localWrites.delete(saved));
     saved.catch((e) => this._status("error", {
       message: "이 기기에 저장하지 못했습니다.",
       help: "브라우저 저장 공간이 부족하거나 사생활 보호 모드일 수 있습니다. JSON 내보내기로 백업해 두세요.",
@@ -97,12 +102,14 @@ export class SyncEngine {
 
   /** 데이터 전체를 바꾼다(복원·가져오기·모드 전환). */
   replaceData(data) {
+    if (this.disposed) return;
     this.data = data;
     this.onApply(data);
     return this.commit();
   }
 
   _schedulePush(ms) {
+    if (this.disposed) return;
     clearTimeout(this.timers.push);
     this.timers.push = setTimeout(() => this.syncNow(), ms);
     if (this.timers.push && this.timers.push.unref) this.timers.push.unref();
@@ -118,7 +125,7 @@ export class SyncEngine {
   /** 60초마다 원격 변경 확인. */
   start() {
     this.stop();
-    if (!this.isRemote) return;
+    if (this.disposed || !this.isRemote) return;
     this.timers.poll = setInterval(() => this.syncNow(), POLL_INTERVAL);
     if (this.timers.poll.unref) this.timers.poll.unref();
   }
@@ -128,13 +135,21 @@ export class SyncEngine {
     clearTimeout(this.timers.retry);
   }
 
+  /** 계정/모드 전환용 영구 종료. stop()은 화면 숨김용 타이머 정지로 유지한다. */
+  async dispose() {
+    this.disposed = true;
+    this.again = false;
+    this.stop();
+    await Promise.allSettled([this.running, ...this.localWrites]);
+  }
+
   /** 원격과 맞추기. 이미 진행 중이면 끝난 뒤 한 번 더 돈다. */
   syncNow() {
-    if (!this.isRemote || this.blocked || !this.data) return Promise.resolve("skip");
+    if (this.disposed || !this.isRemote || this.blocked || !this.data) return Promise.resolve("skip");
     if (this.running) { this.again = true; return this.running; }
     this.running = this._cycle().finally(() => {
       this.running = null;
-      if (this.again) { this.again = false; this.syncNow(); }
+      if (!this.disposed && this.again) { this.again = false; this.syncNow(); }
     });
     return this.running;
   }
@@ -150,16 +165,20 @@ export class SyncEngine {
     if (!this.canApply()) return this._busyRetry();
     try {
       const rv = await this.adapter.getRemoteVersion();
+      if (this.disposed) return "disposed";
       let remote = null;
       if (rv !== null && rv !== this.meta.lastVersion) {
         const raw = await this.adapter.load();
+        if (this.disposed) return "disposed";
         remote = raw ? await this._migrate(raw) : null;
+        if (this.disposed) return "disposed";
         if (!this.canApply()) return this._busyRetry();
         // 병합은 "지금" 로컬 데이터 기준으로 (받는 동안 생긴 변경 포함)
         const merged = mergeData(this.data, remote);
         if (!sameData(merged, this.data)) {
           this.data = merged;
           await this.cache.saveData(merged);
+          if (this.disposed) return "disposed";
           this.onApply(merged);
         }
         if (remote && sameData(merged, remote)) {
@@ -173,11 +192,14 @@ export class SyncEngine {
       // 원격이 없거나, 이 기기에만 있는 변경이 있으면 저장
       this._status("saving");
       const rev = this.rev;
+      if (this.disposed) return "disposed";
       const v = await this.adapter.save(this.data);
+      if (this.disposed) return "disposed";
       this.meta.lastVersion = v;
       if (this.rev === rev) this.meta.dirty = false;
       return this._ok("pushed");
     } catch (e) {
+      if (this.disposed) return "disposed";
       return this._fail(e);
     }
   }
@@ -186,6 +208,7 @@ export class SyncEngine {
     this.backoff = 0;
     this.meta.lastSyncAt = this.now().toISOString();
     await this._saveMeta();
+    if (this.disposed) return "disposed";
     if (this.meta.dirty) { this._status("pending"); this._schedulePush(PUSH_DELAY); }
     else this._status("synced");
     return result;
@@ -193,6 +216,7 @@ export class SyncEngine {
 
   async _fail(e) {
     await this._saveMeta().catch(() => {});
+    if (this.disposed) return "disposed";
     if (e instanceof NewerSchemaError) {
       this.blocked = true;
       this._status("error", { message: e.message, help: "앱을 새로고침하면 최신 버전으로 바뀝니다. 그동안 이 기기에서는 드라이브에 저장하지 않습니다." });

@@ -80,12 +80,13 @@ if (process.argv.includes("--known-limitations")) {
   // Only these specific, previously reproduced production limitations are tolerated.
   // A thrown exception or failure of any other check must still fail CI.
   const expected = new Map([
-    ["S01", "B-task"],
-    ["S02", ""],
-    ["S03", ""],
+    ["S01", ["B-task"]],
+    ["S02", {title:"shared",dueDate:"2026-01-08"}],
+    // stop() intentionally stops only timers; account disposal is tested separately.
+    ["S03", {writes:1}],
   ]);
   const unexpected = results.filter(r => !r.pass &&
-    (!expected.has(r.id) || r.error || !("observed" in r)));
+    (!expected.has(r.id) || r.error || JSON.stringify(r.observed) !== JSON.stringify(expected.get(r.id))));
   const resolved = results.filter(r => r.pass && expected.has(r.id));
   for (const r of resolved) console.log("Previously known limitation now passes; review this exception:", r.id);
   for (const r of results.filter(r => !r.pass && !unexpected.includes(r))) {

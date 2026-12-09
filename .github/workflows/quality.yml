@@ -42,3 +42,6 @@ jobs:
       - name: Report remaining production-sync limitations
         if: ${{ !cancelled() }}
         run: node tools/diagnostics/data-safety.mjs --known-limitations
+      - name: Experimental journal transport checks
+        if: ${{ !cancelled() }}
+        run: node --test tools/diagnostics/journal-transport.test.mjs

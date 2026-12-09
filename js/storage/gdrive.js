@@ -73,7 +73,10 @@ export class DriveAdapter {
   bindFileId(id) { if (id) { this.fileId = id; this.allowCreate = false; } }
   allowInitialCreate() { if (!this.fileId && !this.deleting) this.allowCreate = true; }
   _missing() { return new StorageError("remote-missing", "이전에 연결한 원격 기록이 없거나 변경되었습니다."); }
-  _checkActive() { if (this.deleting) throw this._missing(); }
+  _checkActive() {
+    if (this.deleting) throw this._missing();
+    if (!getTokenForAccount(this.account)) throw new StorageError("auth", "Google 연결이 필요합니다.");
+  }
   async _write(run) {
     this._checkActive();
     const p = run();

@@ -1,0 +1,44 @@
+name: WorkLog quality checks
+
+on:
+  push:
+    branches: ["main", "fix/**", "review/**", "ci/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worklog-ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: WorkLog quality (Node 24)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Existing unit tests and PWA checks
+        run: npm test
+      - name: Account isolation and backup checks
+        if: ${{ !cancelled() }}
+        run: node tools/diagnostics/account-backup-checks.mjs
+      - name: Remote deletion checks
+        if: ${{ !cancelled() }}
+        run: node tools/diagnostics/remote-deletion-checks.mjs
+      - name: Experimental journal checks (isolated, not production sync)
+        if: ${{ !cancelled() }}
+        run: node tools/diagnostics/concurrent-journal-checks.mjs
+      - name: Report remaining production-sync limitations
+        if: ${{ !cancelled() }}
+        run: node tools/diagnostics/data-safety.mjs --known-limitations

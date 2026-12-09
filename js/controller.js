@@ -207,6 +207,7 @@ function popupDialog() {
 
 /** 연결된 계정에 드라이브 데이터를 연다. localData가 있으면 합칠지 묻는다(17.1). */
 async function openDrive(email, localData) {
+  const previous = ctl.engine;
   const adapter = new DriveAdapter(email);
   const raw = await adapter.load();
   const remote = raw ? migrate(raw) : null;
@@ -235,7 +236,12 @@ async function openDrive(email, localData) {
   } else data = localData && hasContent(localData) ? mergeData(localData, remote) : remote;
   ensureWeeks(data);
 
-  if (ctl.engine) await ctl.engine.dispose();
+  if (previous !== ctl.engine || !auth.getTokenForAccount(email)) throw new auth.AuthError("other", "연결 상태가 바뀌었습니다. 다시 시도하세요.");
+  const changingAccount = ctl.mode === "gdrive" && prefs.email !== email;
+  if (previous) await previous.dispose();
+  // 새 계정 확인·읽기 성공 후에만 기존 캐시를 비운다.
+  // 새 계정 설정이 먼저 기록되어 이전 계정 캐시를 읽는 일을 막는다.
+  if (changingAccount) await cache.clearData();
   await savePrefs({ mode: "gdrive", email });
   ctl.mode = "gdrive";
   ctl.engine = makeEngine(adapter);
@@ -396,16 +402,18 @@ export function snapshotNewWeek(weekId) {
 export function listBackups() { return backupAdapter().listBackups(); }
 
 export async function restoreBackup(id, label) {
+  const engine = ctl.engine;
   const ok = await confirmDialog("이 시점으로 복원할까요?",
     `${label} 상태로 되돌립니다. 지금 기록은 복원 전에 백업으로 한 번 더 저장되므로 다시 되돌릴 수 있습니다.`, "복원");
-  if (!ok) return false;
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
   try {
-    const ad = backupAdapter();
-    const cur = ctl.engine.data;
+    const ad = engine.adapter;
+    const cur = engine.data;
     const restored = validateBackup(await ad.restoreBackup(id));
     await ad.saveBackup(snapshotId(thisWeek(), "restore"), cur);
-    await ctl.engine.replaceData(replaceAuthoritative(cur, restored, new Date().toISOString()));
-    ctl.engine.syncNow();
+    if (engine !== ctl.engine || engine.disposed) return false;
+    await engine.replaceData(replaceAuthoritative(cur, restored, new Date().toISOString()));
+    engine.syncNow();
     toast("복원했습니다");
     return true;
   } catch (e) {
@@ -424,6 +432,7 @@ export function exportJson(data) {
 }
 
 export async function importJson() {
+  const engine = ctl.engine;
   const file = await pickFile("application/json,.json");
   if (!file) return false;
   let incoming;
@@ -436,14 +445,15 @@ export async function importJson() {
   const m = Object.values(incoming.notes).filter((x) => !x.deleted).length;
   const ok = await confirmDialog("이 파일로 바꿀까요?",
     `${file.name}\n업무 ${n}개, 회의·연수 메모 ${m}개가 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
-  if (!ok) return false;
-  try { await backupAdapter().saveBackup(snapshotId(thisWeek(), "import"), ctl.engine.data); }
+  if (!ok || !engine || engine !== ctl.engine || engine.disposed) return false;
+  try { await engine.adapter.saveBackup(snapshotId(thisWeek(), "import"), engine.data); }
   catch (_) {
     await dialog({ title: "백업을 저장하지 못했습니다", body: "현재 기록을 보호하기 위해 가져오기를 중단했습니다. 연결과 저장 상태를 확인한 뒤 다시 시도하세요." });
     return false;
   }
-  await ctl.engine.replaceData(replaceAuthoritative(ctl.engine.data, incoming, new Date().toISOString()));
-  ctl.engine.syncNow();
+  if (engine !== ctl.engine || engine.disposed) return false;
+  await engine.replaceData(replaceAuthoritative(engine.data, incoming, new Date().toISOString()));
+  engine.syncNow();
   toast("가져왔습니다");
   return true;
 }

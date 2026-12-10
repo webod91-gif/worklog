@@ -1,10 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<!-- 주간업무일지 앱 아이콘: 청록 바탕에 노란 머리띠 달력과 완료 체크. 홈 화면 아이콘은 기기가 모서리를 자르므로 바탕은 네모로 꽉 채운다. -->
-<defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17C3A6"/><stop offset="1" stop-color="#006B5C"/></linearGradient>
-<radialGradient id="hB" cx="0.22" cy="0.08" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#gB)"/><rect width="1024" height="1024" fill="url(#hB)"/>
-<rect x="232" y="292" width="560" height="520" rx="96" fill="#00483F" opacity=".25" transform="translate(0 22)"/>
-<rect x="232" y="292" width="560" height="520" rx="96" fill="#fff"/>
-<path d="M232 388 a96 96 0 0 1 96 -96 h368 a96 96 0 0 1 96 96 v40 h-560z" fill="#FFE27A"/>
-<rect x="358" y="222" width="56" height="140" rx="28" fill="#fff"/><rect x="610" y="222" width="56" height="140" rx="28" fill="#fff"/>
-<rect x="358" y="222" width="56" height="140" rx="28" fill="none" stroke="#00483F" stroke-opacity=".12" stroke-width="6"/><rect x="610" y="222" width="56" height="140" rx="28" fill="none" stroke="#00483F" stroke-opacity=".12" stroke-width="6"/>
-<path d="M392 612 L 482 700 L 648 520" stroke="#008573" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<!-- WorkLog 앱 아이콘: 네이비 바탕에 두 체크가 이어진 W(오른쪽 절반이 초록 완료 체크). 홈 화면 아이콘은 기기가 모서리를 자르므로 바탕은 네모로 꽉 채운다. -->
+<rect width="1024" height="1024" fill="#22407A"/>
+<path d="M236 486 L374 668 L512 438" fill="none" stroke="#fff" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M512 438 L650 668 L800 356" fill="none" stroke="#3FD1A6" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -4,12 +4,12 @@
 // - 새 버전을 배포하면 VERSION이 바뀌어 새 워커가 설치되고, 화면에 "새 버전이 있습니다 [새로고침]"이 뜬다.
 //   사용자가 누를 때까지 기다린다(SKIP_WAITING 메시지).
 // 배포할 때 VERSION은 index.html의 ?v= 번호와 같아야 한다(tests/versions.test.js가 확인).
-const VERSION = "51";
+const VERSION = "53";
 const CACHE = "worklog-" + VERSION;
 const v = (f) => `${f}?v=${VERSION}`;
 
 const JS = [
-  "js/config.js", "js/controller.js", "js/main.js", "js/sample-data.js", "js/changelog.js",
+  "js/color-boot.js", "js/config.js", "js/controller.js", "js/main.js", "js/sample-data.js", "js/changelog.js",
   "js/core/backup.js", "js/core/dates.js", "js/core/history.js", "js/core/lists.js", "js/core/merge.js",
   "js/core/notes.js", "js/core/report.js", "js/core/review.js", "js/core/rules.js", "js/core/schema.js",
   "js/core/search.js", "js/core/weeks.js",
@@ -19,7 +19,7 @@ const JS = [
 ];
 const SHELL = [
   "./", "index.html", "privacy.html", "manifest.json", v("css/app.css"),
-  "icons/apple-touch-icon.png?v=2", "icons/icon.svg?v=2", "icons/favicon-32.png?v=2", "icons/icon-192.png", "icons/icon-512.png",
+  "icons/apple-touch-icon.png?v=3", "icons/icon.svg?v=3", "icons/favicon-32.png?v=3", "icons/icon-192.png?v=3", "icons/icon-512.png?v=3",
   ...JS.map(v),
 ];
 

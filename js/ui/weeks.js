@@ -2,10 +2,10 @@
 // 주차 이동은 두 가지로만: 날짜 줄 ‹ ›(한 주씩), 주차 제목을 누르면 여는 달력(멀리).
 // 달력: 만든 주차를 칠해 보여 주고, 누르면 그 주차로. 없는 주차면 만들지 묻는다. 아래에 [이번 주로][+ 새 주차].
 // 주차 삭제: 설정 > 주차 정리, 그리고 달력 아래 [N주차 삭제](보고 있는 주차에 기록이 없을 때만).
-import { app } from "./app.js?v=49";
-import { el, dialog, toast } from "./dom.js?v=49";
-import { weekIdOf, addDays, fmt, toDate } from "../core/dates.js?v=49";
-import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=49";
+import { app } from "./app.js?v=50";
+import { el, dialog, toast } from "./dom.js?v=50";
+import { weekIdOf, addDays, fmt, toDate } from "../core/dates.js?v=50";
+import { canDeleteWeek, removeWeek } from "../core/weeks.js?v=50";
 
 /** 주차 삭제: 기록이 없는 주차만. 실수로 만든 주차를 정리하는 용도다. */
 export async function deleteWeek(w) {

@@ -1,30 +1,30 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=37";
+import { SAMPLE_DATA } from "./sample-data.js?v=38";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=37";
+} from "./core/dates.js?v=38";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=37";
-import { search } from "./core/search.js?v=37";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=37";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=37";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=37";
-import * as C from "./controller.js?v=37";
-import { app } from "./ui/app.js?v=37";
-import { renderReview, startNewWeek } from "./ui/review.js?v=37";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=37";
-import { openHistory } from "./ui/history.js?v=37";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=37";
-import { renderSearch } from "./ui/search-view.js?v=37";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=37";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=37";
-import { openLinkPicker } from "./ui/link-picker.js?v=37";
-import { openGuide } from "./ui/guide.js?v=37";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=37";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=37";
-import { renderReportView } from "./ui/report-view.js?v=37";
+} from "./core/rules.js?v=38";
+import { search } from "./core/search.js?v=38";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=38";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=38";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=38";
+import * as C from "./controller.js?v=38";
+import { app } from "./ui/app.js?v=38";
+import { renderReview, startNewWeek } from "./ui/review.js?v=38";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=38";
+import { openHistory } from "./ui/history.js?v=38";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=38";
+import { renderSearch } from "./ui/search-view.js?v=38";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=38";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=38";
+import { openLinkPicker } from "./ui/link-picker.js?v=38";
+import { openGuide } from "./ui/guide.js?v=38";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=38";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=38";
+import { renderReportView } from "./ui/report-view.js?v=38";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -2120,7 +2120,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=37");
+  const m = await import("./ui/note-editor.js?v=38");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

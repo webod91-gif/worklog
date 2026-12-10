@@ -6,6 +6,8 @@ const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 
 let token = null;
+let verifiedEmail = null;
+let verifying = false;
 let expiresAt = 0;
 let client = null;
 let pending = null; // { resolve, reject }
@@ -44,6 +46,7 @@ function ensureClient() {
       if (!window.google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) {
         return p.reject(new AuthError("scope", "드라이브 저장 권한이 허용되지 않았습니다."));
       }
+      verifiedEmail = null;
       token = resp.access_token;
       expiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
       p.resolve();
@@ -66,7 +69,8 @@ function ensureClient() {
  */
 export function requestToken({ prompt = "", hint = "" } = {}) {
   if (!gisReady()) return Promise.reject(new AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요."));
-  if (pending) pending.reject(new AuthError("closed", "새 로그인 요청으로 대체되었습니다."));
+  if (pending || verifying) return Promise.reject(new AuthError("other", "이미 Google 연결을 확인하고 있습니다."));
+  clearToken();
   const c = ensureClient();
   const p = new Promise((resolve, reject) => { pending = { resolve, reject }; });
   const cfg = { prompt };
@@ -80,8 +84,15 @@ export function requestToken({ prompt = "", hint = "" } = {}) {
 export function hasToken() { return !!token && Date.now() < expiresAt - 60000; }
 /** 만료까지 남은 시간(ms). 토큰이 없으면 0. */
 export function msUntilExpiry() { return token ? Math.max(0, expiresAt - Date.now()) : 0; }
-export function getToken() { return hasToken() ? token : null; }
-export function clearToken() { token = null; expiresAt = 0; }
+export function getToken() { return hasToken() && verifiedEmail ? token : null; }
+/** Drive 요청은 검증된 계정과 어댑터 계정이 일치할 때만 허용한다. */
+export function getTokenForAccount(email) {
+  return typeof email === "string" && email && email === verifiedEmail ? getToken() : null;
+}
+export function clearToken(expected) {
+  if (expected !== undefined && expected !== token) return;
+  token = null; expiresAt = 0; verifiedEmail = null;
+}
 
 /** 앱의 권한을 Google에서 회수(연결 해제·데이터 삭제 때). */
 export function revoke() {
@@ -95,12 +106,21 @@ export function revoke() {
 
 /** 로그인한 계정 이메일. */
 export async function fetchEmail() {
-  const t = getToken();
-  if (!t) throw new AuthError("other", "로그인이 필요합니다.");
-  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + t } });
-  if (!res.ok) throw new AuthError("other", "계정 정보를 읽지 못했습니다.");
-  const me = await res.json();
-  return me.email || "";
+  const t = hasToken() ? token : null;
+  if (!t || verifying) throw new AuthError("other", "로그인이 필요합니다.");
+  verifying = true;
+  try {
+    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + t } });
+    if (!res.ok) throw new AuthError("other", "계정 정보를 읽지 못했습니다.");
+    const me = await res.json();
+    if (token !== t || !hasToken() || typeof me.email !== "string" || !me.email.trim() || me.email_verified !== true)
+      throw new AuthError("other", "Google 계정을 확인하지 못했습니다.");
+    verifiedEmail = me.email.trim();
+    return verifiedEmail;
+  } catch (e) {
+    clearToken(t);
+    throw e;
+  } finally { verifying = false; }
 }
 
 // ── 다음 사용자 조작 때 조용히 재연결 ──

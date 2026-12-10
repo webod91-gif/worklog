@@ -1,30 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=39";
+import { SAMPLE_DATA } from "./sample-data.js?v=40";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=39";
+} from "./core/dates.js?v=40";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=39";
-import { search } from "./core/search.js?v=39";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=39";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=39";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=39";
-import * as C from "./controller.js?v=39";
-import { app } from "./ui/app.js?v=39";
-import { renderReview, startNewWeek } from "./ui/review.js?v=39";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=39";
-import { openHistory } from "./ui/history.js?v=39";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=39";
-import { renderSearch } from "./ui/search-view.js?v=39";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=39";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=39";
-import { openLinkPicker } from "./ui/link-picker.js?v=39";
-import { openGuide } from "./ui/guide.js?v=39";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=39";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=39";
-import { renderReportView } from "./ui/report-view.js?v=39";
+} from "./core/rules.js?v=40";
+import { search } from "./core/search.js?v=40";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=40";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=40";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=40";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=40";
+import * as C from "./controller.js?v=40";
+import { app } from "./ui/app.js?v=40";
+import { renderReview, startNewWeek } from "./ui/review.js?v=40";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=40";
+import { openHistory } from "./ui/history.js?v=40";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=40";
+import { renderSearch } from "./ui/search-view.js?v=40";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=40";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=40";
+import { openLinkPicker } from "./ui/link-picker.js?v=40";
+import { openGuide } from "./ui/guide.js?v=40";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=40";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=40";
+import { renderReportView } from "./ui/report-view.js?v=40";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -774,7 +775,7 @@ function sectionShell(iconId, title, summary, kind) {
 /** 빈 섹션 안내 + 그 종류로 추가 창을 여는 링크 */
 function emptyAdd(text, label, type) {
   return el("div", { class: "empty" }, text + " ",
-    el("button", { class: "link", text: label, attrs: { type: "button" }, on: { click: () => openAddSheet(type) } }));
+    el("button", { class: "link", text: label, attrs: { type: "button" }, on: { click: () => (type === "note" ? openNoteEditor(null) : openAddSheet(type)) } }));
 }
 function toggle(task, done) {
   return el("button", { class: "tog" + (done ? " done" : "") + (done && state.animateTaskId === task.id ? " pop" : ""), attrs: { "aria-label": `${task.title || "업무"} ${done ? "완료 취소" : "완료 처리"}`, "aria-pressed": String(done) },
@@ -1150,7 +1151,6 @@ const ADD_TYPES = [["adhoc", "주간 업무"], ["project", "프로젝트"], ["re
 let lastAddType = "adhoc";
 function openAddSheet(type) {
   type = type || lastAddType;
-  if (type === "note") { openNoteEditor(null); return; }
   if (document.querySelector(".add-sheet")) return;
   lastAddType = type;
   const back = el("div", { class: "dlg-back fs-back" });
@@ -1167,13 +1167,14 @@ function openAddSheet(type) {
   const segs = el("div", { class: "segs addtypes", attrs: { role: "radiogroup", "aria-label": "추가할 종류" } });
   const mount = (t) => {
     const title = form ? form.querySelector(".tf-title").value : "";
-    form = buildForm(t, null, close, { prefill: { title }, onDone: () => close() });
+    // 회의·연수 메모도 같은 창 안에서 쓴다 — 종류를 다시 바꿀 수 있게(전체 편집기는 상단 [메모 쓰기])
+    form = t === "note" ? buildNoteAddForm(close, { title }) : buildForm(t, null, close, { prefill: { title }, onDone: () => close() });
     slot.replaceChildren(form);
     segs.querySelectorAll(".seg").forEach((b) => { const on = b.dataset.t === t; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
     form.querySelector(".tf-title")?.focus();
   };
   ADD_TYPES.forEach(([v, l]) => segs.append(el("button", { class: "seg", text: l, attrs: { type: "button", role: "radio", "data-t": v },
-    on: { click: () => { if (v === "note") { close(); openNoteEditor(null); return; } lastAddType = v; mount(v); } } })));
+    on: { click: () => { lastAddType = v; mount(v); } } })));
   const box = el("div", { class: "dlg fsheet add-sheet", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "추가" } },
     el("div", { class: "fs-hd" },
       el("h3", { text: "추가" }),
@@ -1184,6 +1185,46 @@ function openAddSheet(type) {
   document.addEventListener("keydown", onEsc, true);
   document.body.append(back);
   mount(type);
+}
+/** 추가 창의 회의·연수 메모 칸: 종류·날짜·제목·본문. [추가]로 메모가 생긴다. */
+function buildNoteAddForm(onCancel, { title: title0 = "" } = {}) {
+  const weekId = state.weekId || weekIdOf(state.today);
+  const form = el("form", { class: "addform tform", attrs: { "data-type": "note" } });
+  const field = (label, node, cls = "") => el("label", { class: "ff" + (cls ? " " + cls : "") }, el("span", { class: "ffl", text: label }), node);
+  const group = (label, node, cls = "") => el("div", { class: "ff" + (cls ? " " + cls : ""), attrs: { role: "group", "aria-label": label } }, el("span", { class: "ffl", text: label }), node);
+  const kinds = el("div", { class: "segs fsegs" });
+  Object.entries(NOTE_KIND).forEach(([v, l], i) => kinds.append(el("label", { class: "seg" + (i === 0 ? " on" : "") },
+    el("input", { attrs: { type: "radio", name: "kind", value: v, ...(i === 0 ? { checked: "" } : {}) } }), el("span", { text: l }))));
+  kinds.addEventListener("change", () => kinds.querySelectorAll(".seg").forEach((x) => x.classList.toggle("on", x.querySelector("input").checked)));
+  const date = el("select", { attrs: { name: "date" } });
+  const d0 = defaultNoteDate();
+  noteDateOptions(weekId).forEach((o) => { const op = el("option", { attrs: { value: o.value }, text: o.label }); if (o.value === d0) op.selected = true; date.append(op); });
+  const title = el("input", { attrs: { name: "title", type: "text", autocomplete: "off", maxlength: "200", placeholder: "제목 (비워두면 날짜·종류로)", "aria-label": "제목", value: title0 } });
+  title.className = "tf-title";
+  const body = el("textarea", { class: "an-body", attrs: { name: "body", rows: "4", placeholder: "내용을 적으세요. '- '로 시작하면 다음 줄도 목록으로 이어집니다." } });
+  body.addEventListener("keydown", (ev) => handleListEnter(ev, body));
+  body.addEventListener("input", () => { body.setCustomValidity(""); autoGrow(body); });
+  title.addEventListener("input", () => body.setCustomValidity(""));
+  title.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); body.focus(); } });
+  form.append(title,
+    el("div", { class: "tf-grid" }, group("종류", kinds), field("날짜", date), field("내용", body, "wide")),
+    el("div", { class: "tf-acts" },
+      el("button", { class: "tb", attrs: { type: "button" }, text: "취소", on: { click: onCancel } }),
+      el("button", { class: "tb pri", attrs: { type: "submit" }, text: "추가" })));
+  form.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onCancel(); } });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!title.value.trim() && !body.value.trim()) { body.setCustomValidity("제목이나 내용을 적어 주세요"); body.reportValidity(); return; }
+    const now = new Date().toISOString();
+    const n = { id: crypto.randomUUID(), weekId, date: date.value, kind: form.elements.kind.value, title: title.value.trim(),
+      body: body.value.replace(/(\n-[ \t]*)+\s*$/, "").replace(/\s+$/, ""), relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
+    state.data.notes[n.id] = n;
+    onCancel();
+    state.flashId = n.id;
+    render();
+    toast("회의·연수 메모를 추가했습니다");
+  });
+  return form;
 }
 const FORM_NAME = { project: "프로젝트", recurring: "반복 업무", adhoc: "주간 업무" };
 /** 시트(또는 대화상자)로 여는 입력 화면. opts: buildForm 옵션 + heading, sub */
@@ -1608,7 +1649,7 @@ function onKey(e) {
     case "n": e.preventDefault(); openAddInSection("adhoc"); break;
     case "N": e.preventDefault(); openAddInSection("project"); break;
     case "r": case "R": e.preventDefault(); openAddInSection("recurring"); break;
-    case "m": case "M": e.preventDefault(); openAddInSection("note"); break;
+    case "m": case "M": e.preventDefault(); openNoteEditor(null); break;
     case "[": e.preventDefault(); weekNav(-1); break;
     case "]": e.preventDefault(); weekNav(1); break;
     case "t": case "T": e.preventDefault(); gotoThisWeek(); break;
@@ -2238,7 +2279,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=39");
+  const m = await import("./ui/note-editor.js?v=40");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

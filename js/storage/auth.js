@@ -2,7 +2,7 @@
 // 접근 토큰은 이 모듈의 변수(메모리)에 두고, 계정 확인이 끝난 토큰만 만료 시각까지 이 기기에 보관한다
 // (2026-12-10 사용자 결정: 아이폰 홈 화면 앱을 다시 열 때마다 Google 창이 뜨지 않게). 최대 약 1시간,
 // 만료·연결 해제·계정 전환 때 지운다. 콘솔 출력 금지.
-import { CONFIG } from "../config.js?v=39";
+import { CONFIG } from "../config.js?v=40";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";

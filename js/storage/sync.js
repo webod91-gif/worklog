@@ -5,8 +5,8 @@
 //  syncNow() : 원격 버전 확인 → 바뀌었으면 받아서 레코드 단위 병합 → 필요하면 저장
 //
 // 상태(kind): local | synced | saving | pending | auth | error
-import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=48";
-import { mergeData, sameData } from "../core/merge.js?v=48";
+import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=49";
+import { mergeData, sameData } from "../core/merge.js?v=49";
 
 /** 저장 어댑터가 던지는 오류. code: auth | permission | quota | retry | offline | notfound | other */
 export class StorageError extends Error {

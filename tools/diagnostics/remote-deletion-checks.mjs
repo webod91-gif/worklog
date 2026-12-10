@@ -1,5 +1,5 @@
 // Run: node tools/diagnostics/remote-deletion-checks.mjs
-import * as auth from "../../js/storage/auth.js?v=35";
+import * as auth from "../../js/storage/auth.js?v=36";
 import { DriveAdapter } from "../../js/storage/gdrive.js";
 import { SyncEngine } from "../../js/storage/sync.js";
 import { emptyData } from "../../js/core/schema.js";

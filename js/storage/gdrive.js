@@ -1,7 +1,9 @@
 // Google 드라이브 저장 어댑터 (appDataFolder). CLAUDE.md 8.2~8.4, 8.7, 8.8장.
-import { getTokenForAccount, clearToken } from "./auth.js?v=35";
-import { StorageError } from "./sync.js?v=35";
-import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=35";
+import { getTokenForAccount, clearToken } from "./auth.js?v=36";
+import { StorageError } from "./sync.js?v=36";
+import { mergeData } from "../core/merge.js?v=36";
+import { migrate } from "../core/schema.js?v=36";
+import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=36";
 
 const API = "https://www.googleapis.com";
 const DATA_FILE = "worklog.json";
@@ -90,8 +92,23 @@ export class DriveAdapter {
     const files = await listByName(this.account, DATA_FILE);
     this._checkActive();
     if (files.length === 0) return null;
-    // 중복 파일 자동 병합은 삭제/세대 변경과 구분할 수 없어 안전하게 중단한다.
-    if (files.length > 1) throw new StorageError("remote-missing", "원격 기록 파일이 여러 개입니다. 자동 병합을 중단했습니다.");
+    if (files.length > 1) {
+      // 여러 기기가 동시에 처음 만든 경우(8.2): 모두 합쳐 가장 먼저 만든 파일에 저장하고 나머지는 지운다.
+      // 이 경로는 아직 파일에 묶이지 않은 연결에서만 쓰인다. 이미 묶인 기기는 _find를 거치지 않는다.
+      let merged = null;
+      for (const f of files) {
+        const d = migrate(await readJson(this.account, f.id));
+        this._checkActive();
+        merged = merged ? mergeData(merged, d) : d;
+      }
+      const r = await this._write(() => updateFile(this.account, files[0].id, toText(merged)));
+      for (const f of files.slice(1)) {
+        this._checkActive();
+        await api(this.account, `/drive/v3/files/${f.id}`, { method: "DELETE" }).catch(() => {});
+      }
+      this.bindFileId(files[0].id);
+      return { id: this.fileId, version: String(r.version) };
+    }
     this.bindFileId(files[0].id);
     return { id: this.fileId, version: String(files[0].version) };
   }
@@ -129,8 +146,9 @@ export class DriveAdapter {
       const body = toText(data);
       if (!this.fileId) {
         if (!this.allowCreate) throw this._missing();
-        // 최초 명시적 연결만 생성한다. 그 사이 다른 파일이 생겼으면 재연결한다.
-        if (await this._find()) throw this._missing();
+        // 최초 명시적 연결만 생성한다. 그 사이 다른 기기가 파일을 만들었으면
+        // 덮어쓰지 않고, 다음 동기화에서 그 파일을 받아 합친 뒤 저장한다.
+        if (await this._find()) throw new StorageError("retry", "다른 기기가 먼저 드라이브 기록을 만들었습니다. 합친 뒤 다시 저장합니다.");
         this._checkActive();
         this.allowCreate = false;
         const r = await createFile(this.account, DATA_FILE, body);

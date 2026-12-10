@@ -1,11 +1,11 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=35";
-import { el, icon } from "./dom.js?v=35";
-import { search } from "../core/search.js?v=35";
-import { md } from "../core/dates.js?v=35";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=35";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=35";
+import { app } from "./app.js?v=36";
+import { el, icon } from "./dom.js?v=36";
+import { search } from "../core/search.js?v=36";
+import { md } from "../core/dates.js?v=36";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=36";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=36";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "진행 중"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];

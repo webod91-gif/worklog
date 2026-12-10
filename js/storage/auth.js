@@ -1,13 +1,12 @@
 // Google 로그인(GIS 토큰 방식). CLAUDE.md 8.1장.
 // 접근 토큰은 이 모듈의 변수(메모리)에만 둔다. 콘솔 출력·영구 저장 금지.
-import { CONFIG } from "../config.js?v=35";
+import { CONFIG } from "../config.js?v=36";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 
 let token = null;
 let verifiedEmail = null;
-let verifying = false;
 let expiresAt = 0;
 let client = null;
 let pending = null; // { resolve, reject }
@@ -69,8 +68,9 @@ function ensureClient() {
  */
 export function requestToken({ prompt = "", hint = "" } = {}) {
   if (!gisReady()) return Promise.reject(new AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요."));
-  if (pending || verifying) return Promise.reject(new AuthError("other", "이미 Google 연결을 확인하고 있습니다."));
-  clearToken();
+  // 응답 없이 끝난 이전 요청(창 닫힘 신호 누락 등)이 다음 연결을 막지 않도록 새 요청으로 대체한다.
+  // 지금 토큰은 지우지 않는다: 새 토큰이 도착하기 전까지 확인된 계정으로 계속 저장할 수 있다.
+  if (pending) pending.reject(new AuthError("closed", "새 로그인 요청으로 대체되었습니다."));
   const c = ensureClient();
   const p = new Promise((resolve, reject) => { pending = { resolve, reject }; });
   const cfg = { prompt };
@@ -107,8 +107,7 @@ export function revoke() {
 /** 로그인한 계정 이메일. */
 export async function fetchEmail() {
   const t = hasToken() ? token : null;
-  if (!t || verifying) throw new AuthError("other", "로그인이 필요합니다.");
-  verifying = true;
+  if (!t) throw new AuthError("other", "로그인이 필요합니다.");
   try {
     const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + t } });
     if (!res.ok) throw new AuthError("other", "계정 정보를 읽지 못했습니다.");
@@ -118,9 +117,9 @@ export async function fetchEmail() {
     verifiedEmail = me.email.trim();
     return verifiedEmail;
   } catch (e) {
-    clearToken(t);
+    clearToken(t); // 그사이 새 토큰이 왔다면 그 토큰은 지우지 않는다
     throw e;
-  } finally { verifying = false; }
+  }
 }
 
 // ── 다음 사용자 조작 때 조용히 재연결 ──

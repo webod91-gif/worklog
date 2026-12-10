@@ -5,8 +5,8 @@
 //  syncNow() : 원격 버전 확인 → 바뀌었으면 받아서 레코드 단위 병합 → 필요하면 저장
 //
 // 상태(kind): local | synced | saving | pending | auth | error
-import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=35";
-import { mergeData, sameData } from "../core/merge.js?v=35";
+import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=36";
+import { mergeData, sameData } from "../core/merge.js?v=36";
 
 /** 저장 어댑터가 던지는 오류. code: auth | permission | quota | retry | offline | notfound | other */
 export class StorageError extends Error {
@@ -34,7 +34,7 @@ export class SyncEngine {
     canApply = () => true, onApply = () => {}, onStatus = () => {}, beforeMigrate = null }) {
     Object.assign(this, { cache, adapter, device, now, canApply, onApply, onStatus, beforeMigrate });
     this.data = null;
-    this.meta = { lastVersion: null, remoteFileId: null, remoteMissing: false, dirty: false, lastSyncAt: null };
+    this.meta = { lastVersion: null, remoteFileId: null, remoteMissing: false, pendingCreate: false, dirty: false, lastSyncAt: null };
     this.rev = 0;
     this.status = { kind: adapter && adapter.isRemote ? "pending" : "local" };
     this.blocked = false; // 더 최신 스키마를 만나면 저장 중지 (17.4)
@@ -54,6 +54,8 @@ export class SyncEngine {
     const meta = await this.cache.loadMeta();
     this.meta = { ...this.meta, ...pickSyncMeta(meta) };
     if (this.isRemote && this.meta.remoteFileId && this.adapter.bindFileId) this.adapter.bindFileId(this.meta.remoteFileId);
+    // 사용자가 명시적으로 시작한 첫 연결이 아직 파일을 만들지 못했으면, 다시 열어도 이어서 만든다.
+    else if (this.isRemote && this.meta.pendingCreate && !this.meta.remoteMissing && this.adapter.allowInitialCreate) this.adapter.allowInitialCreate();
     this.data = raw ? await this._migrate(raw) : null;
     if (this.isRemote && this.meta.remoteMissing) this.showRemoteMissing();
     else if (this.isRemote) this._status(this.meta.dirty ? "pending" : "synced");
@@ -193,6 +195,7 @@ export class SyncEngine {
       const adopted = !!remoteId && !this.meta.remoteFileId;
       if (adopted) {
         this.meta.remoteFileId = remoteId;
+        this.meta.pendingCreate = false;
         await this._saveMeta();
         if (this.disposed || this.meta.remoteMissing) return "disposed";
       }
@@ -228,6 +231,7 @@ export class SyncEngine {
       if (this.disposed || this.meta.remoteMissing) return "disposed";
       this.meta.lastVersion = v;
       this.meta.remoteFileId = this.adapter.fileId || this.meta.remoteFileId;
+      if (this.meta.remoteFileId) this.meta.pendingCreate = false;
       if (this.rev === rev) this.meta.dirty = false;
       return this._ok("pushed");
     } catch (e) {
@@ -293,6 +297,6 @@ export class SyncEngine {
 
 function pickSyncMeta(m) {
   const out = {};
-  for (const k of ["lastVersion", "remoteFileId", "remoteMissing", "dirty", "lastSyncAt"]) if (m && k in m) out[k] = m[k];
+  for (const k of ["lastVersion", "remoteFileId", "remoteMissing", "pendingCreate", "dirty", "lastSyncAt"]) if (m && k in m) out[k] = m[k];
   return out;
 }

@@ -12,15 +12,16 @@
            img-src 'self' data:; base-uri 'none'; object-src 'none'">
 <title>주간업무일지</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-<link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
-<link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="icon" href="icons/icon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <meta name="apple-mobile-web-app-title" content="주간업무일지">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- 상태바 색: iOS 26부터는 theme-color 대신 페이지 맨 위 배경색(html·body·고정 머리글)을 따른다. 둘 다 맨 위 민트로 맞춘다 -->
 <meta name="theme-color" content="#DDF6F1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12302B" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="css/app.css?v=50">
+<script src="js/color-boot.js?v=53"></script>
+<link rel="stylesheet" href="css/app.css?v=53">
 </head>
 <body>
 <!-- 아이콘 스프라이트 (Lucide 계열, 앱 내장) -->
@@ -51,7 +52,7 @@
 
 <div class="app">
   <aside class="side">
-    <div class="logo"><img class="lg" src="icons/icon.svg?v=2" alt="">주간업무일지</div>
+    <div class="logo" aria-label="주간업무일지">WorkLog</div>
     <button class="mi on" data-view="week"><svg class="i"><use href="#i-cal"/></svg>이번 주</button>
     <button class="mi" data-view="projects"><svg class="i"><use href="#i-fold"/></svg>프로젝트</button>
     <button class="mi" data-view="recurring"><svg class="i"><use href="#i-rep"/></svg>반복 업무</button>
@@ -67,6 +68,6 @@
   <main id="main"><!-- JS 렌더 --></main>
 </div>
 
-<script type="module" src="js/main.js?v=50"></script>
+<script type="module" src="js/main.js?v=53"></script>
 </body>
 </html>

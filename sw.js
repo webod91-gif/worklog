@@ -4,7 +4,7 @@
 // - 새 버전을 배포하면 VERSION이 바뀌어 새 워커가 설치되고, 화면에 "새 버전이 있습니다 [새로고침]"이 뜬다.
 //   사용자가 누를 때까지 기다린다(SKIP_WAITING 메시지).
 // 배포할 때 VERSION은 index.html의 ?v= 번호와 같아야 한다(tests/versions.test.js가 확인).
-const VERSION = "50";
+const VERSION = "51";
 const CACHE = "worklog-" + VERSION;
 const v = (f) => `${f}?v=${VERSION}`;
 

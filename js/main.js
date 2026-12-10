@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=50";
+import { SAMPLE_DATA } from "./sample-data.js?v=51";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=50";
+} from "./core/dates.js?v=51";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=50";
-import { search } from "./core/search.js?v=50";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=50";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=50";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=50";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=50";
-import * as C from "./controller.js?v=50";
-import { app } from "./ui/app.js?v=50";
-import { renderReview, startNewWeek } from "./ui/review.js?v=50";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=50";
-import { openHistory } from "./ui/history.js?v=50";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=50";
-import { renderSearch } from "./ui/search-view.js?v=50";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=50";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=50";
-import { openLinkPicker } from "./ui/link-picker.js?v=50";
-import { openGuide } from "./ui/guide.js?v=50";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=50";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=50";
-import { renderReportView } from "./ui/report-view.js?v=50";
+} from "./core/rules.js?v=51";
+import { search } from "./core/search.js?v=51";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=51";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=51";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=51";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=51";
+import * as C from "./controller.js?v=51";
+import { app } from "./ui/app.js?v=51";
+import { renderReview, startNewWeek } from "./ui/review.js?v=51";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=51";
+import { openHistory } from "./ui/history.js?v=51";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=51";
+import { renderSearch } from "./ui/search-view.js?v=51";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=51";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=51";
+import { openLinkPicker } from "./ui/link-picker.js?v=51";
+import { openGuide } from "./ui/guide.js?v=51";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=51";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=51";
+import { renderReportView } from "./ui/report-view.js?v=51";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -784,9 +784,56 @@ function setFolded(kind, on) {
 }
 /** 접힌 섹션의 업무로 이동·강조해야 하면 먼저 펼친다. */
 function unfoldFor(type) { setFolded(type, false); }
+/**
+ * 섹션 접기·펼치기를 부드럽게: 카드 높이를 지금 높이 → 목표 높이로 줄이거나 늘리고, 안쪽 내용은 옅어지거나 나타난다.
+ * 아래 섹션들도 높이 변화에 따라 함께 따라 움직인다. 움직임 줄이기 설정이면 바로 바꾼다.
+ */
+const FOLD_MS = 280;
+const FOLD_EASE = "cubic-bezier(.2,.7,.2,1)";
+function toggleFoldAnimated(kind) {
+  const closing = !folded.has(kind);
+  const find = () => document.querySelector(`#main section.card[data-kind="${CSS.escape(kind)}"]`);
+  const sec = find();
+  if (!sec || reducedMotion() || typeof sec.animate !== "function") { setFolded(kind, closing); render(); return; }
+  if (sec._foldAnim) return; // 움직이는 중에 다시 누르면 무시(끝나면 상태가 맞춰진다)
+  const body = (s) => [...s.children].filter((c) => !c.classList.contains("st"));
+  const chev = (s) => s.querySelector(".st .fold .i");
+  if (closing) {
+    // 목표 높이: 접힌 모양을 잠깐 입혀 재고 바로 되돌린다(그려지기 전이라 깜빡이지 않는다)
+    const from = sec.getBoundingClientRect().height;
+    sec.classList.add("folded");
+    const to = sec.getBoundingClientRect().height;
+    sec.classList.remove("folded");
+    sec.style.overflow = "hidden";
+    const opts = { duration: FOLD_MS, easing: FOLD_EASE, fill: "forwards" };
+    sec._foldAnim = sec.animate([{ height: from + "px" }, { height: to + "px" }], opts);
+    body(sec).forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_MS * 0.6, easing: "ease-out", fill: "forwards" }));
+    chev(sec)?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-90deg)" }], opts);
+    // 도중에 동기화 등으로 화면이 다시 그려져 애니메이션이 취소돼도 누른 결과(접힘)는 남긴다
+    let applied = false;
+    const apply = () => { if (applied) return; applied = true; setFolded(kind, true); render(); };
+    sec._foldAnim.onfinish = apply;
+    sec._foldAnim.oncancel = apply;
+    return;
+  }
+  // 펼치기: 접힌 높이에서 시작해 새로 그린 카드의 실제 높이까지 늘린다
+  const from = sec.getBoundingClientRect().height;
+  setFolded(kind, false);
+  render();
+  const ns = find();
+  if (!ns) return;
+  const to = ns.getBoundingClientRect().height;
+  ns.style.overflow = "hidden";
+  const a = ns.animate([{ height: from + "px" }, { height: to + "px" }], { duration: FOLD_MS, easing: FOLD_EASE });
+  ns._foldAnim = a;
+  body(ns).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FOLD_MS, delay: FOLD_MS * 0.25, easing: "ease-out", fill: "backwards" }));
+  chev(ns)?.animate([{ transform: "rotate(-90deg)" }, { transform: "rotate(0deg)" }], { duration: FOLD_MS, easing: FOLD_EASE });
+  const done = () => { ns.style.overflow = ""; ns._foldAnim = null; };
+  a.onfinish = done; a.oncancel = done;
+}
 function sectionShell(iconId, title, summary, kind) {
   const isFolded = folded.has(kind);
-  const toggleFold = () => { setFolded(kind, !folded.has(kind)); render(); };
+  const toggleFold = () => toggleFoldAnimated(kind);
   const st = el("div", { class: "st" }, icon(iconId),
     el("h2", {}, el("button", { class: "st-tg", text: title, attrs: { type: "button", "aria-expanded": String(!isFolded), title: isFolded ? "펼치기" : "접기" }, on: { click: toggleFold } })));
   if (summary) st.append(summary.nodeType ? summary : el("span", { class: "sm", text: summary }));
@@ -1357,14 +1404,27 @@ function buildAddBar() {
     drawChips();
     showFields();
   };
-  // 평소엔 입력칸 한 줄, 누르면 종류·칸이 펼쳐진다
+  // 평소엔 입력칸 한 줄, 누르면 종류·칸이 펼쳐진다.
+  // 접는 때는 "입력줄 밖을 눌렀거나 Tab으로 빠져나갔을 때"뿐이다. 아이폰·맥 Safari는 버튼 묶음(주기·요일)을
+  // 눌러도 그 칸에 포커스를 주지 않아 포커스가 body로 빠지는데, 이것을 "밖으로 나갔다"로 보면
+  // 주기를 고르는 순간 줄이 접혀 버린다. 그래서 마지막으로 누른 곳이 입력줄 안인지 함께 본다.
+  let ptrIn = false;
   const openBar = () => form.classList.add("open");
-  api.open = openBar;
-  form.addEventListener("focusin", openBar);
-  form.addEventListener("focusout", () => setTimeout(() => {
-    if (form.contains(document.activeElement) || state._menu) return;
+  const maybeClose = () => {
+    if (!form.isConnected || form.contains(document.activeElement) || state._menu || ptrIn) return;
     if (!title.value.trim()) form.classList.remove("open");
-  }, 150));
+  };
+  api.open = openBar;
+  form.addEventListener("pointerdown", () => { ptrIn = true; });
+  form.addEventListener("keydown", () => { ptrIn = false; }); // Tab으로 빠져나가면 접히도록
+  form.addEventListener("focusin", openBar);
+  form.addEventListener("focusout", () => setTimeout(maybeClose, 150));
+  // 버튼 묶음을 누른 뒤엔 포커스가 없으니 focusout이 다시 오지 않는다 — 밖을 누르면 여기서 접는다
+  document.addEventListener("pointerdown", (e) => {
+    if (form.contains(e.target)) return;
+    ptrIn = false;
+    if (form.classList.contains("open")) setTimeout(maybeClose, 150);
+  }, true);
   types.addEventListener("change", () => { type = types.value(); showFields(); title.focus({ preventScroll: true }); });
   cycle.addEventListener("change", showFields);
   dept.addEventListener("input", drawChips);
@@ -2466,7 +2526,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=50");
+  const m = await import("./ui/note-editor.js?v=51");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

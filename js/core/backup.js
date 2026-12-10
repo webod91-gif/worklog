@@ -1,7 +1,7 @@
 // 주간 스냅샷 보관 규칙과 복원 (순수 함수). CLAUDE.md 8.7장.
 // 최근 N개(기본 12)만 남기고 오래된 것부터 삭제한다.
 
-import { mergeWeekLog, resolveWeeks } from "./weeks.js?v=50";
+import { mergeWeekLog, resolveWeeks } from "./weeks.js?v=51";
 
 export const MAX_SNAPSHOTS = 12;
 

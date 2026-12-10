@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=40";
+import { SAMPLE_DATA } from "./sample-data.js?v=49";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=40";
+} from "./core/dates.js?v=49";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
-  sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=40";
-import { search } from "./core/search.js?v=40";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=40";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=40";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=40";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=40";
-import * as C from "./controller.js?v=40";
-import { app } from "./ui/app.js?v=40";
-import { renderReview, startNewWeek } from "./ui/review.js?v=40";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=40";
-import { openHistory } from "./ui/history.js?v=40";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=40";
-import { renderSearch } from "./ui/search-view.js?v=40";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=40";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=40";
-import { openLinkPicker } from "./ui/link-picker.js?v=40";
-import { openGuide } from "./ui/guide.js?v=40";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=40";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=40";
-import { renderReportView } from "./ui/report-view.js?v=40";
+  sortByOrder, orderKey, applyStatus, missedPrev,
+} from "./core/rules.js?v=49";
+import { search } from "./core/search.js?v=49";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=49";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=49";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=49";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=49";
+import * as C from "./controller.js?v=49";
+import { app } from "./ui/app.js?v=49";
+import { renderReview, startNewWeek } from "./ui/review.js?v=49";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=49";
+import { openHistory } from "./ui/history.js?v=49";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=49";
+import { renderSearch } from "./ui/search-view.js?v=49";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=49";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=49";
+import { openLinkPicker } from "./ui/link-picker.js?v=49";
+import { openGuide } from "./ui/guide.js?v=49";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=49";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=49";
+import { renderReportView } from "./ui/report-view.js?v=49";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -38,6 +38,7 @@ const state = {
   view: "week", // week | settings | start | review | search | projects | recurring | adhoc | notes | done
   filter: { project: null, adhoc: null }, // 섹션 제목 요약을 눌러 거는 필터 (7.2)
   flashId: null, // 검색 결과에서 이동한 업무 — 잠시 강조
+  flashScroll: true, // false: 강조만 하고 화면은 옮기지 않는다(입력줄에서 추가한 직후)
   animateTaskId: null, // 방금 완료 처리해 취소선 애니메이션을 줄 업무 id (1회성)
   unstrikeTaskId: null, // 방금 미완료로 되돌려 취소선을 거둘 업무 id (1회성)
   detailId: null, // 상세 패널(PC 오른쪽 / 아이폰 하단 시트)에 열린 업무 id
@@ -145,8 +146,8 @@ function renderHeader() {
   const [, range] = /\((.+)\)/.exec(weekLabel(state.weekId)) || [];
   // 상단 바 배열 규칙:
   //  왼쪽 = [☰(사이드바가 없을 때)] 주차 제목 / 기간·동기화 상태
-  //  오른쪽 = 보조 도구 → 주요 버튼(메모 쓰기)은 항상 맨 오른쪽
-  //  주차 이동은 두 가지: 날짜 줄 ‹ ›, 주차 제목 → 달력. 아이폰·아이패드 세로 도구는 [검색][메모 쓰기] 두 개만
+  //  오른쪽 = 검색. 추가(업무·메모)는 날짜 줄 아래 입력줄 하나에서 한다
+  //  주차 이동은 두 가지: 날짜 줄 ‹ ›, 주차 제목 → 달력
   const head = el("div", { class: "hd" },
     el("button", { class: "tb sq menu-btn", attrs: { "aria-label": "메뉴", "aria-expanded": "false" }, on: { click: () => openNav() } }, icon("i-menu")),
     el("div", { class: "ttl" },
@@ -158,8 +159,7 @@ function renderHeader() {
     el("div", { class: "tools" },
       headerSearch(),
       el("button", { class: "tb sq m-tool", attrs: { "aria-label": "검색" }, on: { click: () => openSearch("") } }, icon("i-srch")),
-      el("button", { class: "tb memo-btn", attrs: { "aria-label": "메모 쓰기" }, on: { click: () => openNoteEditor(null) } }, icon("i-pen"), el("span", { class: "lbl", text: "메모 쓰기" })),
-      el("button", { class: "tb pri d-tool add-btn", attrs: { type: "button", title: "업무·메모 추가 (N)" }, on: { click: () => openAddSheet() } }, icon("i-plus"), el("span", { text: "추가" }))));
+    ));
 
   const days = el("div", { class: "days" }, prevBtn);
   const dates = weekDaysMonToFri(state.weekId);
@@ -411,7 +411,7 @@ function renderProjects() {
     const open = state.detailId === task.id;
     const rc = relatedCount(task);
     const dc = () => [dueButton(task, dateCol(task.targetDate, done, { prefix: "목표", empty: "목표 없음" }))];
-    sec.append(dragTarget(taskRow({
+    sec.append(taskRow({
       kind: "project", id: task.id, open, cls: task.status === "hold" ? "hold" : "",
       lead: [grip(task), toggle(task, done)],
       title: struckText(task.title, task.id, done),
@@ -419,7 +419,7 @@ function renderProjects() {
       preview: previewOf(e.progress),
       date: dc(), side: [healthPicker(task)], trail: [rowActs(task)],
       onClick: () => openDetail(task.id),
-    }), task));
+    }));
   });
   return sec;
 }
@@ -490,7 +490,7 @@ function summaryChips(kind, items) {
     const on = state.filter[kind] === key;
     box.append(el("button", { class: "sumchip" + (tone ? " " + tone : "") + (on ? " on" : ""), text: `${label} ${n}`,
       attrs: { type: "button", "aria-pressed": String(on), title: on ? "필터 해제" : `${label}만 보기` },
-      on: { click: () => { state.filter[kind] = on ? null : key; render(); } } }));
+      on: { click: () => { state.filter[kind] = on ? null : key; if (!on) setFolded(kind, false); render(); } } }));
   });
   if (state.filter[kind]) box.append(el("button", { class: "sumclear", text: "모두 보기", attrs: { type: "button" }, on: { click: () => { state.filter[kind] = null; render(); } } }));
   return box.childNodes.length ? box : "";
@@ -526,7 +526,7 @@ function renderRecurring() {
     // 아이폰·아이패드 세로: 매일이 아닌 주기는 5칸 대신 체크칸 1개(7.5). 누르면 오늘(이번 주가 아니면 정한 요일)로 기록
     const xCell = task.cycle === "daily" ? checks : el("div", { class: "rx-wrap" }, checks, oneCheck(task, e, dates));
     const missed = missedPrev(task, state.data, state.weekId);
-    sec.append(dragTarget(taskRow({
+    sec.append(taskRow({
       kind: "recurring", id: task.id, open,
       lead: [grip(task)],
       title: struckText(task.title, task.id, struck),
@@ -536,7 +536,7 @@ function renderRecurring() {
       x: xCell,
       side: [missed ? missedBadge(task) : null], trail: [rowActs(task)],
       onClick: () => openDetail(task.id),
-    }), task));
+    }));
   });
   return sec;
 }
@@ -610,8 +610,11 @@ function renderAdhoc() {
   // 미완료 먼저(4.3), 그 안에서 마감 임박순(마감 미정 마지막). 방금 완료한 업무는 되돌릴 수 있게 이번에는 그 자리에 둔다.
   if (state.recentDone.weekId !== state.weekId) state.recentDone = { weekId: state.weekId, ids: new Set() };
   const sinks = (t) => t.status === "done" && !state.recentDone.ids.has(t.id);
-  list = list.slice().sort((a, b) => {
+  const manual = adhocManual();
+  // 직접 정한 순서(끌어서 옮긴 뒤)면 order 순, 아니면 마감 임박순. 어느 쪽이든 완료는 아래로.
+  list = (manual ? sortByOrder(list) : list.slice()).sort((a, b) => {
     if (sinks(a) !== sinks(b)) return sinks(a) ? 1 : -1;
+    if (manual) return 0;
     const av = a.dueDate || "9999-99-99", bv = b.dueDate || "9999-99-99";
     if (av !== bv) return av < bv ? -1 : 1;
     return (a.createdAt || "") < (b.createdAt || "") ? -1 : 1;
@@ -625,6 +628,8 @@ function renderAdhoc() {
   const f = ADHOC_FILTERS[state.filter.adhoc];
   if (f) list = list.filter(f);
   const sec = sectionShell("i-list", "주간 업무", summary, "adhoc");
+  if (manual) sec.querySelector(".fold").before(el("button", { class: "xall", text: "마감순으로", attrs: { type: "button", title: "직접 정한 순서를 그만두고 마감 임박순으로 정렬" },
+    on: { click: () => { setAdhocManual(false); render(); toast("주간 업무를 마감 임박순으로 정렬했습니다"); } } }));
   if (total === 0) { sec.append(emptyAdd("이번 주 주간 업무가 없습니다.", "주간 업무 추가", "adhoc")); return sec; }
   if (list.length === 0) { sec.append(el("div", { class: "empty", text: "조건에 맞는 업무가 없습니다." })); return sec; }
 
@@ -639,9 +644,9 @@ function renderAdhoc() {
     const dc = () => [dueButton(task, dateCol(task.dueDate, done))];
     sec.append(taskRow({
       kind: "adhoc", id: task.id, open,
-      lead: toggle(task, done),
+      lead: [grip(task), toggle(task, done)],
       title: struckText(task.title, task.id, done),
-      meta: [mt(task.department, "dept"), mOnly(...dc()), ...adhocBadges(task), rc ? mt(`관련 메모 ${rc}`) : null],
+      meta: [mt(task.department || "부서 미정", "dept" + (task.department ? "" : " nodept")), mOnly(...dc()), ...adhocBadges(task), rc ? mt(`관련 메모 ${rc}`) : null],
       preview: adhocPreview(task),
       date: dc(), side: [statusPicker(task)], trail: [rowActs(task)],
       onClick: () => openDetail(task.id),
@@ -736,8 +741,8 @@ const WD_KO = ["일", "월", "화", "수", "목", "금", "토"];
 function renderNotes() {
   const list = Object.values(state.data.notes).filter((n) => !n.deleted && n.weekId === state.weekId)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
-  const sec = sectionShell("i-doc", "회의·연수 메모", "", "note");
-  if (list.length === 0) { sec.append(emptyAdd("이번 주 메모가 없습니다. 회의나 연수가 시작되면 바로 적으세요.", "메모 쓰기", "note")); return sec; }
+  const sec = sectionShell("i-doc", "회의·연수 메모", folded.has("note") && list.length ? `이번 주 ${list.length}개` : "", "note");
+  if (list.length === 0) { sec.append(emptyAdd("이번 주 메모가 없습니다. 회의나 연수가 시작되면 바로 적으세요.", "메모 추가", "note")); return sec; }
   list.forEach((note) => {
     const day = `${md(note.date)} ${WD_KO[new Date(note.date).getDay()]}`;
     const row = taskRow({
@@ -767,15 +772,31 @@ function relatedNoteMeta(note) {
 
 // ── 공통 조각 ──
 // 섹션 머리: [아이콘] 제목 요약. 추가는 상단 [+ 추가](아이폰은 오른쪽 아래 +) 한 곳에서만 한다.
+// 섹션 접기(이 기기 화면 설정만 — 동기화 데이터가 아니다). 기본은 모두 펼침.
+const FOLD_KEY = "worklog.folded";
+const folded = new Set((() => { try { return JSON.parse(localStorage.getItem(FOLD_KEY) || "[]"); } catch (_) { return []; } })());
+function setFolded(kind, on) {
+  if (on === folded.has(kind)) return false;
+  if (on) folded.add(kind); else folded.delete(kind);
+  try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch (_) {}
+  return true;
+}
+/** 접힌 섹션의 업무로 이동·강조해야 하면 먼저 펼친다. */
+function unfoldFor(type) { setFolded(type, false); }
 function sectionShell(iconId, title, summary, kind) {
-  const st = el("div", { class: "st" }, icon(iconId), el("h2", { text: title }));
+  const isFolded = folded.has(kind);
+  const toggleFold = () => { setFolded(kind, !folded.has(kind)); render(); };
+  const st = el("div", { class: "st" }, icon(iconId),
+    el("h2", {}, el("button", { class: "st-tg", text: title, attrs: { type: "button", "aria-expanded": String(!isFolded), title: isFolded ? "펼치기" : "접기" }, on: { click: toggleFold } })));
   if (summary) st.append(summary.nodeType ? summary : el("span", { class: "sm", text: summary }));
-  return el("section", { class: "card", attrs: { "data-kind": kind } }, st);
+  st.append(el("button", { class: "fold", attrs: { type: "button", "aria-label": `${title} ${isFolded ? "펼치기" : "접기"}`, "aria-expanded": String(!isFolded), title: isFolded ? "펼치기" : "접기" },
+    on: { click: toggleFold } }, icon("i-down")));
+  return el("section", { class: "card" + (isFolded ? " folded" : ""), attrs: { "data-kind": kind } }, st);
 }
 /** 빈 섹션 안내 + 그 종류로 추가 창을 여는 링크 */
 function emptyAdd(text, label, type) {
   return el("div", { class: "empty" }, text + " ",
-    el("button", { class: "link", text: label, attrs: { type: "button" }, on: { click: () => (type === "note" ? openNoteEditor(null) : openAddSheet(type)) } }));
+    el("button", { class: "link", text: label, attrs: { type: "button" }, on: { click: () => focusAddBar(type) } }));
 }
 function toggle(task, done) {
   return el("button", { class: "tog" + (done ? " done" : "") + (done && state.animateTaskId === task.id ? " pop" : ""), attrs: { "aria-label": `${task.title || "업무"} ${done ? "완료 취소" : "완료 처리"}`, "aria-pressed": String(done) },
@@ -835,7 +856,7 @@ function renderDetail() {
   const facts = el("div", { class: "dp-facts" });
   if (type === "adhoc") {
     facts.append(statusPicker(task), dueButton(task, dateCol(task.dueDate, done)));
-    if (task.department) facts.append(mt(task.department, "dept"));
+    facts.append(mt(task.department || "부서 미정", "dept" + (task.department ? "" : " nodept")));
     adhocBadges(task).forEach((b) => facts.append(b));
     if (task.status === "waiting") {
       const days = task.waitingSince ? Math.max(0, Math.round((new Date(state.today) - new Date(task.waitingSince)) / 86400000)) : 0;
@@ -871,9 +892,9 @@ function recChecks(task) {
   return fieldBlock(task.cycle === "daily" ? "이번 주 수행 (요일마다)" : "이번 주 수행한 요일", box);
 }
 /** 메모 편집기와 상세 패널은 같은 자리(오른쪽)를 쓰므로 하나만 연다 */
-function openNoteEditor(n) {
+function openNoteEditor(n, pre) {
   if (panelOpen()) closePanel();
-  return openNoteEditorRaw(n);
+  return openNoteEditorRaw(n, pre);
 }
 
 // ── 조작(메모리 내 변경 → 재렌더). 저장은 Phase 4. ──
@@ -1030,26 +1051,110 @@ function parseQuickAdd(str) {
   const title = s.replace(/\s+/g, " ").trim();
   return title ? { dept, due, title } : null;
 }
-// 드래그 순서 변경 (같은 구분 안에서). 옮긴 업무의 order만 바꿔 기기 간 병합에도 순서가 유지된다.
-function reorderTask(dragId, targetId) {
-  const moved = taskById(dragId), target = taskById(targetId);
-  if (!moved || !target || moved.type !== target.type) return;
-  const o = orderBefore(state.data.tasks.filter((t) => t.type === moved.type && !t.deleted), dragId, targetId);
-  if (o == null) return;
-  moved.order = o;
-  moved.updatedAt = new Date().toISOString();
-  render();
+// ── 순서 바꾸기 ──
+// 행 왼쪽의 손잡이(⠿)를 위아래로 끌면(마우스·트랙패드·터치 모두 pointer 이벤트) 같은 섹션 안에서 자리를 옮긴다.
+// 손잡이에 포커스가 있으면 ↑↓ 키로 한 칸씩. 옮긴 업무의 order만 바꿔 기기 간 병합에도 순서가 유지된다.
+// 주간 업무는 기본이 마감순 자동 정렬이고, 한 번 끌면 '직접 정한 순서'(settings.adhocOrder = "manual")로 바뀐다.
+const adhocManual = () => state.data.settings.adhocOrder === "manual";
+function setAdhocManual(on) {
+  state.data.settings.adhocOrder = on ? "manual" : "due";
+  touchSettings();
 }
 function grip(task) {
-  return el("span", { class: "grip", attrs: { draggable: "true", title: "끌어서 순서 바꾸기", "aria-hidden": "true" },
-    on: { dragstart: (e) => { state.dragId = task.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", task.id); },
-          dragend: () => { state.dragId = null; document.querySelectorAll(".dragover").forEach((x) => x.classList.remove("dragover")); } } }, icon("i-grip"));
+  const b = el("button", { class: "grip", attrs: { type: "button", title: "끌어서 순서 바꾸기", "aria-label": `${task.title || "업무"} 순서 바꾸기 (위아래 화살표)` } }, icon("i-grip"));
+  b.addEventListener("pointerdown", (e) => startDrag(e, task, b));
+  b.addEventListener("click", (e) => e.stopPropagation());
+  b.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const ids = shownIds(b.closest(".row"));
+    const i = ids.indexOf(task.id), j = i + (e.key === "ArrowUp" ? -1 : 1);
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    applyOrder(task, ids);
+    requestAnimationFrame(() => document.querySelector(`#main [data-tid="${CSS.escape(task.id)}"] .grip`)?.focus({ preventScroll: true }));
+  });
+  return b;
 }
-function dragTarget(rowEl, task) {
-  rowEl.addEventListener("dragover", (e) => { if (state.dragId && taskById(state.dragId)?.type === task.type) { e.preventDefault(); rowEl.classList.add("dragover"); } });
-  rowEl.addEventListener("dragleave", () => rowEl.classList.remove("dragover"));
-  rowEl.addEventListener("drop", (e) => { e.preventDefault(); rowEl.classList.remove("dragover"); reorderTask(state.dragId || e.dataTransfer.getData("text/plain"), task.id); });
-  return rowEl;
+/** 같은 섹션에 지금 보이는 업무 행들(보이는 순서) */
+function shownRows(row) { return [...row.parentNode.children].filter((r) => r.matches(".row[data-tid]")); }
+function shownIds(row) { return shownRows(row).map((r) => r.getAttribute("data-tid")); }
+function startDrag(e, task, handle) {
+  if (e.button !== 0) return;
+  const row = handle.closest(".row");
+  const rows = shownRows(row);
+  if (rows.length < 2) return;
+  e.preventDefault();
+  try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+  const startY = e.clientY, startScroll = window.scrollY;
+  let moved = false, before = undefined, lastY = e.clientY, raf = 0;
+  const clearMarks = () => rows.forEach((r) => r.classList.remove("drop-before", "drop-after"));
+  const place = () => {
+    const dy = lastY - startY + (window.scrollY - startScroll);
+    row.style.transform = `translateY(${dy}px)`;
+    // 놓을 자리: 손가락(포인터)이 어느 행의 가운데보다 위에 있는가
+    const others = rows.filter((r) => r !== row);
+    const tgt = others.find((r) => { const b = r.getBoundingClientRect(); return lastY < b.top + b.height / 2; });
+    before = tgt ? tgt.getAttribute("data-tid") : null;
+    clearMarks();
+    if (tgt) tgt.classList.add("drop-before"); else others[others.length - 1].classList.add("drop-after");
+  };
+  // 화면 위·아래 끝 근처에서는 저절로 스크롤
+  const edge = () => {
+    raf = 0;
+    if (!moved) return;
+    const m = 64, v = lastY < m ? -(m - lastY) / 4 : lastY > window.innerHeight - m ? (lastY - (window.innerHeight - m)) / 4 : 0;
+    if (v) { window.scrollBy(0, v); place(); raf = requestAnimationFrame(edge); }
+  };
+  const move = (ev) => {
+    lastY = ev.clientY;
+    if (!moved) {
+      if (Math.abs(lastY - startY) < 4) return;
+      moved = true;
+      row.classList.add("dragging");
+      document.body.classList.add("reordering");
+    }
+    place();
+    if (!raf) raf = requestAnimationFrame(edge);
+  };
+  const end = (ev) => {
+    handle.removeEventListener("pointermove", move);
+    handle.removeEventListener("pointerup", end);
+    handle.removeEventListener("pointercancel", end);
+    cancelAnimationFrame(raf);
+    clearMarks();
+    row.classList.remove("dragging");
+    row.style.transform = "";
+    document.body.classList.remove("reordering");
+    if (!moved || ev.type === "pointercancel" || before === undefined) return;
+    const ids = rows.map((r) => r.getAttribute("data-tid")).filter((id) => id !== task.id);
+    const at = before ? ids.indexOf(before) : ids.length;
+    if (at < 0) return;
+    ids.splice(at, 0, task.id);
+    if (ids.join() === rows.map((r) => r.getAttribute("data-tid")).join()) return;
+    applyOrder(task, ids);
+  };
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+/** ids: 옮긴 뒤 보이는 순서. 옮긴 업무 하나의 order만 이웃 사이 값으로 바꾸고, 그럴 수 없으면 보이는 업무를 다시 매긴다. */
+function applyOrder(task, ids) {
+  const now = new Date().toISOString();
+  const list = ids.map(taskById).filter(Boolean);
+  const renumber = () => {
+    const base = Math.min(...list.map(orderKey));
+    list.forEach((t, i) => { t.order = base + i * 1000; t.updatedAt = now; });
+  };
+  if (task.type === "adhoc" && !adhocManual()) { renumber(); setAdhocManual(true); } // 처음 끌면 지금 보이는 순서에서 출발
+  else {
+    const i = ids.indexOf(task.id);
+    const prev = list[i - 1], next = list[i + 1];
+    const v = prev && next ? (orderKey(prev) + orderKey(next)) / 2 : prev ? orderKey(prev) + 1000 : orderKey(next) - 1000;
+    if ((prev && !(v > orderKey(prev))) || (next && !(v < orderKey(next)))) renumber();
+    else { task.order = v; task.updatedAt = now; }
+  }
+  render();
 }
 // 텍스트 날짜칸: 9.25 · 9/25 · 0925 · 20260925 모두 받고, 칸을 벗어나면 2026-09-25 로 맞춘다.
 // 숫자만 이어 치면(20260930) 치는 동안 2026-09-30 형식으로 바꿔 준다. 아이폰은 점(.)이 있는 숫자 자판.
@@ -1140,91 +1245,185 @@ function openDatePicker(anchor, value, onPick) {
 // ③ 상태처럼 몇 개 중 하나를 고르는 값은 버튼 묶음 → ④ 맨 아래 오른쪽 [취소][추가]. 주요 버튼이 항상 오른쪽 끝.
 // 데스크톱은 그 자리(섹션 안, 편집할 행 자리)에, 아이폰·아이패드 세로는 아래에서 올라오는 시트로 연다.
 const isNarrow = () => window.matchMedia("(max-width:1023px)").matches;
-// 추가 창은 하나: 상단 [+ 추가](아이폰은 오른쪽 아래 +)에서 열고, 창 안에서 종류를 고른다.
-function openAdd(type) { openAddSheet(type); }
+// 추가 창구는 하나: 화면 위 입력줄(v4.3). 목록 화면·빈 섹션 링크·단축키도 모두 이 줄로 모인다.
+function openAdd(type) { focusAddBar(type); }
 // 편집은 상세 패널 안에서(PC 오른쪽 패널 / 아이폰 하단 시트). 메모는 메모 편집기.
 function openEdit(task) {
   if (taskKind(task) === "note") { openNoteEditor(task); return; }
   openDetail(task.id, { edit: true });
 }
-const ADD_TYPES = [["adhoc", "주간 업무"], ["project", "프로젝트"], ["recurring", "반복 업무"], ["note", "회의·연수 메모"]];
-let lastAddType = "adhoc";
-function openAddSheet(type) {
-  type = type || lastAddType;
-  if (document.querySelector(".add-sheet")) return;
-  lastAddType = type;
-  const back = el("div", { class: "dlg-back fs-back" });
-  const prevFocus = document.activeElement;
-  const slot = el("div", { class: "add-slot" });
-  let form = null;
-  const close = () => {
-    if (!back.isConnected) return;
-    back.remove();
-    document.removeEventListener("keydown", onEsc, true);
-    if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
-  };
-  const onEsc = (e) => { if (e.key === "Escape" && !state._menu) { e.stopPropagation(); close(); } };
-  const segs = el("div", { class: "segs addtypes", attrs: { role: "radiogroup", "aria-label": "추가할 종류" } });
-  const mount = (t) => {
-    const title = form ? form.querySelector(".tf-title").value : "";
-    // 회의·연수 메모도 같은 창 안에서 쓴다 — 종류를 다시 바꿀 수 있게(전체 편집기는 상단 [메모 쓰기])
-    form = t === "note" ? buildNoteAddForm(close, { title }) : buildForm(t, null, close, { prefill: { title }, onDone: () => close() });
-    slot.replaceChildren(form);
-    segs.querySelectorAll(".seg").forEach((b) => { const on = b.dataset.t === t; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
-    form.querySelector(".tf-title")?.focus();
-  };
-  ADD_TYPES.forEach(([v, l]) => segs.append(el("button", { class: "seg", text: l, attrs: { type: "button", role: "radio", "data-t": v },
-    on: { click: () => { lastAddType = v; mount(v); } } })));
-  const box = el("div", { class: "dlg fsheet add-sheet", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "추가" } },
-    el("div", { class: "fs-hd" },
-      el("h3", { text: "추가" }),
-      el("button", { class: "fs-x", attrs: { type: "button", "aria-label": "닫기" }, on: { click: close } }, icon("i-x"))),
-    segs, slot);
-  back.append(box);
-  back.addEventListener("mousedown", (e) => { if (e.target === back) close(); });
-  document.addEventListener("keydown", onEsc, true);
-  document.body.append(back);
-  mount(type);
+
+/**
+ * 상단 입력줄: [+ 내용] [종류별 칸] [종류 ▾] [추가]
+ *  - 주간 업무: 요청부서·마감 / 프로젝트: 목표일 / 반복 업무: 주기·수행 요일 / 회의·연수 메모: 종류·날짜
+ *  - 부서는 칸에 쓰거나, 최근 부서 칩을 누르거나, 내용에 "[인사부] 자료 회신 ~12/18"처럼 같이 쓴다
+ *  - 부서를 비워도 추가된다(나중에 상세에서 채운다)
+ *  - 메모는 [추가]를 누르면 전체 편집기가 열려 바로 받아 적는다
+ * 화면을 다시 그려도 적던 내용이 남도록 한 번 만든 줄을 계속 쓴다.
+ */
+const QA_TYPES = [["adhoc", "주간 업무"], ["project", "프로젝트"], ["recurring", "반복 업무"], ["note", "회의·연수 메모"]];
+const QA_PH = { adhoc: "새 업무 추가…  예: [인사부] 자료 회신 ~12/18", project: "새 프로젝트 이름", recurring: "새 반복 업무 이름", note: "회의·연수 제목 (비워도 됩니다)" };
+let qa = null;
+function recentDepts(n = 6) {
+  const seen = [];
+  const push = (d) => { d = (d || "").trim(); if (d && !seen.includes(d)) seen.push(d); };
+  state.data.tasks.filter((t) => t.type === "adhoc" && !t.deleted).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).forEach((t) => push(t.department));
+  (state.data.settings.departments || []).forEach(push);
+  return seen.slice(0, n);
 }
-/** 추가 창의 회의·연수 메모 칸: 종류·날짜·제목·본문. [추가]로 메모가 생긴다. */
-function buildNoteAddForm(onCancel, { title: title0 = "" } = {}) {
-  const weekId = state.weekId || weekIdOf(state.today);
-  const form = el("form", { class: "addform tform", attrs: { "data-type": "note" } });
-  const field = (label, node, cls = "") => el("label", { class: "ff" + (cls ? " " + cls : "") }, el("span", { class: "ffl", text: label }), node);
-  const group = (label, node, cls = "") => el("div", { class: "ff" + (cls ? " " + cls : ""), attrs: { role: "group", "aria-label": label } }, el("span", { class: "ffl", text: label }), node);
-  const kinds = el("div", { class: "segs fsegs" });
-  Object.entries(NOTE_KIND).forEach(([v, l], i) => kinds.append(el("label", { class: "seg" + (i === 0 ? " on" : "") },
-    el("input", { attrs: { type: "radio", name: "kind", value: v, ...(i === 0 ? { checked: "" } : {}) } }), el("span", { text: l }))));
-  kinds.addEventListener("change", () => kinds.querySelectorAll(".seg").forEach((x) => x.classList.toggle("on", x.querySelector("input").checked)));
-  const date = el("select", { attrs: { name: "date" } });
-  const d0 = defaultNoteDate();
-  noteDateOptions(weekId).forEach((o) => { const op = el("option", { attrs: { value: o.value }, text: o.label }); if (o.value === d0) op.selected = true; date.append(op); });
-  const title = el("input", { attrs: { name: "title", type: "text", autocomplete: "off", maxlength: "200", placeholder: "제목 (비워두면 날짜·종류로)", "aria-label": "제목", value: title0 } });
-  title.className = "tf-title";
-  const body = el("textarea", { class: "an-body", attrs: { name: "body", rows: "4", placeholder: "내용을 적으세요. '- '로 시작하면 다음 줄도 목록으로 이어집니다." } });
-  body.addEventListener("keydown", (ev) => handleListEnter(ev, body));
-  body.addEventListener("input", () => { body.setCustomValidity(""); autoGrow(body); });
-  title.addEventListener("input", () => body.setCustomValidity(""));
-  title.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); body.focus(); } });
-  form.append(title,
-    el("div", { class: "tf-grid" }, group("종류", kinds), field("날짜", date), field("내용", body, "wide")),
-    el("div", { class: "tf-acts" },
-      el("button", { class: "tb", attrs: { type: "button" }, text: "취소", on: { click: onCancel } }),
-      el("button", { class: "tb pri", attrs: { type: "submit" }, text: "추가" })));
-  form.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); onCancel(); } });
+function addBar(typeHint) {
+  if (!qa) qa = buildAddBar();
+  if (typeHint && !qa.title.value.trim()) qa.setType(typeHint);
+  qa.sync();
+  return qa.el;
+}
+function buildAddBar() {
+  // 기존 부품만 쓴다: 흰 카드 · 테두리 입력칸 · 버튼 묶음(fsegs) · [추가] 주요 버튼 · 요약 칩(sumchip)
+  const form = el("form", { class: "qadd", attrs: { novalidate: "", "aria-label": "추가" } });
+  const title = el("input", { class: "qa-title", attrs: { name: "title", type: "text", autocomplete: "off", enterkeyhint: "done", maxlength: "300", "aria-label": "추가할 내용" } });
+  // 몇 개 중 하나 고르기 = 버튼 묶음(편집 창과 같은 모양)
+  const segGroup = (name, opts, label, cls = "", def = opts[0][0]) => {
+    const g = el("div", { class: "segs fsegs" + (cls ? " " + cls : ""), attrs: { role: "radiogroup", "aria-label": label } });
+    opts.forEach(([v, l]) => g.append(el("label", { class: "seg" + (v === def ? " on" : "") },
+      el("input", { attrs: { type: "radio", name, value: v, ...(v === def ? { checked: "" } : {}) } }), el("span", { text: l }))));
+    g.set = (v) => g.querySelectorAll("input").forEach((x) => { x.checked = x.value === v; x.parentNode.classList.toggle("on", x.checked); });
+    g.addEventListener("change", () => g.querySelectorAll("input").forEach((x) => x.parentNode.classList.toggle("on", x.checked)));
+    g.value = () => (g.querySelector("input:checked") || {}).value;
+    return g;
+  };
+  const wrap = (t, ...nodes) => el("span", { class: "qa-f", attrs: { "data-for": t } }, ...nodes);
+  // 이름표가 붙는 버튼 묶음 줄(반복 업무의 주차·요일)
+  const labeled = (t, label, node) => el("span", { class: "qa-f qa-row", attrs: { "data-for": t } }, el("span", { class: "qa-lbl", text: label }), node);
+  // 주간 업무
+  const dept = el("input", { class: "qa-in qa-dept", attrs: { name: "department", type: "text", autocomplete: "off", list: "qa-depts", placeholder: "요청부서", "aria-label": "요청부서" } });
+  const deptList = el("datalist", { attrs: { id: "qa-depts" } });
+  const due = dateField("dueDate", null, { label: "마감 예정일 고르기" });
+  due.input.placeholder = "마감일"; due.input.setAttribute("aria-label", "마감 예정일"); due.input.classList.add("qa-in");
+  // 프로젝트
+  const target = dateField("targetDate", null, { label: "목표일 고르기" });
+  target.input.placeholder = "목표일"; target.input.setAttribute("aria-label", "목표일"); target.input.classList.add("qa-in");
+  // 반복 업무: 편집 창과 같은 버튼 묶음 — 주기 / (매월이면) 몇째 주 / 하는 요일(정하지 않아도 됨)
+  const cycle = segGroup("cycle", [["daily", "매일"], ["weekly", "매주"], ["biweekly", "격주"], ["monthly", "매월"]], "주기", "", "weekly");
+  const mweek = segGroup("monthlyWeek", [["1", "첫째"], ["2", "둘째"], ["3", "셋째"], ["4", "넷째"], ["last", "마지막"]], "매월 몇째 주");
+  const wday = segGroup("weekday", [["", "미정"], ["mon", "월"], ["tue", "화"], ["wed", "수"], ["thu", "목"], ["fri", "금"]], "하는 요일");
+  // 회의·연수 메모
+  const kind = segGroup("kind", Object.entries(NOTE_KIND), "메모 종류");
+  const ndate = el("select", { class: "qa-in", attrs: { name: "date", "aria-label": "메모 날짜" } });
+  let ndateWeek = null;
+
+  const types = segGroup("type", QA_TYPES.map(([v, l]) => [v, v === "note" ? "메모" : l]), "추가할 종류", "qa-types");
+  const addBtn = el("button", { class: "tb pri qa-go", attrs: { type: "submit" }, text: "추가" });
+  const chips = el("div", { class: "qa-chips", attrs: { role: "group", "aria-label": "최근 요청부서" } });
+  const more = el("div", { class: "qa-more" },
+    types,
+    wrap("adhoc", dept, deptList), wrap("adhoc", due),
+    wrap("project", target),
+    wrap("recurring", cycle), labeled("recurring", "몇째 주", mweek), labeled("recurring", "요일", wday),
+    wrap("note", kind), wrap("note", ndate));
+  form.append(el("div", { class: "qa-main" }, el("span", { class: "qa-plus", attrs: { "aria-hidden": "true" } }, icon("i-plus")), title, addBtn), more, chips);
+
+  let type = "adhoc";
+  const api = { el: form, title };
+  const showFields = () => {
+    form.dataset.t = type;
+    more.querySelectorAll(".qa-f").forEach((f) => { f.hidden = f.dataset.for !== type; });
+    if (type === "recurring") { mweek.closest(".qa-f").hidden = cycle.value() !== "monthly"; wday.closest(".qa-f").hidden = cycle.value() === "daily"; }
+    title.placeholder = QA_PH[type];
+    types.set(type);
+    chips.hidden = type !== "adhoc" || !chips.childElementCount;
+  };
+  api.setType = (t) => { if (QA_TYPES.some(([v]) => v === t)) { type = t; showFields(); } };
+  const drawChips = () => {
+    chips.textContent = "";
+    const cur = dept.value.trim(), list = recentDepts();
+    if (list.length) chips.append(el("span", { class: "qa-chl", text: "최근 부서" }));
+    list.forEach((d) => chips.append(el("button", { class: "sumchip qa-chip" + (d === cur ? " on" : ""), text: d,
+      attrs: { type: "button", "aria-pressed": String(d === cur) },
+      on: { mousedown: (e) => e.preventDefault(), // 입력칸 포커스(키보드)를 유지한다
+            click: () => { dept.value = dept.value.trim() === d ? "" : d; drawChips(); title.focus({ preventScroll: true }); } } })));
+    chips.hidden = type !== "adhoc" || !chips.childElementCount;
+  };
+  api.sync = () => {
+    const wk = state.weekId || weekIdOf(state.today);
+    if (ndateWeek !== wk) { // 보고 있는 주차의 월~일
+      ndateWeek = wk;
+      ndate.textContent = "";
+      const d0 = defaultNoteDate();
+      noteDateOptions(wk).forEach((o) => { const op = el("option", { attrs: { value: o.value }, text: o.label }); if (o.value === d0) op.selected = true; ndate.append(op); });
+    }
+    deptList.textContent = "";
+    (state.data.settings.departments || []).forEach((d) => deptList.append(el("option", { attrs: { value: d } })));
+    drawChips();
+    showFields();
+  };
+  // 평소엔 입력칸 한 줄, 누르면 종류·칸이 펼쳐진다
+  const openBar = () => form.classList.add("open");
+  api.open = openBar;
+  form.addEventListener("focusin", openBar);
+  form.addEventListener("focusout", () => setTimeout(() => {
+    if (form.contains(document.activeElement) || state._menu) return;
+    if (!title.value.trim()) form.classList.remove("open");
+  }, 150));
+  types.addEventListener("change", () => { type = types.value(); showFields(); title.focus({ preventScroll: true }); });
+  cycle.addEventListener("change", showFields);
+  dept.addEventListener("input", drawChips);
+  title.addEventListener("input", () => title.setCustomValidity(""));
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !state._menu) { e.preventDefault(); title.value = ""; form.classList.remove("open"); document.activeElement.blur(); }
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!title.value.trim() && !body.value.trim()) { body.setCustomValidity("제목이나 내용을 적어 주세요"); body.reportValidity(); return; }
-    const now = new Date().toISOString();
-    const n = { id: crypto.randomUUID(), weekId, date: date.value, kind: form.elements.kind.value, title: title.value.trim(),
-      body: body.value.replace(/(\n-[ \t]*)+\s*$/, "").replace(/\s+$/, ""), relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
-    state.data.notes[n.id] = n;
-    onCancel();
-    state.flashId = n.id;
+    const text = title.value.trim();
+    if (type === "note") {
+      const pre = { kind: kind.value(), date: ndate.value, title: text };
+      title.value = "";
+      form.classList.remove("open");
+      openNoteEditor(null, pre); // 전체 편집기에서 바로 받아 적는다
+      return;
+    }
+    if (!text) { title.setCustomValidity("추가할 내용을 적어 주세요"); title.reportValidity(); title.focus(); return; }
+    const v = { title: text };
+    if (type === "adhoc") Object.assign(v, { department: dept.value, dueDate: normDate(due.input.value) });
+    if (type === "project") v.targetDate = normDate(target.input.value);
+    if (type === "recurring") Object.assign(v, { cycle: cycle.value(), monthlyWeek: mweek.value(), weekday: wday.value() });
+    createTask(type, v, {}, { scroll: false });
+    // 같은 종류·부서로 이어서 넣기 쉽게: 내용과 날짜만 비운다
+    title.value = ""; due.input.value = ""; target.input.value = "";
     render();
-    toast("회의·연수 메모를 추가했습니다");
+    title.focus({ preventScroll: true });
   });
-  return form;
+  showFields();
+  return api;
+}
+/** 입력줄로 이동해 커서를 놓는다(아이폰 + 버튼, 빈 섹션 링크, 목록 화면, 단축키). */
+function focusAddBar(type) {
+  if (!(state.view === "week" || LIST_VIEWS[state.view])) setView("week");
+  addBar(type);
+  if (!qa.el.isConnected) render();
+  qa.open();
+  qa.title.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+}
+/** 새 업무 만들기(입력줄·후속 업무 창 공통). 주간 업무는 "[부서] 내용 ~마감"을 풀어 쓴다(내용에 쓴 쪽이 우선). */
+function createTask(type, v, extra = {}, { scroll = true } = {}) {
+  const now = new Date().toISOString();
+  const base = { id: crypto.randomUUID(), type, title: v.title, memo: "", createdWeek: state.weekId || weekIdOf(state.today), createdAt: now, updatedAt: now, deleted: false };
+  if (type === "project") Object.assign(base, { status: "active", targetDate: v.targetDate || null, doneWeek: null, doneDate: null });
+  if (type === "recurring") Object.assign(base, { status: "active", cycle: v.cycle, monthlyWeek: v.cycle === "monthly" ? (v.monthlyWeek || "1") : null,
+    weekday: v.cycle === "daily" ? null : (v.weekday || null), startDate: v.startDate || state.today, stoppedWeek: null, stoppedDate: null });
+  if (type === "adhoc") {
+    let dept = (v.department || "").trim(), due = v.dueDate || null;
+    const q = parseQuickAdd(base.title);
+    if (q && (q.dept || q.due)) { base.title = q.title; dept = q.dept || dept; due = q.due || due; }
+    if (dept) rememberDept(dept);
+    Object.assign(base, { status: "todo", department: dept, dueDate: due, dueHistory: due ? recordDueChange([], null, due, now) : [], waitingFor: "", waitingSince: null, sourceNoteId: null, doneWeek: null, doneDate: null });
+  }
+  Object.assign(base, extra);
+  state.data.tasks.push(base);
+  const shown = (state.view === "week" && isVisible(base, state.weekId)) || (LIST_VIEWS[state.view] && LIST_VIEWS[state.view].type === type);
+  if (shown) { state.flashId = base.id; state.flashScroll = scroll; unfoldFor(type); } // 들어간 자리를 잠깐 보여 준다(접혀 있으면 펼친다)
+  toast(`${FORM_NAME[type]}를 추가했습니다`);
+  return base;
 }
 const FORM_NAME = { project: "프로젝트", recurring: "반복 업무", adhoc: "주간 업무" };
 /** 시트(또는 대화상자)로 여는 입력 화면. opts: buildForm 옵션 + heading, sub */
@@ -1367,29 +1566,11 @@ function submitForm(type, task, form, opts = {}) {
     const id = crypto.randomUUID();
     state.data.notes[id] = { id, weekId: state.weekId, date: normDate(f.date.value) || defaultNoteDate(), kind: f.kind.value, title: f.title.value.trim(), body: f.body.value, relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
   } else {
-    const base = { id: crypto.randomUUID(), type, title: f.title.value.trim(), memo: "", createdWeek: state.weekId, createdAt: now, updatedAt: now, deleted: false };
-    if (type === "project") Object.assign(base, { status: "active", targetDate: normDate(f.targetDate.value), doneWeek: null, doneDate: null });
-    if (type === "recurring") Object.assign(base, { status: "active", cycle: f.cycle.value, monthlyWeek: f.cycle.value === "monthly" ? f.monthlyWeek.value : null, weekday: f.cycle.value === "daily" ? null : (f.weekday.value || null), startDate: normDate(f.startDate.value) || state.today, stoppedWeek: null, stoppedDate: null });
-    if (type === "adhoc") {
-      // 제목에 "[부서] 업무 내용 ~9/25" 처럼 쓰면 부서·마감을 꺼내 쓴다(비어 있는 칸만)
-      let dept = f.department.value.trim(), due = normDate(f.dueDate.value);
-      const qa = parseQuickAdd(base.title);
-      if (qa && (qa.dept || qa.due)) { base.title = qa.title; dept = dept || qa.dept; due = due || qa.due; }
-      if (!dept) {
-        const d = f.department;
-        d.setCustomValidity("요청부서를 입력하세요 (업무 내용 앞에 [부서]로 써도 됩니다)");
-        d.reportValidity();
-        d.addEventListener("input", () => d.setCustomValidity(""), { once: true });
-        return;
-      }
-      rememberDept(dept);
-      Object.assign(base, { status: "todo", department: dept, dueDate: due, dueHistory: due ? recordDueChange([], null, due, now) : [], waitingFor: "", waitingSince: null, sourceNoteId: null, doneWeek: null, doneDate: null });
-    }
-    if (!base.createdWeek) base.createdWeek = weekIdOf(state.today);
-    Object.assign(base, opts.extra || {});
-    state.data.tasks.push(base);
-    if (state.view === "week" && isVisible(base, state.weekId)) state.flashId = base.id; // 들어간 자리를 잠깐 보여 준다
-    toast(`${FORM_NAME[type]}를 추가했습니다`);
+    const v = { title: f.title.value.trim() };
+    if (type === "project") v.targetDate = normDate(f.targetDate.value);
+    if (type === "recurring") Object.assign(v, { cycle: f.cycle.value, monthlyWeek: f.monthlyWeek.value, weekday: f.weekday.value, startDate: normDate(f.startDate.value) });
+    if (type === "adhoc") Object.assign(v, { department: f.department.value, dueDate: normDate(f.dueDate.value) });
+    createTask(type, v, opts.extra || {});
   }
   state.editingId = null;
   form.remove();
@@ -1576,7 +1757,9 @@ function render() {
   renderFab();
   const swap = (...nodes) => {
     stopGuard();
+    const qaFocus = qa && qa.el.contains(document.activeElement) ? document.activeElement : null;
     main.replaceChildren(...nodes.filter((n) => n !== "" && n != null));
+    if (qaFocus && qaFocus.isConnected) qaFocus.focus({ preventScroll: true });
     if (window.scrollY !== y && !state.flashId) window.scrollTo(0, y);
     if (anchor) { holdAnchor(main, anchor); guardAnchor(main, anchor); }
   };
@@ -1586,7 +1769,7 @@ function render() {
   if (state.view === "search") { swap(renderSearch()); changed(); refreshNoteEditor(); renderDetail(); return; }
   if (state.view === "report") { swap(renderReportView()); changed(); refreshNoteEditor(); renderDetail(); return; }
   if (LIST_VIEWS[state.view]) { swap(renderList(state.view)); state.animateTaskId = null; state.unstrikeTaskId = null; changed(); refreshNoteEditor(); renderDetail(); return; }
-  swap(renderHeader(), ...renderBanners(), renderToday(), renderProjects(), renderRecurring(), renderAdhoc(), renderNotes());
+  swap(renderHeader(), addBar(), ...renderBanners(), renderToday(), renderProjects(), renderRecurring(), renderAdhoc(), renderNotes());
   renderDetail();
   state.animateTaskId = null; // 애니메이션은 이번 렌더 1회만
   state.unstrikeTaskId = null;
@@ -1595,7 +1778,9 @@ function render() {
   if (state.flashId) {
     const fe = main.querySelector(`[data-tid="${CSS.escape(state.flashId)}"],[data-nid="${CSS.escape(state.flashId)}"]`);
     state.flashId = null;
-    if (fe) { fe.classList.add("flash"); fe.scrollIntoView({ block: "center" }); setTimeout(() => fe.classList.remove("flash"), 1800); }
+    // 입력줄에서 추가했으면 화면을 옮기지 않는다(이어서 입력할 수 있게) — 들어간 자리는 강조만
+    if (fe) { fe.classList.add("flash"); if (state.flashScroll !== false) fe.scrollIntoView({ block: "center" }); setTimeout(() => fe.classList.remove("flash"), 1800); }
+    state.flashScroll = true;
   }
   if (state.focusId) {
     const fe = main.querySelector(`[data-tid="${CSS.escape(state.focusId)}"]`);
@@ -1605,11 +1790,11 @@ function render() {
   }
   markSelected();
 }
-// 아이폰·아이패드 세로: 오른쪽 아래 둥근 [+] — 추가 창(종류 선택)을 연다
+// 아이폰·아이패드 세로: 오른쪽 아래 둥근 [+] — 맨 위 입력줄로 올라가 커서를 놓는다
 function renderFab() {
   let fab = document.querySelector(".fab");
   if (!fab) {
-    fab = el("button", { class: "fab", attrs: { type: "button", "aria-label": "추가" }, on: { click: () => openAddSheet() } }, icon("i-plus"));
+    fab = el("button", { class: "fab", attrs: { type: "button", "aria-label": "추가" }, on: { click: () => focusAddBar() } }, icon("i-plus"));
     document.body.append(fab);
   }
   fab.hidden = !state.data || !(state.view === "week" || LIST_VIEWS[state.view]);
@@ -1617,7 +1802,7 @@ function renderFab() {
 
 // ── 키보드 단축키 (11장 / pc-benchmark) ──
 function taskById(id) { return state.data.tasks.find((t) => t.id === id); }
-function focusableTids() { return [...document.querySelectorAll("#main [data-tid]")].map((e) => e.getAttribute("data-tid")); }
+function focusableTids() { return [...document.querySelectorAll("#main [data-tid]")].filter((e) => e.offsetParent).map((e) => e.getAttribute("data-tid")); }
 function moveFocus(delta) {
   const ids = focusableTids(); if (!ids.length) return;
   let i = ids.indexOf(state.focusId);
@@ -1635,7 +1820,7 @@ function gotoThisWeek() {
   render();
 }
 const SECTION_TITLE = { project: "프로젝트", recurring: "반복 업무", adhoc: "주간 업무", note: "회의·연수 메모" };
-function openAddInSection(type) { openAddSheet(type); }
+function openAddInSection(type) { focusAddBar(type); }
 function onKey(e) {
   const t = e.target;
   const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
@@ -1649,7 +1834,7 @@ function onKey(e) {
     case "n": e.preventDefault(); openAddInSection("adhoc"); break;
     case "N": e.preventDefault(); openAddInSection("project"); break;
     case "r": case "R": e.preventDefault(); openAddInSection("recurring"); break;
-    case "m": case "M": e.preventDefault(); openNoteEditor(null); break;
+    case "m": case "M": e.preventDefault(); openAddInSection("note"); break;
     case "[": e.preventDefault(); weekNav(-1); break;
     case "]": e.preventDefault(); weekNav(1); break;
     case "t": case "T": e.preventDefault(); gotoThisWeek(); break;
@@ -1688,6 +1873,7 @@ function focusTask(t, weekId) {
   state.filter = { project: null, adhoc: null };
   state.focusId = null; // 키보드 선택 테두리는 남기지 않는다 — 잠깐 형광펜 강조만
   state.flashId = t.id;
+  unfoldFor(t.type);
   render();
   window.scrollTo(0, window.scrollY);
 }
@@ -1696,7 +1882,7 @@ function paletteItems(q) {
     { label: "새 주간 업무", icon: "i-list", run: () => openAddInSection("adhoc") },
     { label: "새 프로젝트", icon: "i-fold", run: () => openAddInSection("project") },
     { label: "새 반복 업무", icon: "i-rep", run: () => openAddInSection("recurring") },
-    { label: "메모 쓰기", icon: "i-pen", run: () => openNoteEditor(null) },
+    { label: "새 회의·연수 메모", icon: "i-pen", run: () => openAddInSection("note") },
     { label: "이번 주로 이동", icon: "i-cal", run: () => gotoThisWeek() },
     { label: "새 주차 만들기 (" + shortWeek(nextWeekToCreate()) + ")", icon: "i-cal", run: () => startNewWeek(nextWeekToCreate()) },
     { label: "검색 화면", icon: "i-srch", run: () => setView("search") },
@@ -1765,7 +1951,7 @@ function openShortcutHelp() {
   if (document.querySelector(".palette-back")) return;
   const rows = [
     ["⌘K / /", "명령 팔레트"], ["N", "새 주간 업무"], ["Shift+N", "새 프로젝트"], ["R", "새 반복 업무"],
-    ["M", "메모 쓰기"], ["[ ]", "이전/다음 주차"], ["T", "이번 주"], ["J / K", "업무 이동"],
+    ["M", "새 회의·연수 메모"], ["[ ]", "이전/다음 주차"], ["T", "이번 주"], ["J / K", "업무 이동"],
     ["E", "편집"], ["Space", "완료 토글"], ["Enter", "펼치기"], ["Esc", "닫기/해제"],
   ];
   const list = el("div", { class: "plist" });
@@ -2031,7 +2217,7 @@ function menuAt(anchor, menu, width = 220) {
  * 작은 선택 메뉴: 몇 개 중 하나 고르기(상태 바꾸기 등). 지금 값에 ✓, 위아래 화살표로 이동.
  * items: [{ value, label, tone }] → Promise<고른 value | null(닫음)>
  */
-function pickMenu(anchor, items, current, { width = 180, label = "" } = {}) {
+function pickMenu(anchor, items, current, { width = 180, label = "", plain = false } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (done) return; done = true; resolve(v); };
@@ -2039,8 +2225,8 @@ function pickMenu(anchor, items, current, { width = 180, label = "" } = {}) {
       class: "mi2 pick" + (it.value === current ? " on" : "") + (it.tone ? " t-" + it.tone : ""),
       attrs: { type: "button", role: "menuitemradio", "aria-checked": String(it.value === current) },
       on: { click: () => { finish(it.value); closeMenu(); } },
-    }, el("i", { class: "pk-dot" }), el("span", { text: it.label }), it.value === current ? icon("i-check", "pk-ck") : null));
-    const menu = el("div", { class: "rowmenu pickmenu", attrs: { role: "menu", "aria-label": label } }, ...btns);
+    }, plain ? null : el("i", { class: "pk-dot" }), el("span", { text: it.label }), it.value === current ? icon("i-check", "pk-ck") : null));
+    const menu = el("div", { class: "rowmenu pickmenu" + (plain ? " plain" : ""), attrs: { role: "menu", "aria-label": label } }, ...btns);
     menu.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
@@ -2279,7 +2465,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=40");
+  const m = await import("./ui/note-editor.js?v=49");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 
@@ -2292,7 +2478,7 @@ Object.assign(app, {
   focusTask, weekToShow, openEdit, openAdd, openFormSheet, buildForm, deleteTask, gotoThisWeek, createWeek, nextWeekToCreate,
   openNoteEditor, openHistory, openSearch, startNewWeek, closeMenu, toggleLinkData, openPalette, openNav,
   rememberDept, normDate, dateInput, dateField, pickMenu, setDue, handleListEnter, autoGrow, sbtn, setRow, desc, menuAt,
-  copyText, openAddSheet, openDetail,
+  copyText, addBar, focusAddBar, openDetail,
 });
 
 // ── 시작 ──

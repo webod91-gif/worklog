@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=36";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=36";
-import { DriveAdapter } from "./storage/gdrive.js?v=36";
-import { SyncEngine } from "./storage/sync.js?v=36";
-import * as auth from "./storage/auth.js?v=36";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=36";
-import { mergeData } from "./core/merge.js?v=36";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=36";
-import { todayStr, weekIdOf } from "./core/dates.js?v=36";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=36";
+import * as idb from "./storage/idb.js?v=37";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=37";
+import { DriveAdapter } from "./storage/gdrive.js?v=37";
+import { SyncEngine } from "./storage/sync.js?v=37";
+import * as auth from "./storage/auth.js?v=37";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=37";
+import { mergeData } from "./core/merge.js?v=37";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=37";
+import { todayStr, weekIdOf } from "./core/dates.js?v=37";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=37";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -77,7 +77,7 @@ function wireLifecycle() {
     const e = ctl.engine;
     if (!e || ctl.mode !== "gdrive") return;
     if (document.visibilityState === "hidden") { e.flush(); e.stop(); }
-    else { e.start(); e.syncNow(); }
+    else { e.start(); e.syncNow(); renewEarlyIfLow(); }
   });
   window.addEventListener("online", () => { if (ctl.mode === "gdrive") ctl.engine?.syncNow(); });
   window.addEventListener("offline", () => { if (ctl.mode === "gdrive" && ctl.engine) ctl.engine._status("pending", { offline: true }); });
@@ -89,6 +89,19 @@ function scheduleRefresh() {
   refreshTimer = setTimeout(() => {
     if (ctl.mode === "gdrive") { silentFailed = false; auth.armSilentReconnect(() => reconnect({ silent: true })); }
   }, Math.max(ms, 10000));
+}
+
+/**
+ * 앱을 열거나 다시 화면으로 돌아왔을 때 출입증이 30분도 안 남았으면, 그 첫 터치에 미리 새로 받는다.
+ * Google 창이 잠깐 뜨는 순간을 '업무 도중'이 아니라 '앱을 연 직후'로 모으기 위해서다.
+ * (서버 없이 쓰는 Google 로그인은 1시간마다 창을 거쳐야만 새 출입증을 받을 수 있다)
+ */
+const EARLY_RENEW_MS = 30 * 60000;
+function renewEarlyIfLow() {
+  if (ctl.mode !== "gdrive" || !auth.getTokenForAccount(prefs.email)) return; // 출입증이 없으면 원래대로 첫 터치에 연결
+  if (auth.msUntilExpiry() >= EARLY_RENEW_MS) return;
+  silentFailed = false;
+  auth.armSilentReconnect(() => reconnect({ silent: true }));
 }
 
 // ── 시작 ──
@@ -107,7 +120,15 @@ export async function boot() {
     auth.loadGis().catch(() => {});
     wireLifecycle();
     ctl.engine.start();
-    if (!ctl.engine.meta.remoteMissing) ctl.engine._status("auth", { waiting: true }); // 첫 조작 때 조용히 연결
+    if (auth.getTokenForAccount(prefs.email)) {
+      // 보관해 둔 출입증이 아직 유효하면 Google 창 없이 바로 동기화한다
+      scheduleRefresh();
+      renewEarlyIfLow();
+      if (!ctl.engine.meta.remoteMissing) ctl.engine.syncNow().then(() => weeklySnapshot()).catch(() => {});
+    } else {
+      if (auth.getToken()) auth.clearToken(); // 다른 계정의 토큰은 쓰지 않는다
+      if (!ctl.engine.meta.remoteMissing) ctl.engine._status("auth", { waiting: true }); // 첫 조작 때 조용히 연결
+    }
   } else {
     weeklySnapshot();
   }

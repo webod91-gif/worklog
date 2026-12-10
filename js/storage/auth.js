@@ -1,6 +1,8 @@
 // Google 로그인(GIS 토큰 방식). CLAUDE.md 8.1장.
-// 접근 토큰은 이 모듈의 변수(메모리)에만 둔다. 콘솔 출력·영구 저장 금지.
-import { CONFIG } from "../config.js?v=36";
+// 접근 토큰은 이 모듈의 변수(메모리)에 두고, 계정 확인이 끝난 토큰만 만료 시각까지 이 기기에 보관한다
+// (2026-12-10 사용자 결정: 아이폰 홈 화면 앱을 다시 열 때마다 Google 창이 뜨지 않게). 최대 약 1시간,
+// 만료·연결 해제·계정 전환 때 지운다. 콘솔 출력 금지.
+import { CONFIG } from "../config.js?v=37";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -11,6 +13,25 @@ let expiresAt = 0;
 let client = null;
 let pending = null; // { resolve, reject }
 let gisPromise = null;
+
+// ── 만료 시각까지 이 기기에 보관 ──
+const KEEP_KEY = "worklog.gtoken";
+function keep() {
+  try {
+    if (token && verifiedEmail && Date.now() < expiresAt) localStorage.setItem(KEEP_KEY, JSON.stringify({ t: token, e: verifiedEmail, x: expiresAt }));
+  } catch (_) { /* 보관하지 못하면 메모리에만 둔다 */ }
+}
+function forget() { try { localStorage.removeItem(KEEP_KEY); } catch (_) {} }
+(function restore() {
+  try {
+    const raw = localStorage.getItem(KEEP_KEY);
+    if (!raw) return;
+    const k = JSON.parse(raw);
+    if (k && typeof k.t === "string" && typeof k.e === "string" && Number(k.x) - 60000 > Date.now()) {
+      token = k.t; verifiedEmail = k.e; expiresAt = Number(k.x);
+    } else forget();
+  } catch (_) { forget(); }
+})();
 
 export class AuthError extends Error {
   /** code: popup(팝업 차단) | closed(창 닫음) | scope(드라이브 권한 미허용) | denied | notready | other */
@@ -84,7 +105,10 @@ export function requestToken({ prompt = "", hint = "" } = {}) {
 export function hasToken() { return !!token && Date.now() < expiresAt - 60000; }
 /** 만료까지 남은 시간(ms). 토큰이 없으면 0. */
 export function msUntilExpiry() { return token ? Math.max(0, expiresAt - Date.now()) : 0; }
-export function getToken() { return hasToken() && verifiedEmail ? token : null; }
+export function getToken() {
+  if (token && !hasToken()) forget(); // 만료된 토큰은 보관함에서도 지운다
+  return hasToken() && verifiedEmail ? token : null;
+}
 /** Drive 요청은 검증된 계정과 어댑터 계정이 일치할 때만 허용한다. */
 export function getTokenForAccount(email) {
   return typeof email === "string" && email && email === verifiedEmail ? getToken() : null;
@@ -92,6 +116,7 @@ export function getTokenForAccount(email) {
 export function clearToken(expected) {
   if (expected !== undefined && expected !== token) return;
   token = null; expiresAt = 0; verifiedEmail = null;
+  forget();
 }
 
 /** 앱의 권한을 Google에서 회수(연결 해제·데이터 삭제 때). */
@@ -115,6 +140,7 @@ export async function fetchEmail() {
     if (token !== t || !hasToken() || typeof me.email !== "string" || !me.email.trim() || me.email_verified !== true)
       throw new AuthError("other", "Google 계정을 확인하지 못했습니다.");
     verifiedEmail = me.email.trim();
+    keep();
     return verifiedEmail;
   } catch (e) {
     clearToken(t); // 그사이 새 토큰이 왔다면 그 토큰은 지우지 않는다

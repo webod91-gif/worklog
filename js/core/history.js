@@ -1,5 +1,5 @@
 // 프로젝트 이력 (순수 함수). CLAUDE.md 4.1 [이력 보기], 4.5 이력 표시.
-import { entryKey } from "./rules.js?v=36";
+import { entryKey } from "./rules.js?v=37";
 
 const live = (e) => (e && !e.deleted ? e : null);
 const has = (s) => !!(s && String(s).trim());

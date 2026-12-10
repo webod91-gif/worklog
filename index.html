@@ -16,9 +16,11 @@
 <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <meta name="apple-mobile-web-app-title" content="주간업무일지">
-<meta name="theme-color" content="#F6F6F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111615" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="css/app.css?v=36">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- 상태바 색: iOS 26부터는 theme-color 대신 페이지 맨 위 배경색(html·body·고정 머리글)을 따른다. 둘 다 맨 위 민트로 맞춘다 -->
+<meta name="theme-color" content="#DDF6F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12302B" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="css/app.css?v=37">
 </head>
 <body>
 <!-- 아이콘 스프라이트 (Lucide 계열, 앱 내장) -->
@@ -56,7 +58,7 @@
     <button class="mi" data-view="adhoc"><svg class="i"><use href="#i-cbx"/></svg>주간 업무</button>
     <button class="mi" data-view="notes"><svg class="i"><use href="#i-doc"/></svg>회의·연수 메모</button>
     <button class="mi" data-view="done"><svg class="i"><use href="#i-cir"/></svg>완료</button>
-    <button class="mi drawer-only" data-act="report"><svg class="i"><use href="#i-copy"/></svg>보고용 복사</button>
+    <button class="mi" data-view="report"><svg class="i"><use href="#i-copy"/></svg>보고서</button>
     <div class="foot">
       <button class="mi" data-view="settings" style="padding:0;color:var(--ink)"><svg class="i"><use href="#i-gear"/></svg>설정</button>
       <span id="syncState"></span>
@@ -65,6 +67,6 @@
   <main id="main"><!-- JS 렌더 --></main>
 </div>
 
-<script type="module" src="js/main.js?v=36"></script>
+<script type="module" src="js/main.js?v=37"></script>
 </body>
 </html>

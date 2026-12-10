@@ -23,12 +23,12 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--fp);outline-offset:2px;border-radius:4px}
 
 /* ===== 레이아웃 ===== */
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh;min-height:100dvh}
 main{padding:20px 32px 60px 36px;max-width:1320px}
 @media (max-width:1279px){.app{grid-template-columns:1fr}aside.side{display:none}main{padding:16px 22px 56px}}
 
 /* ===== 사이드바 ===== */
-aside.side{background:var(--sheet);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+aside.side{background:var(--sheet);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
 .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;padding:0 10px 24px}
 .logo .lg{width:30px;height:30px;border-radius:9px;display:block}
 .mi{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--ink);background:none;border:0;width:100%;text-align:left;font-size:15px}
@@ -951,9 +951,8 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* 반복 업무 종료 예정(보조 줄) */
 .rmeta .endm .rdx{font-size:inherit}
 
-/* 오늘 요약 (아이폰·아이패드 세로 = 본문 폭 860 이하에서만) */
+/* 오늘 (모든 화면 폭) */
 .today-sum{background:var(--sheet);border-radius:20px;margin-top:20px;padding:16px 20px 10px}
-@container wk (min-width:861px){.today-sum{display:none}}
 .td-hd{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
 .td-hd h2{margin:0;font-size:18px;font-weight:600}
 .td-hd .sm{font-size:13px;color:var(--pencil)}
@@ -1067,3 +1066,110 @@ aside.side{background:var(--sheet)}
 .xp .editable ul{margin:0;padding:0;list-style:none}
 .xp .editable li{position:relative;padding-left:14px;margin-bottom:6px;line-height:1.5}
 .xp .editable li::before{content:"";position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--pencil)}
+
+/* ═══════════ 2026-12-10 개편: 상세 패널·추가 창 하나·보고서·오늘 ═══════════ */
+/* 아이폰 상태바: iOS 26은 페이지 맨 위 배경색으로 상태바를 칠한다 → html·body 바탕과 머리글을 맨 위 민트로 */
+html{background-color:var(--top-glow)}
+body{background-color:var(--top-glow)}
+@media (hover:none) and (pointer:coarse){
+  .hd{background:var(--top-glow)}
+  body{background:linear-gradient(180deg,var(--top-glow) 0,var(--paper) 320px) var(--top-glow)}
+}
+
+/* 머리글 도구: [+ 추가]가 주요 버튼, 메모 쓰기는 보조 */
+.tb.add-btn{gap:6px;padding:0 16px 0 12px}
+.tb.add-btn .i{width:17px;height:17px}
+.tb.memo-btn{gap:6px}
+.empty .link{font-size:15px}
+
+/* 아이폰·아이패드 세로: 오른쪽 아래 둥근 + */
+.fab{display:none}
+@media (max-width:1023px){
+  .fab{display:flex;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:120;
+    width:56px;height:56px;border-radius:50%;border:0;background:var(--fp);color:var(--on-fp);align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(0,80,68,.28);cursor:pointer}
+  .fab .i{width:26px;height:26px;stroke-width:2.2}
+  .fab:active{transform:scale(.96)}
+  main{padding-bottom:110px}
+  body.dp-open .fab,body.ne-open .fab,body.nav-open .fab{display:none}
+}
+
+/* 추가 창: 맨 위에서 종류를 고른다 */
+.add-sheet .addtypes{margin:4px 0 6px}
+.add-sheet .addtypes .seg{font-size:14px;white-space:nowrap}
+.add-sheet .addtypes .seg.on{background:var(--sheet);color:var(--fp-t);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+@media (max-width:480px){.add-sheet .addtypes .seg{font-size:13px;padding:8px 2px}}
+
+/* 상세 패널: PC = 오른쪽 패널, 아이폰·아이패드 세로 = 아래 시트 */
+:root{--dp-w:460px}
+.dpan{position:fixed;top:0;right:0;bottom:0;width:var(--dp-w);background:var(--sheet);border-left:1px solid var(--rule);z-index:90;
+  display:flex;flex-direction:column;box-shadow:-12px 0 32px rgba(10,30,26,.08)}
+.dp-back{display:none}
+.dp-grab{display:none}
+.dp-top{display:flex;align-items:flex-start;gap:8px;padding:16px 16px 12px 22px;border-bottom:1px solid var(--rule)}
+.dp-hd{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dp-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--hover);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dp-kind{display:flex;gap:8px;font-size:13px;color:var(--pencil)}
+.dp-kind .dp-wk::before{content:"·";margin-right:8px}
+.dp-tl{display:flex;align-items:flex-start;gap:10px}
+.dp-tl .tog{margin-top:2px;flex:none}
+.dp-title{margin:0;font-size:19px;font-weight:600;line-height:1.4;letter-spacing:-.3px;overflow-wrap:anywhere}
+.dp-facts{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;font-size:14px}
+.dp-facts .mt{color:var(--pencil);font-size:14px}
+.dp-facts .duebtn{display:inline-flex;align-items:center;gap:6px}
+.dp-sc{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 22px calc(18px + env(safe-area-inset-bottom));
+  container-type:inline-size;container-name:wk}
+.dp-sc.xp{grid-column:auto;overflow:auto}
+.dp-sc .xp-in{padding-top:14px}
+.dp-sc .xp-acts{position:sticky;bottom:0;background:var(--sheet);padding-bottom:4px}
+.dp-sc .editable:hover,.dp-sc .editable.boxed{background:var(--hover)}
+.dp-note{font-size:13px;color:var(--pencil);background:var(--paper);border-radius:10px;padding:8px 12px;margin:14px 0 0}
+.dp-form{padding-top:14px}
+.dp-form .tform{background:none;padding:0;margin:0;border:0}
+.dp-days{display:flex;gap:4px}
+.dp-days .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;border-radius:10px;font-size:13px}
+.dp-days .c small{font-size:12px;color:var(--pencil)}
+.dp-days .c.tcol{background:var(--tint)}
+.dp-sc > .fb{margin-top:14px}
+@media (min-width:1024px){body.dp-open main{margin-right:var(--dp-w)}}
+@media (max-width:1023px){
+  .dpan{top:auto;left:0;width:auto;border-left:0;border-radius:20px 20px 0 0;z-index:160;box-shadow:0 -8px 30px rgba(10,30,26,.16);
+    height:58vh;max-height:100%;will-change:height}
+  .dpan.full{border-radius:0;padding-top:env(safe-area-inset-top)}
+  .dp-back{display:block;position:fixed;inset:0;z-index:155;background:rgba(10,30,26,.22);opacity:0;transition:opacity .2s;touch-action:none}
+  .dp-back.on{opacity:1}
+  .dp-grab{display:flex;justify-content:center;padding:8px 0 2px;cursor:grab;touch-action:none}
+  .dp-grab span{width:40px;height:5px;border-radius:3px;background:var(--line-in)}
+  .dp-top{padding:6px 12px 12px 18px;touch-action:pan-x}
+  .dp-sc{padding-left:18px;padding-right:18px}
+}
+@media (prefers-reduced-motion:reduce){.dp-back{transition:none}}
+
+/* 오늘: 넓은 화면은 두 열 */
+.td-sub{flex:none;font-size:12px;color:var(--pencil);max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-empty{margin:2px 0 8px;font-size:14px;color:var(--pencil)}
+@container wk (min-width:861px){
+  .td-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  .td-it:nth-child(2){border-top:0}
+}
+
+/* 보고서 */
+.rp-card{padding:20px 24px 22px}
+.rp-row{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.rp-lab{width:56px;flex:none;font-size:13px;color:var(--pencil);font-weight:500}
+.rp-wk{display:flex;align-items:center;gap:4px}
+.rp-wk .ch{width:36px;height:36px;border:0;background:none;border-radius:8px;font-size:20px;color:var(--ink);cursor:pointer}
+.rp-wk .ch:disabled{color:var(--rule);cursor:default}
+.rp-week{height:38px;border:1px solid var(--line-in);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:var(--sheet);color:var(--ink);max-width:100%}
+.rp-scope{margin:0;flex:0 1 420px}
+.rp-opts{display:flex;gap:4px 18px;flex-wrap:wrap}
+.rp-opts .chk{margin:0}
+.rp-prehd{display:flex;align-items:center;justify-content:space-between;margin:20px 0 8px}
+.rp-copy{gap:6px}
+.rp-pre{margin:0;background:var(--paper);border-radius:12px;padding:16px 18px;font:14px/1.7 var(--font);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);user-select:text;-webkit-user-select:text}
+@media (max-width:600px){.rp-row .rp-lab{width:100%}.rp-row{gap:6px}.rp-scope{flex:1 1 100%}.rp-card{padding:18px 16px 20px}}
+
+/* 달력: 기록 없는 주차 삭제 */
+.cal-foot .cal-del{margin-left:auto;color:var(--seal);background:none}
+.cal-foot .cal-del:hover{background:var(--sb)}
+@media print{.fab,.dpan,.dp-back{display:none!important}}

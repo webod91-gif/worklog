@@ -1,12 +1,12 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=40";
-import { el, icon, toast } from "./dom.js?v=40";
-import { md, weekIdOf } from "../core/dates.js?v=40";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=40";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=40";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=40";
+import { app } from "./app.js?v=41";
+import { el, icon, toast } from "./dom.js?v=41";
+import { md, weekIdOf } from "../core/dates.js?v=41";
+import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=41";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=41";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=41";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -60,13 +60,13 @@ function renderTaskList(view) {
   const list = sortList(all.filter((t) => statusFilter(t, f.status)), cfg.type);
 
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": cfg.type } },
-    el("div", { class: "st" }, icon(cfg.icon), el("h2", { text: `${list.length}건` }),
-      el("button", { class: "add", attrs: { type: "button", "aria-label": cfg.add.replace("+ ", ""), title: cfg.add.replace("+ ", "") }, on: { click: (e) => addInList(cfg.type, e.currentTarget.closest("section")) } }, icon("i-plus"), el("span", { text: "추가" }))));
+    el("div", { class: "st" }, icon(cfg.icon), el("h2", { text: `${list.length}건` })));
   if (!list.length) sec.append(el("div", { class: "empty", text: emptyText(cfg.type, f.status) }));
   list.forEach((t) => sec.append(state.editingId === t.id ? app.buildForm(cfg.type, t, () => { state.editingId = null; app.render(); }) : taskRow(t)));
 
   return el("div", { class: "listpage" },
     pageHead(cfg.title, `전체 ${all.length}건 · 완료·중단 포함`),
+    app.addBar(cfg.type), // 추가는 주간 화면과 같은 입력줄 하나
     el("div", { class: "filters" }, segs(cfg.filters, f.status, (v) => { f.status = v; app.render(); }, "상태")),
     sec);
 }
@@ -75,8 +75,8 @@ function emptyText(type, status) {
   if (status === "closed") return type === "recurring" ? "중단한 반복 업무가 없습니다." : "완료한 업무가 없습니다.";
   if (status === "waiting") return "회신을 기다리는 업무가 없습니다.";
   if (status === "hold") return "보류 중인 프로젝트가 없습니다.";
-  return { project: "등록된 프로젝트가 없습니다. [+ 추가]로 시작하세요.", recurring: "등록된 반복 업무가 없습니다. [+ 추가]로 시작하세요.",
-    adhoc: "등록된 주간 업무가 없습니다. [+ 추가]로 시작하세요." }[type];
+  return { project: "등록된 프로젝트가 없습니다. 위 입력줄에서 추가하세요.", recurring: "등록된 반복 업무가 없습니다. 위 입력줄에서 추가하세요.",
+    adhoc: "등록된 주간 업무가 없습니다. 위 입력줄에서 추가하세요." }[type];
 }
 
 function sortList(list, type) {
@@ -88,7 +88,6 @@ function sortList(list, type) {
   return sortedOpen.concat(closed);
 }
 
-function addInList(type, sec) { app.openAdd(type, sec); }
 
 const STATUS = {
   project: { active: ["진행중", "bb"], hold: ["보류", "bn"], done: ["완료", "bo"] },
@@ -199,9 +198,8 @@ function renderNoteList() {
   const list = all.filter((n) => f.status === "all" || n.kind === f.status)
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.createdAt < b.createdAt ? 1 : -1)));
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": "note" } },
-    el("div", { class: "st" }, icon("i-doc"), el("h2", { text: `${list.length}건` }),
-      el("button", { class: "add", text: "+ 메모 쓰기", attrs: { type: "button" }, on: { click: () => app.openNoteEditor(null) } })));
-  if (!list.length) sec.append(el("div", { class: "empty", text: "작성한 메모가 없습니다. [+ 메모 쓰기]로 회의·연수 내용을 기록하세요." }));
+    el("div", { class: "st" }, icon("i-doc"), el("h2", { text: `${list.length}건` })));
+  if (!list.length) sec.append(el("div", { class: "empty", text: "작성한 메모가 없습니다. 위 입력줄에서 회의·연수 메모를 추가하세요." }));
   let lastWeek = null;
   list.forEach((n) => {
     if (n.weekId !== lastWeek) { sec.append(el("div", { class: "ldate", text: app.fullWeek(n.weekId) })); lastWeek = n.weekId; }
@@ -225,6 +223,7 @@ function renderNoteList() {
   });
   return el("div", { class: "listpage" },
     pageHead("회의·연수 메모", `전체 ${all.length}건`),
+    app.addBar("note"),
     el("div", { class: "filters" }, segs(LIST_VIEWS.notes.filters, f.status, (v) => { f.status = v; app.render(); }, "종류")),
     sec);
 }

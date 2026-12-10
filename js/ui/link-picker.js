@@ -1,10 +1,10 @@
 // 업무↔메모 연결 창 (CLAUDE.md 4.5 "관련 업무 연결").
 // 데스크톱은 가운데 창, 아이폰은 아래에서 올라오는 시트. 검색, 구분별 묶음, 완료·중단 업무는 접어 둔다.
 // 체크하는 즉시 연결·해제되고(저장 위치는 note.relatedTaskIds 하나), 닫을 때 화면을 다시 그린다.
-import { app } from "./app.js?v=40";
-import { el, icon } from "./dom.js?v=40";
-import { md, weekIdOf } from "../core/dates.js?v=40";
-import { NOTE_KIND, dayLabel } from "../core/notes.js?v=40";
+import { app } from "./app.js?v=41";
+import { el, icon } from "./dom.js?v=41";
+import { md, weekIdOf } from "../core/dates.js?v=41";
+import { NOTE_KIND, dayLabel } from "../core/notes.js?v=41";
 
 const TASK_GROUPS = [["project", "프로젝트", "i-fold"], ["recurring", "반복 업무", "i-rep"], ["adhoc", "주간 업무", "i-list"]];
 const TASK_ST = {
@@ -120,7 +120,7 @@ export function openLinkPicker(o) {
       const here = vis.filter((r) => r.n.weekId === wk), rest = vis.filter((r) => r.n.weekId !== wk);
       if (here.length) list.append(groupHd(app.shortWeek(wk), here.length), ...here.map((r) => noteRow(r.n)));
       if (rest.length) list.append(groupHd(here.length ? "이전 메모" : "메모", rest.length), ...rest.map((r) => noteRow(r.n)));
-      if (!vis.length) list.append(el("p", { class: "lp-empty", text: q ? "찾는 메모가 없습니다." : "아직 쓴 메모가 없습니다. [메모 쓰기]로 먼저 작성하세요." }));
+      if (!vis.length) list.append(el("p", { class: "lp-empty", text: q ? "찾는 메모가 없습니다." : "아직 쓴 메모가 없습니다. 위 입력줄에서 회의·연수 메모를 먼저 추가하세요." }));
     }
     const n = rows.filter((r) => o.isLinked(o.kind === "task" ? r.t.id : r.n.id)).length;
     count.textContent = n ? `${n}개 연결됨` : "연결된 항목 없음";

@@ -3,12 +3,12 @@
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=40";
-import { el, icon, dialog, toast } from "./dom.js?v=40";
-import { weekIdOf } from "../core/dates.js?v=40";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=40";
-import { isStruck } from "../core/rules.js?v=40";
-import { openLinkPicker } from "./link-picker.js?v=40";
+import { app } from "./app.js?v=41";
+import { el, icon, dialog, toast } from "./dom.js?v=41";
+import { weekIdOf } from "../core/dates.js?v=41";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=41";
+import { isStruck } from "../core/rules.js?v=41";
+import { openLinkPicker } from "./link-picker.js?v=41";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -36,11 +36,11 @@ function note() {
 }
 function inserted() { return !!app.state.data.notes[cur.id]; }
 
-/** 편집기 열기. n이 없으면 보고 있는 주차에 새 메모. */
-export function openNoteEditor(n) {
+/** 편집기 열기. n이 없으면 보고 있는 주차에 새 메모. pre: 입력줄에서 고른 { kind, date, title } */
+export function openNoteEditor(n, pre = null) {
   if (cur) {
     if (n && cur.id === n.id) { cur.els.body.focus(); return; }
-    closeNoteEditor().then(() => openNoteEditor(n));
+    closeNoteEditor().then(() => openNoteEditor(n, pre));
     return;
   }
   const { state } = app;
@@ -48,12 +48,13 @@ export function openNoteEditor(n) {
   let draft = null;
   if (!n) {
     const weekId = state.weekId || weekIdOf(state.today);
-    draft = { id: crypto.randomUUID(), weekId, date: defaultNoteDate(weekId, state.today), kind: "meeting", title: "", body: "",
-      relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
+    draft = { id: crypto.randomUUID(), weekId, date: (pre && pre.date) || defaultNoteDate(weekId, state.today), kind: (pre && pre.kind) || "meeting",
+      title: (pre && pre.title) || "", body: "", relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
   }
   const nn = n || draft;
   cur = { id: nn.id, draft, kind: nn.kind || "meeting", lastWriteAt: n ? n.updatedAt : null, lastTypeAt: 0, remote: null, saveT: null };
   build(nn);
+  if (draft && draft.title) { persist(); app.changed(); } // 입력줄에 제목을 적고 열었으면 본문이 비어도 남긴다
   app.closeMenu();
   // 열자마자 본문에 커서 — 회의가 시작되면 바로 받아 적는다(4.5)
   const b = cur.els.body;

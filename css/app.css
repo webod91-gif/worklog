@@ -1191,17 +1191,20 @@ body{background-color:var(--top-glow)}
 .qadd{background:var(--sheet);border-radius:20px;padding:6px 8px 6px 20px;margin:16px 0 0}
 .qa-main{display:flex;align-items:center;gap:10px;min-height:48px}
 .qa-plus{display:grid;place-items:center;color:var(--fp-t);flex:none}.qa-plus .i{width:20px;height:20px}
-.qa-title{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;font:inherit;font-size:var(--t-input);color:var(--ink);outline:none}
+.qa-title{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;font:inherit;font-size:var(--t-body);color:var(--ink);outline:none}
 .qa-title::placeholder{color:var(--pencil)}
 .qa-go{flex:none;padding:0 18px}
 .qa-more{display:none;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--rule);margin:6px 12px 0 0;padding:12px 0 8px}
 .qadd.open .qa-more{display:flex}
-.qa-more .fsegs .seg{display:flex;align-items:center;justify-content:center;padding:7px 14px;line-height:22px}
+/* 입력줄 글씨는 목록 본문과 같은 15px(묶음 버튼 14px), 칸 높이 40px */
+.qa-more .fsegs .seg{display:flex;align-items:center;justify-content:center;padding:5px 12px;line-height:22px;font-size:14px}
 .qa-f{display:flex;align-items:center;min-width:0}.qa-f[hidden]{display:none}
-.qa-in{height:44px;border:1px solid var(--line-in);border-radius:12px;padding:0 12px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink);min-width:0}
+.qa-in{height:40px;border:1px solid var(--line-in);border-radius:12px;padding:0 12px;font:inherit;font-size:var(--t-body);background:var(--sheet);color:var(--ink);min-width:0}
 .qa-in:focus{outline:none;border-color:var(--fp);box-shadow:0 0 0 3px rgba(0,133,115,.18)}
 .qa-in::placeholder{color:var(--pencil)}
 .qa-dept,.qa-more .dfield > input.qa-in{width:150px}
+.qa-row{display:flex;align-items:center;gap:8px}
+.qa-lbl{flex:none;min-width:46px;font-size:var(--t-meta);color:var(--pencil)}
 .qa-chips{display:none;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
 .qadd.open .qa-chips:not([hidden]){display:flex}
 .qa-chl{font-size:var(--t-meta);color:var(--pencil);margin-right:6px}
@@ -1213,8 +1216,10 @@ body{background-color:var(--top-glow)}
   .qa-go{height:44px}
   .qa-more{margin-right:10px}
   .qa-types{width:100%}
-  .qa-more .fsegs .seg{flex:1;padding:7px 4px;font-size:14px}
+  .qa-more .fsegs .seg{flex:1;padding:7px 4px}
+  .qa-in{height:44px}
   .qa-f{flex:1 1 120px}
+  .qa-row{flex-basis:100%}.qa-row .fsegs{flex:1}
   .qa-f > .qa-in,.qa-f .fsegs,.qa-f .dfield,.qa-more .dfield > input.qa-in,.qa-dept{width:100%}
   .qa-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:10px}
   .qa-chips::-webkit-scrollbar{display:none}
@@ -1222,3 +1227,9 @@ body{background-color:var(--top-glow)}
 }
 @media print{.qadd{display:none!important}}
 .mt.nodept{color:var(--pencil);font-style:normal;opacity:.8}
+
+/* ── 드롭다운 공통: 기본 화살표는 아이폰에서 칸 오른쪽 끝에 붙는다 → 안쪽 12px에 같은 화살표를 직접 그린다
+   (주차·날짜·검색 조건·편집 창·입력줄의 모든 select) */
+select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F6B67' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px;padding-right:36px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select:not([multiple]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA6A2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}}
+:root[data-theme="dark"] select:not([multiple]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA6A2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}

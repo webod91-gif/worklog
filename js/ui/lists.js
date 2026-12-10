@@ -1,12 +1,12 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=46";
-import { el, icon, toast } from "./dom.js?v=46";
-import { md, weekIdOf } from "../core/dates.js?v=46";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=46";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=46";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=46";
+import { app } from "./app.js?v=47";
+import { el, icon, toast } from "./dom.js?v=47";
+import { md, weekIdOf } from "../core/dates.js?v=47";
+import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=47";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=47";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=47";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",

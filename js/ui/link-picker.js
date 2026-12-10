@@ -1,10 +1,10 @@
 // 업무↔메모 연결 창 (CLAUDE.md 4.5 "관련 업무 연결").
 // 데스크톱은 가운데 창, 아이폰은 아래에서 올라오는 시트. 검색, 구분별 묶음, 완료·중단 업무는 접어 둔다.
 // 체크하는 즉시 연결·해제되고(저장 위치는 note.relatedTaskIds 하나), 닫을 때 화면을 다시 그린다.
-import { app } from "./app.js?v=46";
-import { el, icon } from "./dom.js?v=46";
-import { md, weekIdOf } from "../core/dates.js?v=46";
-import { NOTE_KIND, dayLabel } from "../core/notes.js?v=46";
+import { app } from "./app.js?v=47";
+import { el, icon } from "./dom.js?v=47";
+import { md, weekIdOf } from "../core/dates.js?v=47";
+import { NOTE_KIND, dayLabel } from "../core/notes.js?v=47";
 
 const TASK_GROUPS = [["project", "프로젝트", "i-fold"], ["recurring", "반복 업무", "i-rep"], ["adhoc", "주간 업무", "i-list"]];
 const TASK_ST = {

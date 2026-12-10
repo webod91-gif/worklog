@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=46";
+import { SAMPLE_DATA } from "./sample-data.js?v=47";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=46";
+} from "./core/dates.js?v=47";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=46";
-import { search } from "./core/search.js?v=46";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=46";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=46";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=46";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=46";
-import * as C from "./controller.js?v=46";
-import { app } from "./ui/app.js?v=46";
-import { renderReview, startNewWeek } from "./ui/review.js?v=46";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=46";
-import { openHistory } from "./ui/history.js?v=46";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=46";
-import { renderSearch } from "./ui/search-view.js?v=46";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=46";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=46";
-import { openLinkPicker } from "./ui/link-picker.js?v=46";
-import { openGuide } from "./ui/guide.js?v=46";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=46";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=46";
-import { renderReportView } from "./ui/report-view.js?v=46";
+} from "./core/rules.js?v=47";
+import { search } from "./core/search.js?v=47";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=47";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=47";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=47";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=47";
+import * as C from "./controller.js?v=47";
+import { app } from "./ui/app.js?v=47";
+import { renderReview, startNewWeek } from "./ui/review.js?v=47";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=47";
+import { openHistory } from "./ui/history.js?v=47";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=47";
+import { renderSearch } from "./ui/search-view.js?v=47";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=47";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=47";
+import { openLinkPicker } from "./ui/link-picker.js?v=47";
+import { openGuide } from "./ui/guide.js?v=47";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=47";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=47";
+import { renderReportView } from "./ui/report-view.js?v=47";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1176,22 +1176,19 @@ function buildAddBar() {
   // 기존 부품만 쓴다: 흰 카드 · 테두리 입력칸 · 버튼 묶음(fsegs) · [추가] 주요 버튼 · 요약 칩(sumchip)
   const form = el("form", { class: "qadd", attrs: { novalidate: "", "aria-label": "추가" } });
   const title = el("input", { class: "qa-title", attrs: { name: "title", type: "text", autocomplete: "off", enterkeyhint: "done", maxlength: "300", "aria-label": "추가할 내용" } });
-  const sel = (name, opts, label) => {
-    const s = el("select", { class: "qa-in", attrs: { name, "aria-label": label } });
-    opts.forEach(([v, l]) => s.append(el("option", { attrs: { value: v }, text: l })));
-    return s;
-  };
   // 몇 개 중 하나 고르기 = 버튼 묶음(편집 창과 같은 모양)
-  const segGroup = (name, opts, label, cls = "") => {
+  const segGroup = (name, opts, label, cls = "", def = opts[0][0]) => {
     const g = el("div", { class: "segs fsegs" + (cls ? " " + cls : ""), attrs: { role: "radiogroup", "aria-label": label } });
-    opts.forEach(([v, l], i) => g.append(el("label", { class: "seg" + (i === 0 ? " on" : "") },
-      el("input", { attrs: { type: "radio", name, value: v, ...(i === 0 ? { checked: "" } : {}) } }), el("span", { text: l }))));
+    opts.forEach(([v, l]) => g.append(el("label", { class: "seg" + (v === def ? " on" : "") },
+      el("input", { attrs: { type: "radio", name, value: v, ...(v === def ? { checked: "" } : {}) } }), el("span", { text: l }))));
     g.set = (v) => g.querySelectorAll("input").forEach((x) => { x.checked = x.value === v; x.parentNode.classList.toggle("on", x.checked); });
     g.addEventListener("change", () => g.querySelectorAll("input").forEach((x) => x.parentNode.classList.toggle("on", x.checked)));
     g.value = () => (g.querySelector("input:checked") || {}).value;
     return g;
   };
   const wrap = (t, ...nodes) => el("span", { class: "qa-f", attrs: { "data-for": t } }, ...nodes);
+  // 이름표가 붙는 버튼 묶음 줄(반복 업무의 주차·요일)
+  const labeled = (t, label, node) => el("span", { class: "qa-f qa-row", attrs: { "data-for": t } }, el("span", { class: "qa-lbl", text: label }), node);
   // 주간 업무
   const dept = el("input", { class: "qa-in qa-dept", attrs: { name: "department", type: "text", autocomplete: "off", list: "qa-depts", placeholder: "요청부서", "aria-label": "요청부서" } });
   const deptList = el("datalist", { attrs: { id: "qa-depts" } });
@@ -1200,10 +1197,10 @@ function buildAddBar() {
   // 프로젝트
   const target = dateField("targetDate", null, { label: "목표일 고르기" });
   target.input.placeholder = "목표일"; target.input.setAttribute("aria-label", "목표일"); target.input.classList.add("qa-in");
-  // 반복 업무
-  const cycle = sel("cycle", [["weekly", "매주"], ["daily", "매일"], ["biweekly", "격주"], ["monthly", "매월"]], "주기");
-  const mweek = sel("monthlyWeek", [["1", "첫째 주"], ["2", "둘째 주"], ["3", "셋째 주"], ["4", "넷째 주"], ["last", "마지막 주"]], "매월 몇째 주");
-  const wday = sel("weekday", [["", "수행 요일 미정"], ["mon", "월요일"], ["tue", "화요일"], ["wed", "수요일"], ["thu", "목요일"], ["fri", "금요일"]], "수행 요일");
+  // 반복 업무: 편집 창과 같은 버튼 묶음 — 주기 / (매월이면) 몇째 주 / 하는 요일(정하지 않아도 됨)
+  const cycle = segGroup("cycle", [["daily", "매일"], ["weekly", "매주"], ["biweekly", "격주"], ["monthly", "매월"]], "주기", "", "weekly");
+  const mweek = segGroup("monthlyWeek", [["1", "첫째"], ["2", "둘째"], ["3", "셋째"], ["4", "넷째"], ["last", "마지막"]], "매월 몇째 주");
+  const wday = segGroup("weekday", [["", "미정"], ["mon", "월"], ["tue", "화"], ["wed", "수"], ["thu", "목"], ["fri", "금"]], "하는 요일");
   // 회의·연수 메모
   const kind = segGroup("kind", Object.entries(NOTE_KIND), "메모 종류");
   const ndate = el("select", { class: "qa-in", attrs: { name: "date", "aria-label": "메모 날짜" } });
@@ -1216,7 +1213,7 @@ function buildAddBar() {
     types,
     wrap("adhoc", dept, deptList), wrap("adhoc", due),
     wrap("project", target),
-    wrap("recurring", cycle), wrap("recurring", mweek), wrap("recurring", wday),
+    wrap("recurring", cycle), labeled("recurring", "몇째 주", mweek), labeled("recurring", "요일", wday),
     wrap("note", kind), wrap("note", ndate));
   form.append(el("div", { class: "qa-main" }, el("span", { class: "qa-plus", attrs: { "aria-hidden": "true" } }, icon("i-plus")), title, addBtn), more, chips);
 
@@ -1225,7 +1222,7 @@ function buildAddBar() {
   const showFields = () => {
     form.dataset.t = type;
     more.querySelectorAll(".qa-f").forEach((f) => { f.hidden = f.dataset.for !== type; });
-    if (type === "recurring") { mweek.parentNode.hidden = cycle.value !== "monthly"; wday.parentNode.hidden = cycle.value === "daily"; }
+    if (type === "recurring") { mweek.closest(".qa-f").hidden = cycle.value() !== "monthly"; wday.closest(".qa-f").hidden = cycle.value() === "daily"; }
     title.placeholder = QA_PH[type];
     types.set(type);
     chips.hidden = type !== "adhoc" || !chips.childElementCount;
@@ -1283,7 +1280,7 @@ function buildAddBar() {
     const v = { title: text };
     if (type === "adhoc") Object.assign(v, { department: dept.value, dueDate: normDate(due.input.value) });
     if (type === "project") v.targetDate = normDate(target.input.value);
-    if (type === "recurring") Object.assign(v, { cycle: cycle.value, monthlyWeek: mweek.value, weekday: wday.value });
+    if (type === "recurring") Object.assign(v, { cycle: cycle.value(), monthlyWeek: mweek.value(), weekday: wday.value() });
     createTask(type, v, {}, { scroll: false });
     // 같은 종류·부서로 이어서 넣기 쉽게: 내용과 날짜만 비운다
     title.value = ""; due.input.value = ""; target.input.value = "";
@@ -2362,7 +2359,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=46");
+  const m = await import("./ui/note-editor.js?v=47");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

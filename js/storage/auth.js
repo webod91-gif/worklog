@@ -2,7 +2,7 @@
 // 접근 토큰은 이 모듈의 변수(메모리)에 두고, 계정 확인이 끝난 토큰만 만료 시각까지 이 기기에 보관한다
 // (2026-12-10 사용자 결정: 아이폰 홈 화면 앱을 다시 열 때마다 Google 창이 뜨지 않게). 최대 약 1시간,
 // 만료·연결 해제·계정 전환 때 지운다. 콘솔 출력 금지.
-import { CONFIG } from "../config.js?v=37";
+import { CONFIG } from "../config.js?v=38";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -150,12 +150,24 @@ export async function fetchEmail() {
 
 // ── 다음 사용자 조작 때 조용히 재연결 ──
 // 팝업은 사용자 조작 직후에만 열 수 있으므로, 토큰이 필요해지면 다음 클릭·키 입력을 기다렸다가 시도한다.
+// 단, 글자를 입력하는 중(입력칸 안의 키 입력·입력칸을 누르는 터치)에는 시작하지 않는다.
+// Google 창이 열렸다 닫히며 포커스를 빼앗으면 아이패드·아이폰의 한/영 입력 상태가 바뀌고 조합 중인 글자가 사라지기 때문이다.
+const NON_TEXT_INPUT = new Set(["button", "submit", "reset", "checkbox", "radio", "range", "color", "file", "image", "hidden"]);
+export function isTextEntry(node) {
+  if (!node || !node.closest) return false;
+  const f = node.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], label");
+  if (!f) return false;
+  if (f.tagName === "LABEL") { const c = f.control; return !!c && isTextEntry(c); } // 입력칸을 감싼 이름표를 누른 경우
+  if (f.tagName === "INPUT") return !NON_TEXT_INPUT.has((f.type || "text").toLowerCase());
+  return true;
+}
 let armed = null;
 export function armSilentReconnect(run) {
   disarmSilentReconnect();
   const handler = (ev) => {
     if (ev.target && ev.target.closest && ev.target.closest("[data-auth]")) return; // 연결 버튼 자체는 제외
     if (ev.type === "keydown" && (ev.key === "Escape" || ev.key === "Tab" || ev.metaKey || ev.ctrlKey)) return;
+    if (ev.isComposing || isTextEntry(ev.target)) return; // 입력 중에는 다음 기회로 미룬다
     disarmSilentReconnect();
     run();
   };

@@ -1,28 +1,28 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=35";
+import { SAMPLE_DATA } from "./sample-data.js?v=36";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=35";
+} from "./core/dates.js?v=36";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=35";
-import { search } from "./core/search.js?v=35";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=35";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=35";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=35";
-import * as C from "./controller.js?v=35";
-import { app } from "./ui/app.js?v=35";
-import { renderReview, startNewWeek } from "./ui/review.js?v=35";
-import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=35";
-import { openHistory } from "./ui/history.js?v=35";
-import { renderList, LIST_VIEWS } from "./ui/lists.js?v=35";
-import { renderSearch } from "./ui/search-view.js?v=35";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=35";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=35";
-import { openLinkPicker } from "./ui/link-picker.js?v=35";
-import { openGuide } from "./ui/guide.js?v=35";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=35";
+} from "./core/rules.js?v=36";
+import { search } from "./core/search.js?v=36";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=36";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=36";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=36";
+import * as C from "./controller.js?v=36";
+import { app } from "./ui/app.js?v=36";
+import { renderReview, startNewWeek } from "./ui/review.js?v=36";
+import { openNoteEditor, refreshNoteEditor, noteEditorCanApply, noteEditorRemote } from "./ui/note-editor.js?v=36";
+import { openHistory } from "./ui/history.js?v=36";
+import { renderList, LIST_VIEWS } from "./ui/lists.js?v=36";
+import { renderSearch } from "./ui/search-view.js?v=36";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=36";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=36";
+import { openLinkPicker } from "./ui/link-picker.js?v=36";
+import { openGuide } from "./ui/guide.js?v=36";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=36";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1950,7 +1950,7 @@ function renderSettings() {
       setRow("상태", syncPill()),
       desc("같은 기록을 두 기기에서 거의 동시에 고치면 나중에 고친 쪽이 남습니다. 서로 다른 업무를 고친 경우에는 양쪽 변경이 모두 남습니다."),
       el("div", { class: "setact" },
-        sbtn("지금 동기화", () => C.syncNow()),
+        ...(ctl.engine?.meta.remoteMissing ? [sbtn("Google 다시 연결", () => C.reconnect(), "", { "data-auth": "" })] : [sbtn("지금 동기화", () => C.syncNow())]),
         sbtn("이 기기에만 저장으로 전환", () => C.switchToLocal().then((ok) => { if (ok) render(); })))));
   }
 
@@ -2097,7 +2097,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=35");
+  const m = await import("./ui/note-editor.js?v=36");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

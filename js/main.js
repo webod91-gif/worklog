@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=49";
+import { SAMPLE_DATA } from "./sample-data.js?v=50";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=49";
+} from "./core/dates.js?v=50";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=49";
-import { search } from "./core/search.js?v=49";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=49";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=49";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=49";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=49";
-import * as C from "./controller.js?v=49";
-import { app } from "./ui/app.js?v=49";
-import { renderReview, startNewWeek } from "./ui/review.js?v=49";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=49";
-import { openHistory } from "./ui/history.js?v=49";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=49";
-import { renderSearch } from "./ui/search-view.js?v=49";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=49";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=49";
-import { openLinkPicker } from "./ui/link-picker.js?v=49";
-import { openGuide } from "./ui/guide.js?v=49";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=49";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=49";
-import { renderReportView } from "./ui/report-view.js?v=49";
+} from "./core/rules.js?v=50";
+import { search } from "./core/search.js?v=50";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=50";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=50";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=50";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=50";
+import * as C from "./controller.js?v=50";
+import { app } from "./ui/app.js?v=50";
+import { renderReview, startNewWeek } from "./ui/review.js?v=50";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=50";
+import { openHistory } from "./ui/history.js?v=50";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=50";
+import { renderSearch } from "./ui/search-view.js?v=50";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=50";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=50";
+import { openLinkPicker } from "./ui/link-picker.js?v=50";
+import { openGuide } from "./ui/guide.js?v=50";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=50";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=50";
+import { renderReportView } from "./ui/report-view.js?v=50";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -203,13 +203,14 @@ function dateDot(dateStr, isToday) {
   return el("i", { class: "pt " + cls });
 }
 
-// ── 읽기 모드 텍스트(줄 앞 •) ──
+// ── 읽기 모드 텍스트 ──
+// "- "로 시작한 줄만 점(•) 목록으로 보이고, 나머지 줄은 쓴 그대로 둔다(v4.6). 저장되는 원문은 바꾸지 않는다.
 function readList(text, placeholder) {
   if (!text || !text.trim()) return el("div", { class: "ph", text: placeholder });
   const ul = el("ul");
   text.split("\n").forEach((line) => {
-    const clean = line.replace(/^-\s+/, "");
-    ul.append(el("li", { text: clean || " " }));
+    const m = line.match(/^\s*-\s+/);
+    ul.append(el("li", { class: m ? "" : "pl", text: (m ? line.slice(m[0].length) : line) || " " }));
   });
   return ul;
 }
@@ -2465,7 +2466,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=49");
+  const m = await import("./ui/note-editor.js?v=50");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

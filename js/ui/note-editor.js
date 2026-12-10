@@ -5,12 +5,12 @@
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=49";
-import { el, icon, dialog, toast } from "./dom.js?v=49";
-import { weekIdOf } from "../core/dates.js?v=49";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=49";
-import { isStruck } from "../core/rules.js?v=49";
-import { openLinkPicker } from "./link-picker.js?v=49";
+import { app } from "./app.js?v=50";
+import { el, icon, dialog, toast } from "./dom.js?v=50";
+import { weekIdOf } from "../core/dates.js?v=50";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=50";
+import { isStruck } from "../core/rules.js?v=50";
+import { openLinkPicker } from "./link-picker.js?v=50";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -58,11 +58,13 @@ export function openNoteEditor(n, pre = null) {
   build(nn);
   if (draft && draft.title) { persist(); app.changed(); } // 입력줄에 제목을 적고 열었으면 본문이 비어도 남긴다
   app.closeMenu();
-  // 열자마자 본문에 커서 — 회의가 시작되면 바로 받아 적는다(4.5)
+  // 새 메모(본문이 빈 메모)는 열자마자 본문에 커서 — 회의가 시작되면 바로 받아 적는다(4.5).
+  // 내용이 있는 메모는 어느 메모든 늘 맨 위부터 보여 준다(커서를 끝에 두면 긴 메모만 맨 아래로 내려가 보인다).
   const b = cur.els.body;
-  b.focus();
-  b.setSelectionRange(b.value.length, b.value.length);
   grow();
+  cur.els.scroll.scrollTop = 0;
+  if (!b.value) b.focus({ preventScroll: true });
+  else { const sc = cur.els.scroll; sc.tabIndex = -1; sc.focus({ preventScroll: true }); } // 키보드는 띄우지 않고 포커스만 메모 안으로
 }
 
 const WD_LONG = ["일", "월", "화", "수", "목", "금", "토"];

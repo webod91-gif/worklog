@@ -445,6 +445,7 @@ section.review .st{flex-wrap:wrap}
 .tl-block{margin:6px 0}
 .tl-block .lab{font-size:12px;color:var(--pencil);display:block}
 .tl-block ul{margin:2px 0;padding-left:18px;font-size:15px}
+.tl-block li.pl{list-style:none;margin-left:-18px}
 .tl-note{display:block;font-size:15px;text-align:left}
 @media (max-width:700px){.modal.hist{width:100%}}
 
@@ -1107,6 +1108,9 @@ aside.side{background:var(--sheet)}
 .xp .editable ul{margin:0;padding:0;list-style:none}
 .xp .editable li{position:relative;padding-left:14px;margin-bottom:6px;line-height:1.5}
 .xp .editable li::before{content:"";position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--pencil)}
+/* 점 없는 줄("- "로 시작하지 않은 줄)은 들여쓰지 않는다 */
+.col li.pl,.xp .editable li.pl{padding-left:0}
+.col li.pl::before,.xp .editable li.pl::before{display:none}
 
 /* ═══════════ 2026-12-10 개편: 상세 패널·추가 창 하나·보고서·오늘 ═══════════ */
 /* 아이폰 상태바: iOS 26은 페이지 맨 위 배경색으로 상태바를 칠한다 → html·body 바탕과 머리글을 맨 위 민트로 */
@@ -1272,3 +1276,5 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 .st .xall + .fold{margin-left:4px}
 @media (max-width:1023px){.grip{left:-15px;width:15px;height:44px;top:2px}}
 @media print{.grip,.st .fold{display:none!important}}
+
+.ne-scroll:focus{outline:none}

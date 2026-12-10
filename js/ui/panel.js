@@ -3,7 +3,7 @@
 //  · 아이폰·아이패드 세로: 아래에서 올라오는 시트. 처음엔 화면 아래쪽 일부만(빼꼼),
 //    손잡이(또는 내용 맨 위)를 위로 끌면 전체 화면, 아래로 내리면 다시 작아지거나 닫힌다.
 // 행을 눌러 그 자리에서 아래로 펼치는 동작은 쓰지 않는다(2026-12-10 사용자 요청).
-import { el, icon } from "./dom.js?v=45";
+import { el, icon } from "./dom.js?v=46";
 
 const narrow = () => window.matchMedia("(max-width:1023px)").matches;
 const PEEK = 0.58; // 빼꼼 상태에서 시트가 차지하는 화면 높이 비율

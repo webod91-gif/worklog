@@ -1186,66 +1186,39 @@ body{background-color:var(--top-glow)}
 @media print{.fab,.dpan,.dp-back{display:none!important}}
 
 /* ── 상단 입력줄: 추가 창구 하나 (v4.3) ──
-   한 줄 입력 + 알약 모양 옵션(종류·부서·날짜). 고른 값은 민트, 빈 칸은 옅은 회색.
-   아이폰·아이패드 세로는 [+ 내용 ……(↑)] 아래로 알약 줄이 펼쳐진다 */
-.qadd{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;background:var(--sheet);border:1px solid var(--line-in);border-radius:14px;padding:5px 5px 5px 14px;margin:16px 0 0;transition:border-color .15s}
-.qadd:focus-within{border-color:var(--fp)}
-.qa-main{display:flex;align-items:center;gap:10px;flex:1 1 200px;min-width:0}
-.qa-plus{display:grid;place-items:center;color:var(--fp-t);flex:none}.qa-plus .i{width:19px;height:19px}
-.qa-title{flex:1;min-width:0;height:42px;border:0;background:none;padding:0;font:inherit;font-size:var(--t-input);color:var(--ink);outline:none}
+   새 모양을 만들지 않는다: 바탕은 다른 섹션과 같은 흰 카드, 칸은 편집 창과 같은 테두리 입력칸,
+   종류는 버튼 묶음(fsegs), 추가는 [추가] 주요 버튼, 최근 부서는 섹션 요약 칩(sumchip) */
+.qadd{background:var(--sheet);border-radius:20px;padding:6px 8px 6px 20px;margin:16px 0 0}
+.qa-main{display:flex;align-items:center;gap:10px;min-height:48px}
+.qa-plus{display:grid;place-items:center;color:var(--fp-t);flex:none}.qa-plus .i{width:20px;height:20px}
+.qa-title{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;font:inherit;font-size:var(--t-input);color:var(--ink);outline:none}
 .qa-title::placeholder{color:var(--pencil)}
-.qa-more{display:flex;align-items:center;gap:6px}
-.qa-f{display:flex;min-width:0}.qa-f[hidden]{display:none}
-.qa-pw{position:relative;display:flex;align-items:center;flex:none}
-.qa-pill{height:34px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:0 14px;min-width:0;outline:none;transition:background .15s,color .15s}
-.qa-pill::placeholder{color:var(--pencil);font-weight:400}
-.qa-pill:hover{background:var(--hover)}
-.qa-pill:focus-visible{box-shadow:0 0 0 2px var(--fp)}
-select.qa-pill{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer}
-.qa-chev{position:absolute;right:10px;width:14px!important;height:14px!important;color:currentColor;opacity:.7;pointer-events:none}
-.qa-pw.has-ico .qa-pill{padding-left:34px}
-.qa-ico{position:absolute;left:12px;width:16px!important;height:16px!important;color:var(--pencil);pointer-events:none}
-/* 고른 값 = 민트 알약 */
-.qa-pw.is-sel .qa-pill,.qa-pill:not(:placeholder-shown){background:var(--select);color:var(--fp-t);font-weight:600}
-.qa-pw.is-sel .qa-chev{color:var(--fp-t)}
-.qa-pw.has-ico .qa-pill:not(:placeholder-shown) ~ .qa-ico,.qa-pw.has-ico:has(.qa-pill:not(:placeholder-shown)) .qa-ico{color:var(--fp-t)}
-.qa-dept{width:118px}
-.qa-more .dfield > input.qa-pill{width:116px;padding-right:34px!important}
-.qa-more .dfield .dpbtn{width:28px;height:28px;right:4px;border-radius:999px}
-.qa-more .dfield .dpbtn .i{width:16px;height:16px}
-/* 추가: PC는 [추가 ↑] 버튼, 좁은 화면은 동그란 ↑ */
-.qa-go{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 16px;border:0;border-radius:10px;background:var(--fp);color:var(--on-fp);font:inherit;font-size:14px;font-weight:600;cursor:pointer;flex:none;transition:opacity .15s,transform .1s}
-.qa-go:active{transform:scale(.97)}
-.qa-go-i{width:16px!important;height:16px!important;stroke-width:2.2}
-.qadd:not(.has-text) .qa-go{opacity:.45}
-.qa-chips{flex-basis:100%;display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0 5px 29px}
+.qa-go{flex:none;padding:0 18px}
+.qa-more{display:none;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--rule);margin:6px 12px 0 0;padding:12px 0 8px}
+.qadd.open .qa-more{display:flex}
+.qa-more .fsegs .seg{display:flex;align-items:center;justify-content:center;padding:7px 14px;line-height:22px}
+.qa-f{display:flex;align-items:center;min-width:0}.qa-f[hidden]{display:none}
+.qa-in{height:44px;border:1px solid var(--line-in);border-radius:12px;padding:0 12px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink);min-width:0}
+.qa-in:focus{outline:none;border-color:var(--fp);box-shadow:0 0 0 3px rgba(0,133,115,.18)}
+.qa-in::placeholder{color:var(--pencil)}
+.qa-dept,.qa-more .dfield > input.qa-in{width:150px}
+.qa-chips{display:none;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
 .qadd.open .qa-chips:not([hidden]){display:flex}
-.qa-chl{font-size:12px;color:var(--pencil);margin-right:2px}
-.qa-chip{height:28px;border:1px solid var(--line-in);background:none;color:var(--ink);border-radius:999px;padding:0 11px;font:inherit;font-size:13px;cursor:pointer}
-.qa-chip:hover{background:var(--hover)}
-.qa-chip.on{background:var(--select);border-color:transparent;color:var(--fp-t);font-weight:600}
+.qa-chl{font-size:var(--t-meta);color:var(--pencil);margin-right:6px}
+.qa-chips .sumchip{margin:0;padding:4px 8px}
 .listpage .qadd{margin:12px 0 4px}
 @media (max-width:1023px){
-  .qadd{padding:4px 5px 4px 12px;margin-top:12px;column-gap:6px}
-  .qa-main{flex:1 1 0}
-  .qa-go{order:1;width:36px;height:36px;padding:0;border-radius:50%;justify-content:center}
-  .qa-go-t{display:none}
-  .qa-go-i{width:18px!important;height:18px!important}
+  .qadd{padding:4px 6px 4px 16px;margin-top:12px}
   .qadd:not(.open) .qa-go{display:none}
-  /* 알약 줄: [종류] 뒤로 나머지 칸이 남은 폭을 나눠 쓴다 */
-  .qa-more{order:2;flex-basis:100%;flex-wrap:wrap;padding:2px 0 8px;row-gap:6px}
-  .qa-f{flex:1 1 96px}
-  .qa-f:has(.qa-dept){flex-grow:1.4}
-  .qa-dept{padding-right:10px}.qa-pw.has-ico .qa-pill{padding-left:31px}.qa-ico{left:11px}
-  .qa-f .qa-pw,.qa-f .dfield,.qa-f .qa-pill{width:100%!important}
-  select.qa-pill{padding-left:12px;padding-right:28px}
-  .qadd:not(.open) .qa-more{display:none}
-  .qa-pill{height:36px;font-size:16px}
-  .qa-chips{order:3;padding:0 0 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .qa-go{height:44px}
+  .qa-more{margin-right:10px}
+  .qa-types{width:100%}
+  .qa-more .fsegs .seg{flex:1;padding:7px 4px;font-size:14px}
+  .qa-f{flex:1 1 120px}
+  .qa-f > .qa-in,.qa-f .fsegs,.qa-f .dfield,.qa-more .dfield > input.qa-in,.qa-dept{width:100%}
+  .qa-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:10px}
   .qa-chips::-webkit-scrollbar{display:none}
-  .qa-chip{height:32px;font-size:14px;flex:none}
-  .qa-chl{flex:none}
+  .qa-chips .sumchip,.qa-chl{flex:none}
 }
 @media print{.qadd{display:none!important}}
 .mt.nodept{color:var(--pencil);font-style:normal;opacity:.8}
-.qa-pw.is-sel .qa-pill.empty{background:var(--paper);color:var(--ink);font-weight:500}.qa-pw.is-sel .qa-pill.empty~.qa-chev{color:var(--pencil)}

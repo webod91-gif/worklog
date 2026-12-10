@@ -1027,6 +1027,25 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6.4C20 5.6 45 5.9 70 5.2S92 4.5 99 4.2' fill='none' stroke='%239AA6A2' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M8 6.1C30 5.5 60 5.6 90 4.6' fill='none' stroke='%239AA6A2' stroke-opacity='.45' stroke-width='.9' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}}
 .strike{background:var(--pen) no-repeat 0 58%/100% .6em}
 @keyframes strike{from{background-size:0 .6em}to{background-size:100% .6em}}
+/* 완료 순간: 펜을 대고(잠깐 멈칫) → 빠르게 긋고 → 끝에서 힘을 빼며 멈춘다. 선이 다 그어진 뒤 글자가 연필색으로 바랜다 */
+.strike.anim{animation:penstroke .56s cubic-bezier(.62,.02,.3,1) both,inkfade .32s .42s ease both}
+@keyframes penstroke{0%{background-size:0 .6em}8%{background-size:2.5% .6em}100%{background-size:100% .6em}}
+@keyframes inkfade{from{color:var(--ink)}to{color:var(--pencil)}}
+/* 되돌리기: 그었던 선을 오른쪽 끝에서부터 거둬들이고 글자 색이 돌아온다 */
+.unstrike{background:var(--pen) no-repeat 0 58%/0 .6em;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  animation:penerase .34s cubic-bezier(.4,0,.6,1) both,inkback .34s ease both}
+@keyframes penerase{from{background-size:100% .6em}to{background-size:0 .6em}}
+@keyframes inkback{from{color:var(--pencil)}to{color:var(--ink)}}
+/* 자리를 옮기는 행: 다른 행 위로 지나가도록 잠깐 바탕을 깐다 */
+/* 체크 원: 꾹 눌렀다 튀어나오며 채워지고, 체크 표시가 짧게 그어진다 */
+.tog.pop{animation:togpop .34s cubic-bezier(.3,1.6,.5,1)}
+.tog.pop::after{animation:tickdraw .22s .08s ease-out both}
+@keyframes togpop{0%{transform:scale(.82)}100%{transform:scale(1)}}
+@keyframes tickdraw{from{height:0;width:0;opacity:0}40%{width:5px;height:0;opacity:1}to{width:5px;height:9px}}
+@media (prefers-reduced-motion:reduce){.tog.pop,.tog.pop::after{animation:none}}
+.row.moving{z-index:2;background:var(--sheet);box-shadow:0 0 0 1px var(--rule)}
+.row.moving::before{display:none}
+@media (prefers-reduced-motion:reduce){.strike.anim,.unstrike{animation:none}}
 
 /* 형광펜 표시 하나로: 글자 가운데만 칠한다(검색 결과와 같은 방식) */
 .mark{background:linear-gradient(transparent 20%,var(--marker) 20%,var(--marker) 88%,transparent 88%);color:inherit;padding:0 1px;border-radius:2px}

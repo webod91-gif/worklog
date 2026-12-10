@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=38";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=38";
-import { DriveAdapter } from "./storage/gdrive.js?v=38";
-import { SyncEngine } from "./storage/sync.js?v=38";
-import * as auth from "./storage/auth.js?v=38";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=38";
-import { mergeData } from "./core/merge.js?v=38";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=38";
-import { todayStr, weekIdOf } from "./core/dates.js?v=38";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=38";
+import * as idb from "./storage/idb.js?v=40";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=40";
+import { DriveAdapter } from "./storage/gdrive.js?v=40";
+import { SyncEngine } from "./storage/sync.js?v=40";
+import * as auth from "./storage/auth.js?v=40";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=40";
+import { mergeData } from "./core/merge.js?v=40";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=40";
+import { todayStr, weekIdOf } from "./core/dates.js?v=40";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=40";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -62,7 +62,7 @@ function makeEngine(adapter) {
     onApply: (d) => hooks.onData(d),
     onStatus: (s) => {
       ctl.status = s;
-      if (ctl.mode === "gdrive" && s.kind === "auth" && !silentFailed) auth.armSilentReconnect(() => reconnect({ silent: true }));
+      if (ctl.mode === "gdrive" && s.kind === "auth" && !silentFailed) armSilent();
       hooks.onStatus(s);
     },
     beforeMigrate: (raw) => adapter.saveBackup(snapshotId(thisWeek(), "migrate"), raw),
@@ -87,7 +87,7 @@ function scheduleRefresh() {
   clearTimeout(refreshTimer);
   const ms = auth.msUntilExpiry() - 5 * 60000; // 만료 5분 전부터 다음 조작 때 조용히 재발급
   refreshTimer = setTimeout(() => {
-    if (ctl.mode === "gdrive") { silentFailed = false; auth.armSilentReconnect(() => reconnect({ silent: true })); }
+    if (ctl.mode === "gdrive") { silentFailed = false; armSilent(); }
   }, Math.max(ms, 10000));
 }
 
@@ -100,9 +100,33 @@ const EARLY_RENEW_MS = 30 * 60000;
 function renewEarlyIfLow() {
   if (ctl.mode !== "gdrive" || !auth.getTokenForAccount(prefs.email)) return; // 출입증이 없으면 원래대로 첫 터치에 연결
   if (auth.msUntilExpiry() >= EARLY_RENEW_MS) return;
+  // Google 창이 열렸다 닫히면 앱이 다시 화면에 나타나는데, 그 응답(새 출입증)이 도착하기 전이라
+  // 여기서 또 갱신을 걸면 다음 터치마다 창이 반복해서 뜬다. 방금 시도했으면 건너뛴다.
+  if (Date.now() - lastSilentAt < SILENT_GAP_MS) return;
   silentFailed = false;
-  auth.armSilentReconnect(() => reconnect({ silent: true }));
+  armSilent();
 }
+
+// ── 조용한 재연결: 정말 필요할 때만, 잦지 않게 ──
+const SILENT_GAP_MS = 2 * 60000;
+let lastSilentAt = 0;
+let silentRetryT = 0;
+function needsRenewal() {
+  if (ctl.mode !== "gdrive") return false;
+  return !auth.getTokenForAccount(prefs.email) || auth.msUntilExpiry() < EARLY_RENEW_MS;
+}
+function silentReconnect() {
+  if (!needsRenewal()) return; // 그사이 새 출입증이 도착했으면 창을 열지 않는다
+  const wait = SILENT_GAP_MS - (Date.now() - lastSilentAt);
+  if (wait > 0) { // 방금 시도했다: 쉬었다가 다음 터치를 기다린다
+    clearTimeout(silentRetryT);
+    silentRetryT = setTimeout(() => { if (needsRenewal() && !silentFailed) armSilent(); }, wait);
+    return;
+  }
+  lastSilentAt = Date.now();
+  reconnect({ silent: true });
+}
+function armSilent() { auth.armSilentReconnect(silentReconnect); }
 
 // ── 시작 ──
 /** 저장된 설정으로 앱을 연다. 첫 실행이면 null. */
@@ -176,6 +200,7 @@ export function reconnect({ silent = false, consent = false } = {}) {
   if (ctl.engine) ctl.engine._status("saving", { connecting: true });
   return p.then(async () => {
     silentFailed = false;
+    auth.disarmSilentReconnect(); // 새 출입증을 받았으니 걸어 둔 갱신은 거둔다(다음 터치에 창이 또 뜨지 않게)
     const email = await auth.fetchEmail();
     if (email !== prefs.email) return switchAccount(email);
     await savePrefs({ email });
@@ -193,7 +218,8 @@ export function reconnect({ silent = false, consent = false } = {}) {
 function authFailed(e, { silent = false, retry } = {}) {
   // 첫 탭이 Google 로그인 스크립트 준비 전이었으면 실패로 보지 않고, 준비되면 다음 탭을 다시 기다린다.
   if (silent && e && e.code === "notready") {
-    auth.loadGis().then(() => { if (ctl.mode === "gdrive" && !auth.getToken()) auth.armSilentReconnect(() => reconnect({ silent: true })); }).catch(() => {});
+    lastSilentAt = 0; // 창을 열지 못했으니 시도로 치지 않는다
+    auth.loadGis().then(() => { if (ctl.mode === "gdrive" && !auth.getToken()) armSilent(); }).catch(() => {});
     if (ctl.engine && ctl.mode === "gdrive") ctl.engine._status("auth", { waiting: true });
     return;
   }

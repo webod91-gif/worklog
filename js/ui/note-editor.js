@@ -3,12 +3,12 @@
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=41";
-import { el, icon, dialog, toast } from "./dom.js?v=41";
-import { weekIdOf } from "../core/dates.js?v=41";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=41";
-import { isStruck } from "../core/rules.js?v=41";
-import { openLinkPicker } from "./link-picker.js?v=41";
+import { app } from "./app.js?v=45";
+import { el, icon, dialog, toast } from "./dom.js?v=45";
+import { weekIdOf } from "../core/dates.js?v=45";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=45";
+import { isStruck } from "../core/rules.js?v=45";
+import { openLinkPicker } from "./link-picker.js?v=45";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)

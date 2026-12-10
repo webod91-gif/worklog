@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=47";
+import { SAMPLE_DATA } from "./sample-data.js?v=48";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=47";
+} from "./core/dates.js?v=48";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderBefore, applyStatus, missedPrev,
-} from "./core/rules.js?v=47";
-import { search } from "./core/search.js?v=47";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=47";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=47";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=47";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=47";
-import * as C from "./controller.js?v=47";
-import { app } from "./ui/app.js?v=47";
-import { renderReview, startNewWeek } from "./ui/review.js?v=47";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=47";
-import { openHistory } from "./ui/history.js?v=47";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=47";
-import { renderSearch } from "./ui/search-view.js?v=47";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=47";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=47";
-import { openLinkPicker } from "./ui/link-picker.js?v=47";
-import { openGuide } from "./ui/guide.js?v=47";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=47";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=47";
-import { renderReportView } from "./ui/report-view.js?v=47";
+} from "./core/rules.js?v=48";
+import { search } from "./core/search.js?v=48";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=48";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=48";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=48";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=48";
+import * as C from "./controller.js?v=48";
+import { app } from "./ui/app.js?v=48";
+import { renderReview, startNewWeek } from "./ui/review.js?v=48";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=48";
+import { openHistory } from "./ui/history.js?v=48";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=48";
+import { renderSearch } from "./ui/search-view.js?v=48";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=48";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=48";
+import { openLinkPicker } from "./ui/link-picker.js?v=48";
+import { openGuide } from "./ui/guide.js?v=48";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=48";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=48";
+import { renderReportView } from "./ui/report-view.js?v=48";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -2111,7 +2111,7 @@ function menuAt(anchor, menu, width = 220) {
  * 작은 선택 메뉴: 몇 개 중 하나 고르기(상태 바꾸기 등). 지금 값에 ✓, 위아래 화살표로 이동.
  * items: [{ value, label, tone }] → Promise<고른 value | null(닫음)>
  */
-function pickMenu(anchor, items, current, { width = 180, label = "" } = {}) {
+function pickMenu(anchor, items, current, { width = 180, label = "", plain = false } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => { if (done) return; done = true; resolve(v); };
@@ -2119,8 +2119,8 @@ function pickMenu(anchor, items, current, { width = 180, label = "" } = {}) {
       class: "mi2 pick" + (it.value === current ? " on" : "") + (it.tone ? " t-" + it.tone : ""),
       attrs: { type: "button", role: "menuitemradio", "aria-checked": String(it.value === current) },
       on: { click: () => { finish(it.value); closeMenu(); } },
-    }, el("i", { class: "pk-dot" }), el("span", { text: it.label }), it.value === current ? icon("i-check", "pk-ck") : null));
-    const menu = el("div", { class: "rowmenu pickmenu", attrs: { role: "menu", "aria-label": label } }, ...btns);
+    }, plain ? null : el("i", { class: "pk-dot" }), el("span", { text: it.label }), it.value === current ? icon("i-check", "pk-ck") : null));
+    const menu = el("div", { class: "rowmenu pickmenu" + (plain ? " plain" : ""), attrs: { role: "menu", "aria-label": label } }, ...btns);
     menu.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       e.preventDefault();
@@ -2359,7 +2359,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=47");
+  const m = await import("./ui/note-editor.js?v=48");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

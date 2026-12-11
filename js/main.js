@@ -1,31 +1,31 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=56";
+import { SAMPLE_DATA } from "./sample-data.js?v=59";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=56";
+} from "./core/dates.js?v=59";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=56";
-import { search } from "./core/search.js?v=56";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=56";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=56";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=56";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=56";
-import * as C from "./controller.js?v=56";
-import { app } from "./ui/app.js?v=56";
-import { renderReview, startNewWeek } from "./ui/review.js?v=56";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=56";
-import { openHistory } from "./ui/history.js?v=56";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=56";
-import { renderSearch } from "./ui/search-view.js?v=56";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=56";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=56";
-import { openLinkPicker } from "./ui/link-picker.js?v=56";
-import { openGuide } from "./ui/guide.js?v=56";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=56";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=56";
-import { renderReportView } from "./ui/report-view.js?v=56";
+} from "./core/rules.js?v=59";
+import { search } from "./core/search.js?v=59";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=59";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=59";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=59";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=59";
+import * as C from "./controller.js?v=59";
+import { app } from "./ui/app.js?v=59";
+import { renderReview, startNewWeek } from "./ui/review.js?v=59";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=59";
+import { openHistory } from "./ui/history.js?v=59";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=59";
+import { renderSearch } from "./ui/search-view.js?v=59";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=59";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=59";
+import { openLinkPicker } from "./ui/link-picker.js?v=59";
+import { openGuide } from "./ui/guide.js?v=59";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=59";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=59";
+import { renderReportView } from "./ui/report-view.js?v=59";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -173,12 +173,13 @@ function renderHeader() {
   });
   days.append(newBtn || nextBtn);
   // 감싸는 칸은 display:contents — 상단 바(.hd)가 이 칸이 아니라 본문 전체 높이에서 붙어 있게(sticky) 한다
-  return el("div", { class: "hd-wrap" }, head, el("div", { class: "band" }, days));
+  // hd-wrap: PC·아이패드 가로에서 주차 제목·날짜 줄·입력줄을 한 덩어리로 위에 고정한다(v4.10). 폰에선 상단 바만 붙는다.
+  return el("div", { class: "hd-wrap" }, head, el("div", { class: "band" }, days), addBar());
 }
 
 // 상단 검색창: Enter로 검색 화면(6장)을 연다. ⌘K는 명령 팔레트.
 function headerSearch() {
-  const input = el("input", { class: "hsq", attrs: { type: "search", placeholder: "업무, 프로젝트, 메모 검색", "aria-label": "업무, 프로젝트, 메모 검색", enterkeyhint: "search", autocomplete: "off" } });
+  const input = el("input", { class: "hsq", attrs: { type: "search", placeholder: "검색", "aria-label": "업무, 프로젝트, 메모 검색", enterkeyhint: "search", autocomplete: "off" } });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); openSearch(input.value.trim()); }
     if (e.key === "Escape") input.blur();
@@ -894,7 +895,7 @@ function renderDetail() {
     inWeek ? el("span", { class: "dp-wk", text: shortWeek(state.weekId) }) : null)];
   if (state.detailEdit) {
     head.push(el("h2", { class: "dp-title", text: `${FORM_NAME[type]} 편집` }));
-    const form = buildForm(type, task, () => { state.detailEdit = false; render(); });
+    const form = buildForm(type, task, () => { state.detailEdit = false; render(); }, { onSaved: refreshList });
     fillPanel(head, [el("div", { class: "dp-form" }, form)]);
     return;
   }
@@ -1235,7 +1236,8 @@ function dateField(name, value, { label = "날짜 고르기" } = {}) {
   return wrap;
 }
 /**
- * 날짜 고르기 달력. 한 달 격자 + [오늘][내일][다음 주 월][지우기]. 화살표로 하루·한 주씩 이동, Enter로 고르기.
+ * 날짜 고르기 달력. 한 달 격자(일요일부터, 흔한 달력 순서) + [오늘][내일][다음 주 월][지우기]. 화살표로 하루·한 주씩 이동, Enter로 고르기.
+ * (주차 이동 달력은 주차가 월요일 시작이라 월요일부터 그대로 둔다)
  * onPick(YYYY-MM-DD | null)
  */
 function openDatePicker(anchor, value, onPick) {
@@ -1250,14 +1252,15 @@ function openDatePicker(anchor, value, onPick) {
       on: { click: () => { const t = new Date(y, m + dm, 1); cur = fmt(t); draw(false); } } });
     box.append(el("div", { class: "cal-hd" }, nav(-1, "이전 달"), el("b", { text: `${y}년 ${m + 1}월` }), nav(1, "다음 달")));
     const grid = el("div", { class: "cal-grid", attrs: { role: "grid" } });
-    grid.append(el("div", { class: "cal-dows", attrs: { "aria-hidden": "true" } }, ...["월", "화", "수", "목", "금", "토", "일"].map((d) => el("span", { text: d }))));
+    grid.append(el("div", { class: "cal-dows", attrs: { "aria-hidden": "true" } }, ...["일", "월", "화", "수", "목", "금", "토"].map((d) => el("span", { text: d }))));
     const first = fmt(new Date(y, m, 1)), last = fmt(new Date(y, m + 1, 0));
-    for (let w = weekIdOf(first); w <= last; w = addDays(w, 7)) {
+    const sun0 = addDays(first, -toDate(first).getDay()); // 그 달 1일이 든 주의 일요일
+    for (let w = sun0; w <= last; w = addDays(w, 7)) {
       const row = el("div", { class: "cal-wk", attrs: { role: "row" } });
       for (let i = 0; i < 7; i++) {
         const d = addDays(w, i);
         const b = el("button", {
-          class: "cal-d" + (d.slice(0, 7) === first.slice(0, 7) ? "" : " out") + (d === state.today ? " today" : "") + (i >= 5 ? " we" : "") + (d === sel ? " sel" : ""),
+          class: "cal-d" + (d.slice(0, 7) === first.slice(0, 7) ? "" : " out") + (d === state.today ? " today" : "") + (i === 0 || i === 6 ? " we" : "") + (d === sel ? " sel" : ""),
           text: String(toDate(d).getDate()),
           attrs: { type: "button", role: "gridcell", tabindex: d === cur ? "0" : "-1", "aria-selected": String(d === sel), "aria-label": `${d}${d === state.today ? " 오늘" : ""}`, "data-d": d },
           on: { click: () => pick(d) },
@@ -1362,7 +1365,10 @@ function buildAddBar() {
   let ndateWeek = null;
 
   const types = segGroup("type", QA_TYPES.map(([v, l]) => [v, v === "note" ? "메모" : l]), "추가할 종류", "qa-types");
-  const addBtn = el("button", { class: "tb pri qa-go", attrs: { type: "submit" }, text: "추가" });
+  const addBtn = el("button", { class: "tb pri qa-go", attrs: { type: "submit" }, text: "추가",
+    // 누르는 순간 입력칸 포커스를 뺏지 않는다: 아이폰 키보드가 내려가며 화면이 밀리거나, 한글 조합을 끝내는 데
+    // 첫 누름이 쓰여 두 번 눌러야 들어가던 문제를 막는다(최근 부서 칩과 같은 방식)
+    on: { mousedown: (e) => e.preventDefault() } });
   const chips = el("div", { class: "qa-chips", attrs: { role: "group", "aria-label": "최근 요청부서" } });
   const more = el("div", { class: "qa-more" },
     types,
@@ -1433,12 +1439,26 @@ function buildAddBar() {
   cycle.addEventListener("change", showFields);
   dept.addEventListener("input", drawChips);
   title.addEventListener("input", () => title.setCustomValidity(""));
+  // 한글 조합 중 Enter: 브라우저는 첫 Enter를 글자 확정에만 써서 두 번 눌러야 했다 → 확정되면 바로 추가
+  let composing = false, enterAfterCompose = false, lastAdd = 0;
+  title.addEventListener("compositionstart", () => { composing = true; });
+  title.addEventListener("compositionend", () => {
+    composing = false;
+    if (enterAfterCompose) { enterAfterCompose = false; setTimeout(() => form.requestSubmit(), 0); }
+  });
+  title.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !(e.isComposing || e.keyCode === 229)) return;
+    e.preventDefault();
+    if (composing) enterAfterCompose = true; else setTimeout(() => form.requestSubmit(), 0); // Safari는 조합이 먼저 끝난다
+  });
   form.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !state._menu) { e.preventDefault(); title.value = ""; closeBar(); document.activeElement.blur(); }
   });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (composing) { title.blur(); title.focus({ preventScroll: true }); } // 조합 중인 마지막 글자를 확정하고 읽는다
     const text = title.value.trim();
+    if (!text && Date.now() - lastAdd < 800) return; // 같은 누름이 두 번 들어온 경우(방금 추가함) — 경고 없이 무시
     if (type === "note") {
       const pre = { kind: kind.value(), date: ndate.value, title: text };
       title.value = "";
@@ -1451,11 +1471,16 @@ function buildAddBar() {
     if (type === "adhoc") Object.assign(v, { department: dept.value, dueDate: normDate(due.input.value) });
     if (type === "project") v.targetDate = normDate(target.input.value);
     if (type === "recurring") Object.assign(v, { cycle: cycle.value(), monthlyWeek: mweek.value(), weekday: wday.value() });
-    createTask(type, v, {}, { scroll: false });
+    // 들어간 업무로 화면을 옮겨 형광펜으로 보여 준다(v4.10: 입력하러 맨 위로 올라왔으니, 넣은 자리를 찾아 준다).
+    // PC·아이패드 가로는 입력줄이 위에 붙어 있어 커서를 그대로 두고 이어서 쓸 수 있다.
+    // 아이폰·아이패드 세로는 키보드를 내리고 입력줄을 접는다(다시 쓰려면 오른쪽 아래 +).
+    const pinned = window.matchMedia("(min-width:1024px)").matches;
+    createTask(type, v, {}, { scroll: true });
+    lastAdd = Date.now();
     // 같은 종류·부서로 이어서 넣기 쉽게: 내용과 날짜만 비운다
     title.value = ""; due.input.value = ""; target.input.value = "";
-    render();
-    title.focus({ preventScroll: true });
+    if (pinned) { render(); title.focus({ preventScroll: true }); }
+    else { title.blur(); closeBar(); render(); }
   });
   showFields();
   return api;
@@ -1590,6 +1615,7 @@ function buildForm(type, task, onCancel, opts = {}) {
       applyEdit(type, task, form);
       changed();
       saved.textContent = "✓ 저장됨";
+      if (opts.onSaved) opts.onSaved(); // 상세 패널: 옆 목록에도 바로 반영(닫기 전에도)
     });
   } else {
     actions = el("div", { class: "tf-acts" },
@@ -1812,12 +1838,13 @@ let lastView = null;
 
 // ── 색 테마 (설정 > 화면) ──
 // 값은 동기화되는 설정(settings.color)에 두어 모든 기기가 같은 색을 쓴다. 이 기기에도 복사해 두면
-// 다음에 열 때 js/color-boot.js가 화면을 그리기 전에 적용한다. 기본(청록)은 속성을 두지 않는다.
+// 다음에 열 때 js/color-boot.js가 화면을 그리기 전에 적용한다. 기본은 먹색(앱 아이콘 색, v4.10) — 고른 적이 없으면 먹색.
+// CSS의 :root 값이 청록이라 청록만 data-color 속성을 두지 않는다.
 // bar(상태바 색)는 css/app.css 테마의 --top-glow와, js/color-boot.js의 BAR와 같아야 한다.
 const COLORS = [
-  { id: "teal", label: "청록", fp: "#008573", sel: "#E2F7F3", bar: ["#DDF6F1", "#141D1B"] },
+  { id: "graphite", label: "먹색", fp: "#262523", sel: "#ECEAE5", bar: ["#E9E7E2", "#191918"] }, // 기본
   { id: "navy", label: "네이비", fp: "#1F3D78", sel: "#E6ECF8", bar: ["#E0E8F6", "#121A2A"] },
-  { id: "graphite", label: "먹색", fp: "#262523", sel: "#ECEAE5", bar: ["#E9E7E2", "#191918"] },
+  { id: "teal", label: "청록", fp: "#008573", sel: "#E2F7F3", bar: ["#DDF6F1", "#141D1B"] },
 ];
 let appliedColor = null;
 function applyColor() {
@@ -1857,7 +1884,7 @@ function render() {
   if (state.view === "search") { swap(renderSearch()); changed(); refreshNoteEditor(); renderDetail(); return; }
   if (state.view === "report") { swap(renderReportView()); changed(); refreshNoteEditor(); renderDetail(); return; }
   if (LIST_VIEWS[state.view]) { swap(renderList(state.view)); state.animateTaskId = null; state.unstrikeTaskId = null; changed(); refreshNoteEditor(); renderDetail(); return; }
-  swap(renderHeader(), addBar(), ...renderBanners(), renderToday(), renderProjects(), renderRecurring(), renderAdhoc(), renderNotes());
+  swap(renderHeader(), ...renderBanners(), renderToday(), renderProjects(), renderRecurring(), renderAdhoc(), renderNotes());
   renderDetail();
   state.animateTaskId = null; // 애니메이션은 이번 렌더 1회만
   state.unstrikeTaskId = null;
@@ -1867,7 +1894,14 @@ function render() {
     const fe = main.querySelector(`[data-tid="${CSS.escape(state.flashId)}"],[data-nid="${CSS.escape(state.flashId)}"]`);
     state.flashId = null;
     // 입력줄에서 추가했으면 화면을 옮기지 않는다(이어서 입력할 수 있게) — 들어간 자리는 강조만
-    if (fe) { fe.classList.add("flash"); if (state.flashScroll !== false) fe.scrollIntoView({ block: "center" }); setTimeout(() => fe.classList.remove("flash"), 1800); }
+    if (fe) {
+      const move = state.flashScroll !== false;
+      const smooth = move && !reducedMotion();
+      if (move) fe.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+      // 부드럽게 옮길 땐 도착한 뒤에 형광펜을 긋는다
+      const hl = () => { fe.classList.add("flash"); setTimeout(() => fe.classList.remove("flash"), 2200); };
+      if (smooth) setTimeout(hl, 380); else hl();
+    }
     state.flashScroll = true;
   }
   if (state.focusId) {
@@ -2095,6 +2129,7 @@ C.setHooks({
     adopt(d);
     pickWeek();
     if (state.view !== "start") render();
+    else if (googleStartPending && C.ctl.mode === "gdrive") finishStart(); // 드라이브 기록이 들어왔다 = 시작 완료
   },
   onStatus: () => refreshPills(),
   onReset: () => { state.data = null; state.weekId = null; state.view = "start"; render(); },
@@ -2343,6 +2378,17 @@ async function copyText(text) {
 // ── 첫 화면 (17.2 — 자세한 안내는 배포 준비 단계에서 보강) ──
 function renderStart() {
   C.preloadGoogle();
+  if (starting) {
+    const msg = starting === "auth" ? ["Google 로그인 창에서 계정을 고르세요", "창이 보이지 않으면 브라우저의 팝업 차단을 확인하세요."]
+      : ["Google 드라이브에서 기록을 불러오는 중…", "잠시만 기다리면 이번 주 화면이 열립니다."];
+    return el("div", { class: "start" },
+      el("img", { class: "start-logo", attrs: { src: "icons/icon-512.png?v=4", alt: "" } }),
+      el("h1", { text: "WorkLog" }),
+      el("div", { class: "start-wait", attrs: { role: "status", "aria-live": "polite" } },
+        el("span", { class: "spin", attrs: { "aria-hidden": "true" } }),
+        el("b", { text: msg[0] }), el("span", { text: msg[1] })),
+      starting === "auth" ? el("button", { class: "link", text: "처음 화면으로", on: { click: () => { starting = null; googleStartPending = false; render(); } } }) : null);
+  }
   return el("div", { class: "start" },
     el("img", { class: "start-logo", attrs: { src: "icons/icon-512.png?v=4", alt: "" } }),
     el("h1", { text: "WorkLog" }),
@@ -2362,9 +2408,28 @@ function renderStart() {
 }
 function enterWeek() { state.view = "week"; state.weekId = null; pickWeek(); render(); }
 // 처음 시작한 직후 사용 안내를 한 번 보여준다(17.2). 설정 > [사용 안내]에서 다시 볼 수 있다.
-function onStartGoogle() { C.startGoogle().then((ok) => { if (ok) { enterWeek(); openGuide({ first: true }); } }); }
-async function onStartLocal() { adopt(await C.startLocal()); enterWeek(); openGuide({ first: true }); }
-function onStartSample() { adopt(C.startSample(SAMPLE_DATA)); enterWeek(); openGuide({ first: true }); }
+// Google 시작: 로그인 창 → 드라이브 읽기 동안 시작 화면에 진행 상태를 보이고(다시 누르지 않게),
+// 기록이 들어오면 바로 이번 주 화면으로 간다. 권한을 다시 묻는 경우(다시 시도)도 같은 길로 들어온다.
+let starting = null;        // 시작 화면에 보일 진행 단계: "auth"(로그인 창) | "load"(드라이브 읽는 중) | null
+let googleStartPending = false; // [Google 계정으로 시작]을 누른 뒤 아직 화면을 열지 않음
+function finishStart() {
+  if (state.view !== "start") return;
+  starting = null; googleStartPending = false;
+  enterWeek();
+  openGuide({ first: true });
+}
+function onStartGoogle() {
+  if (starting) return;
+  googleStartPending = true;
+  const p = C.startGoogle({ onStep: (s) => { starting = s; if (state.view === "start") render(); } }); // 로그인 창은 누른 순간 열어야 한다
+  starting = "auth"; render();
+  p.then((ok) => {
+    if (ok) finishStart();
+    else if (state.view === "start") { starting = null; render(); } // 창을 닫았거나 실패 — 안내는 controller가 띄운다
+  });
+}
+async function onStartLocal() { if (starting) return; adopt(await C.startLocal()); enterWeek(); openGuide({ first: true }); }
+function onStartSample() { if (starting) return; adopt(C.startSample(SAMPLE_DATA)); enterWeek(); openGuide({ first: true }); }
 
 // ── 설정 화면 (7.4) ──
 function sbtn(label, fn, cls = "", attrs = {}) {
@@ -2570,7 +2635,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=56");
+  const m = await import("./ui/note-editor.js?v=59");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 
@@ -2601,6 +2666,20 @@ async function startApp() {
   pickWeek();
   state.view = "week";
   render();
+}
+// 터치: 손가락이 닿은 행만 잠깐 옅게 켰다가 떼면 스르륵 끈다(스크롤하다 스친 행이 계속 켜져 있지 않게, v4.10).
+// 마우스는 CSS :hover 그대로. 실제로 고른 행(상세가 열린 행)은 .open으로 남는다.
+{
+  let touched = null, offTimer = 0;
+  const off = () => { clearTimeout(offTimer); const r = touched; offTimer = setTimeout(() => { r?.classList.remove("touch"); if (touched === r) touched = null; }, 120); };
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    const r = e.target.closest?.("#main .row[data-tid], #main .row[data-nid]");
+    if (!r) return;
+    if (touched && touched !== r) touched.classList.remove("touch");
+    clearTimeout(offTimer); touched = r; r.classList.add("touch");
+  }, { passive: true });
+  ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, (e) => { if (e.pointerType === "touch" && touched) off(); }, { passive: true }));
 }
 // 앱을 켜둔 채 날짜가 바뀌면 다시 계산 (3장)
 function checkToday() {

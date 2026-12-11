@@ -1,4 +1,4 @@
-// 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
+// WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
 import { SAMPLE_DATA } from "./sample-data.js?v=54";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
@@ -2344,7 +2344,7 @@ function renderStart() {
   C.preloadGoogle();
   return el("div", { class: "start" },
     el("img", { class: "start-logo", attrs: { src: "icons/icon-512.png?v=4", alt: "" } }),
-    el("h1", { text: "주간업무일지" }),
+    el("h1", { text: "WorkLog" }),
     el("p", { class: "lead", text: "프로젝트 · 반복 업무 · 주간 업무를 주차별로 기록합니다. 새 주가 시작되면 진행 중인 일과 지난주에 끝내지 못한 일이 자동으로 이어집니다." }),
     el("div", { class: "start-choices" },
       el("button", { class: "choice pri", attrs: { type: "button", "data-auth": "" }, on: { click: () => onStartGoogle() } },

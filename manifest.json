@@ -1,6 +1,6 @@
 {
-  "name": "주간업무일지",
-  "short_name": "주간업무일지",
+  "name": "WorkLog",
+  "short_name": "WorkLog",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

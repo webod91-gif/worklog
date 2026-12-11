@@ -15,7 +15,7 @@ const step = (ic, title, text) => el("div", { class: "gd-step" },
 
 function pages({ first }) {
   const out = [
-    { title: "주간업무일지", lead: "업무를 세 가지로 나눠 주차별로 기록합니다.", body: [
+    { title: "WorkLog", lead: "업무를 세 가지로 나눠 주차별로 기록합니다.", body: [
       step("i-fold", "프로젝트", "몇 주 이상 이어지는 일. 매주 진척·차주 계획과 신호등(정상·주의·지연)을 남깁니다."),
       step("i-rep", "반복 업무", "매일·매주·격주·매월 하는 일. 해당하는 주에 자동으로 나타나고, 한 날을 체크합니다."),
       step("i-cbx", "주간 업무", "부서에서 요청받은 일. 끝낼 때까지 다음 주로 계속 넘어가고, 마감이 가까우면 알려 줍니다."),

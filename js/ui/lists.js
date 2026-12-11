@@ -1,12 +1,12 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=56";
-import { el, icon, toast } from "./dom.js?v=56";
-import { md, weekIdOf } from "../core/dates.js?v=56";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=56";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=56";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=56";
+import { app } from "./app.js?v=59";
+import { el, icon, toast } from "./dom.js?v=59";
+import { md, weekIdOf } from "../core/dates.js?v=59";
+import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=59";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=59";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=59";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -65,8 +65,8 @@ function renderTaskList(view) {
   list.forEach((t) => sec.append(state.editingId === t.id ? app.buildForm(cfg.type, t, () => { state.editingId = null; app.render(); }) : taskRow(t)));
 
   return el("div", { class: "listpage" },
-    pageHead(cfg.title, `전체 ${all.length}건 · 완료·중단 포함`),
-    app.addBar(cfg.type), // 추가는 주간 화면과 같은 입력줄 하나
+    el("div", { class: "hd-wrap" }, pageHead(cfg.title, `전체 ${all.length}건 · 완료·중단 포함`),
+      app.addBar(cfg.type)), // 추가는 주간 화면과 같은 입력줄 하나(PC에선 제목과 함께 위에 고정)
     el("div", { class: "filters" }, segs(cfg.filters, f.status, (v) => { f.status = v; app.render(); }, "상태")),
     sec);
 }
@@ -222,8 +222,7 @@ function renderNoteList() {
         } } }, icon("i-dots")))));
   });
   return el("div", { class: "listpage" },
-    pageHead("회의·연수 메모", `전체 ${all.length}건`),
-    app.addBar("note"),
+    el("div", { class: "hd-wrap" }, pageHead("회의·연수 메모", `전체 ${all.length}건`), app.addBar("note")),
     el("div", { class: "filters" }, segs(LIST_VIEWS.notes.filters, f.status, (v) => { f.status = v; app.render(); }, "종류")),
     sec);
 }

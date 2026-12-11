@@ -1,6 +1,6 @@
 // 사용 안내 (CLAUDE.md 17.2). 처음 시작할 때 한 번 보여주고, 설정 > [사용 안내]에서 다시 본다.
 // 아이폰·아이패드 Safari에서 홈 화면 앱이 아니면 "홈 화면에 추가" 방법을 그림과 함께 안내한다.
-import { el, icon } from "./dom.js?v=56";
+import { el, icon } from "./dom.js?v=59";
 
 const SEEN_KEY = "worklog.guideSeen"; // 안내를 본 적이 있는지(화면 상태 값, 개인 정보 아님)
 
@@ -49,15 +49,19 @@ function homePage() {
   ] };
 }
 
+let openNow = null; // 지금 떠 있는 안내 창(두 겹으로 뜨지 않게)
+
 /** 안내 창. first: 처음 시작 직후(본 적 없을 때만). → Promise(닫힐 때) */
 export function openGuide({ first = false } = {}) {
+  if (openNow) return openNow;
   if (first && guideSeen()) return Promise.resolve();
-  return new Promise((resolve) => {
+  if (first) markSeen(); // 여는 순간 '봤음' — 시작이 두 번 불려도 다시 뜨지 않는다
+  openNow = new Promise((resolve) => {
     const ps = pages({ first });
     let i = 0;
     const back = el("div", { class: "dlg-back" });
     const box = el("div", { class: "dlg gd", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "사용 안내" } });
-    const close = () => { markSeen(); back.remove(); document.removeEventListener("keydown", onKey, true); resolve(); };
+    const close = () => { markSeen(); openNow = null; back.remove(); document.removeEventListener("keydown", onKey, true); resolve(); };
     const onKey = (e) => {
       if (e.key === "Escape") { e.stopPropagation(); close(); }
       else if (e.key === "ArrowRight" && i < ps.length - 1) { i++; draw(); }
@@ -85,4 +89,5 @@ export function openGuide({ first = false } = {}) {
     document.addEventListener("keydown", onKey, true);
     document.body.append(back);
   });
+  return openNow;
 }

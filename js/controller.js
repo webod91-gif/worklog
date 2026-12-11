@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=56";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=56";
-import { DriveAdapter } from "./storage/gdrive.js?v=56";
-import { SyncEngine } from "./storage/sync.js?v=56";
-import * as auth from "./storage/auth.js?v=56";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=56";
-import { mergeData } from "./core/merge.js?v=56";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=56";
-import { todayStr, weekIdOf } from "./core/dates.js?v=56";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=56";
+import * as idb from "./storage/idb.js?v=59";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=59";
+import { DriveAdapter } from "./storage/gdrive.js?v=59";
+import { SyncEngine } from "./storage/sync.js?v=59";
+import * as auth from "./storage/auth.js?v=59";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=59";
+import { mergeData } from "./core/merge.js?v=59";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=59";
+import { todayStr, weekIdOf } from "./core/dates.js?v=59";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=59";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -315,17 +315,19 @@ async function openDrive(email, localData) {
   ctl.engine.start();
   scheduleRefresh();
   snapDone = null;
-  await ctl.engine.syncNow();
-  weeklySnapshot();
+  // 첫 동기화는 기다리지 않는다: 읽어 온 기록으로 바로 화면을 연다(로그인 뒤 시작 화면이 한참 남아 있지 않게).
+  // 저장·재시도는 동기화 엔진이 이어서 하고, 상태는 동기화 표시에 나온다.
+  ctl.engine.syncNow().then(() => weeklySnapshot()).catch(() => {});
   return true;
 }
 
-/** 첫 화면 [Google 계정으로 시작] */
-export function startGoogle({ consent = false } = {}) {
+/** 첫 화면 [Google 계정으로 시작]. onStep("load"): 로그인 창이 닫히고 드라이브를 읽기 시작할 때 */
+export function startGoogle({ consent = false, onStep = () => {} } = {}) {
   return tokenFromClick({ consent }).then(async () => {
+    onStep("load");
     const email = await auth.fetchEmail();
     return openDrive(email, null);
-  }).catch((e) => { authFailed(e, { retry: (o) => startGoogle(o) }); return false; });
+  }).catch((e) => { authFailed(e, { retry: (o) => startGoogle({ ...o, onStep }) }); return false; });
 }
 
 /** 설정 [Google 드라이브로 전환] — 이 기기 기록을 드라이브로 올린다 */

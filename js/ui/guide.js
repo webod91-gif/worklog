@@ -1,6 +1,6 @@
 // 사용 안내 (CLAUDE.md 17.2). 처음 시작할 때 한 번 보여주고, 설정 > [사용 안내]에서 다시 본다.
 // 아이폰·아이패드 Safari에서 홈 화면 앱이 아니면 "홈 화면에 추가" 방법을 그림과 함께 안내한다.
-import { el, icon } from "./dom.js?v=53";
+import { el, icon } from "./dom.js?v=56";
 
 const SEEN_KEY = "worklog.guideSeen"; // 안내를 본 적이 있는지(화면 상태 값, 개인 정보 아님)
 
@@ -15,7 +15,7 @@ const step = (ic, title, text) => el("div", { class: "gd-step" },
 
 function pages({ first }) {
   const out = [
-    { title: "주간업무일지", lead: "업무를 세 가지로 나눠 주차별로 기록합니다.", body: [
+    { title: "WorkLog", lead: "업무를 세 가지로 나눠 주차별로 기록합니다.", body: [
       step("i-fold", "프로젝트", "몇 주 이상 이어지는 일. 매주 진척·차주 계획과 신호등(정상·주의·지연)을 남깁니다."),
       step("i-rep", "반복 업무", "매일·매주·격주·매월 하는 일. 해당하는 주에 자동으로 나타나고, 한 날을 체크합니다."),
       step("i-cbx", "주간 업무", "부서에서 요청받은 일. 끝낼 때까지 다음 주로 계속 넘어가고, 마감이 가까우면 알려 줍니다."),

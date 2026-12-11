@@ -1,8 +1,8 @@
 // 이 기기 저장(IndexedDB). 두 가지를 제공한다.
 //  - cache: 모든 모드에서 쓰는 로컬 사본(데이터 + 동기화 정보). 빠른 로딩·오프라인 편집용.
 //  - LocalAdapter: "이 기기에만 저장" 모드의 저장 어댑터(백업 목록·저장·복원).
-import * as idb from "./idb.js?v=53";
-import { pruneSnapshots } from "../core/backup.js?v=53";
+import * as idb from "./idb.js?v=54";
+import { pruneSnapshots } from "../core/backup.js?v=54";
 
 export const cache = {
   loadData: () => idb.get("kv", "data").then((v) => v || null),

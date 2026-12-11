@@ -1,6 +1,6 @@
 // 사용 안내 (CLAUDE.md 17.2). 처음 시작할 때 한 번 보여주고, 설정 > [사용 안내]에서 다시 본다.
 // 아이폰·아이패드 Safari에서 홈 화면 앱이 아니면 "홈 화면에 추가" 방법을 그림과 함께 안내한다.
-import { el, icon } from "./dom.js?v=53";
+import { el, icon } from "./dom.js?v=54";
 
 const SEEN_KEY = "worklog.guideSeen"; // 안내를 본 적이 있는지(화면 상태 값, 개인 정보 아님)
 

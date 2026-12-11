@@ -1,31 +1,31 @@
 // 주간업무일지 — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=53";
+import { SAMPLE_DATA } from "./sample-data.js?v=54";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=53";
+} from "./core/dates.js?v=54";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=53";
-import { search } from "./core/search.js?v=53";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=53";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=53";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=53";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=53";
-import * as C from "./controller.js?v=53";
-import { app } from "./ui/app.js?v=53";
-import { renderReview, startNewWeek } from "./ui/review.js?v=53";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=53";
-import { openHistory } from "./ui/history.js?v=53";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=53";
-import { renderSearch } from "./ui/search-view.js?v=53";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=53";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=53";
-import { openLinkPicker } from "./ui/link-picker.js?v=53";
-import { openGuide } from "./ui/guide.js?v=53";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=53";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=53";
-import { renderReportView } from "./ui/report-view.js?v=53";
+} from "./core/rules.js?v=54";
+import { search } from "./core/search.js?v=54";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=54";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=54";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=54";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=54";
+import * as C from "./controller.js?v=54";
+import { app } from "./ui/app.js?v=54";
+import { renderReview, startNewWeek } from "./ui/review.js?v=54";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=54";
+import { openHistory } from "./ui/history.js?v=54";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=54";
+import { renderSearch } from "./ui/search-view.js?v=54";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=54";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=54";
+import { openLinkPicker } from "./ui/link-picker.js?v=54";
+import { openGuide } from "./ui/guide.js?v=54";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=54";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=54";
+import { renderReportView } from "./ui/report-view.js?v=54";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -2343,7 +2343,7 @@ async function copyText(text) {
 function renderStart() {
   C.preloadGoogle();
   return el("div", { class: "start" },
-    el("img", { class: "start-logo", attrs: { src: "icons/icon.svg?v=3", alt: "" } }),
+    el("img", { class: "start-logo", attrs: { src: "icons/icon-512.png?v=4", alt: "" } }),
     el("h1", { text: "주간업무일지" }),
     el("p", { class: "lead", text: "프로젝트 · 반복 업무 · 주간 업무를 주차별로 기록합니다. 새 주가 시작되면 진행 중인 일과 지난주에 끝내지 못한 일이 자동으로 이어집니다." }),
     el("div", { class: "start-choices" },
@@ -2569,7 +2569,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=53");
+  const m = await import("./ui/note-editor.js?v=54");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

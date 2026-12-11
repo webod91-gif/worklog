@@ -1,31 +1,31 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=54";
+import { SAMPLE_DATA } from "./sample-data.js?v=56";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=54";
+} from "./core/dates.js?v=56";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=54";
-import { search } from "./core/search.js?v=54";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=54";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=54";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=54";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=54";
-import * as C from "./controller.js?v=54";
-import { app } from "./ui/app.js?v=54";
-import { renderReview, startNewWeek } from "./ui/review.js?v=54";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=54";
-import { openHistory } from "./ui/history.js?v=54";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=54";
-import { renderSearch } from "./ui/search-view.js?v=54";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=54";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=54";
-import { openLinkPicker } from "./ui/link-picker.js?v=54";
-import { openGuide } from "./ui/guide.js?v=54";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=54";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=54";
-import { renderReportView } from "./ui/report-view.js?v=54";
+} from "./core/rules.js?v=56";
+import { search } from "./core/search.js?v=56";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=56";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=56";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=56";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=56";
+import * as C from "./controller.js?v=56";
+import { app } from "./ui/app.js?v=56";
+import { renderReview, startNewWeek } from "./ui/review.js?v=56";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=56";
+import { openHistory } from "./ui/history.js?v=56";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=56";
+import { renderSearch } from "./ui/search-view.js?v=56";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=56";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=56";
+import { openLinkPicker } from "./ui/link-picker.js?v=56";
+import { openGuide } from "./ui/guide.js?v=56";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=56";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=56";
+import { renderReportView } from "./ui/report-view.js?v=56";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -689,9 +689,9 @@ function relatedMemoBlock(task) {
   if (!src && linked.length === 0) block.append(el("div", { class: "ref", text: "연결된 메모 없음" }));
   return block;
 }
-const ST = { todo: ["미착수", "bn"], doing: ["진행중", "bb"], waiting: ["회신 대기", "bc"], done: ["완료", "bo"] };
+const ST = { todo: ["미착수", "bn"], doing: ["진행중", "bb"], waiting: ["회신 대기", "bc"], done: ["완료", "bd"] }; // 완료는 모든 테마에서 회색(끝난 일은 조용히 물러나게)
 function statusBadge(task) { const [l, c] = ST[task.status] || ["", "bn"]; return el("span", { class: "badge " + c, text: l }); }
-const ST_TONE = { bn: "n", bb: "b", bc: "c", bo: "o" };
+const ST_TONE = { bn: "n", bb: "b", bc: "c", bd: "d" };
 /** 주간 업무 행의 상태 배지 = 누르면 상태 고르기 메뉴 */
 function statusPicker(task) {
   const [l, c] = ST[task.status] || ["", "bn"];
@@ -1813,10 +1813,11 @@ let lastView = null;
 // ── 색 테마 (설정 > 화면) ──
 // 값은 동기화되는 설정(settings.color)에 두어 모든 기기가 같은 색을 쓴다. 이 기기에도 복사해 두면
 // 다음에 열 때 js/color-boot.js가 화면을 그리기 전에 적용한다. 기본(청록)은 속성을 두지 않는다.
+// bar(상태바 색)는 css/app.css 테마의 --top-glow와, js/color-boot.js의 BAR와 같아야 한다.
 const COLORS = [
   { id: "teal", label: "청록", fp: "#008573", sel: "#E2F7F3", bar: ["#DDF6F1", "#141D1B"] },
-  { id: "navy", label: "네이비", fp: "#22407A", sel: "#E6ECF8", bar: ["#E2E9F6", "#131A28"] },
-  { id: "graphite", label: "먹색", fp: "#262626", sel: "#EBEBE7", bar: ["#E9E9E5", "#191918"] },
+  { id: "navy", label: "네이비", fp: "#1F3D78", sel: "#E6ECF8", bar: ["#E0E8F6", "#121A2A"] },
+  { id: "graphite", label: "먹색", fp: "#262523", sel: "#ECEAE5", bar: ["#E9E7E2", "#191918"] },
 ];
 let appliedColor = null;
 function applyColor() {
@@ -1877,11 +1878,11 @@ function render() {
   }
   markSelected();
 }
-// 아이폰·아이패드 세로: 오른쪽 아래 둥근 [+] — 맨 위 입력줄로 올라가 커서를 놓는다
+// 모든 화면 폭: 오른쪽 아래 둥근 [+] — 스크롤을 내린 곳에서도 눌러 맨 위 입력줄로 올라가 커서를 놓는다
 function renderFab() {
   let fab = document.querySelector(".fab");
   if (!fab) {
-    fab = el("button", { class: "fab", attrs: { type: "button", "aria-label": "추가" }, on: { click: () => focusAddBar() } }, icon("i-plus"));
+    fab = el("button", { class: "fab", attrs: { type: "button", "aria-label": "업무 추가", title: "업무 추가" }, on: { click: () => focusAddBar() } }, icon("i-plus"));
     document.body.append(fab);
   }
   fab.hidden = !state.data || !(state.view === "week" || LIST_VIEWS[state.view]);
@@ -2569,7 +2570,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=54");
+  const m = await import("./ui/note-editor.js?v=56");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

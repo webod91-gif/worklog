@@ -4,7 +4,7 @@
 // - 새 버전을 배포하면 VERSION이 바뀌어 새 워커가 설치되고, 화면에 "새 버전이 있습니다 [새로고침]"이 뜬다.
 //   사용자가 누를 때까지 기다린다(SKIP_WAITING 메시지).
 // 배포할 때 VERSION은 index.html의 ?v= 번호와 같아야 한다(tests/versions.test.js가 확인).
-const VERSION = "60";
+const VERSION = "61";
 // 같은 출처(webod91-gif.github.io)의 베타 주소(/worklog-beta/)와 캐시 저장소를 같이 쓰므로, 이름 앞부분을 달리해
 // 서로의 캐시를 지우지 않게 한다.
 const PREFIX = /\/worklog-beta\/$/.test(self.registration.scope) ? "wlbeta-" : "worklog-";

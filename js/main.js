@@ -1,34 +1,34 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=60";
+import { SAMPLE_DATA } from "./sample-data.js?v=61";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=60";
+} from "./core/dates.js?v=61";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=60";
-import { search } from "./core/search.js?v=60";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=60";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=60";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=60";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=60";
-import * as C from "./controller.js?v=60";
-import { app } from "./ui/app.js?v=60";
-import { renderReview, startNewWeek } from "./ui/review.js?v=60";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=60";
-import { openHistory } from "./ui/history.js?v=60";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=60";
-import { renderSearch } from "./ui/search-view.js?v=60";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=60";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=60";
-import { openLinkPicker } from "./ui/link-picker.js?v=60";
-import { openGuide } from "./ui/guide.js?v=60";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=60";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=60";
-import { renderReportView } from "./ui/report-view.js?v=60";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=60";
-import { todayAgenda } from "./core/today.js?v=60";
-import { CHANNEL, lsKey } from "./config.js?v=60";
+} from "./core/rules.js?v=61";
+import { search } from "./core/search.js?v=61";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=61";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=61";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=61";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=61";
+import * as C from "./controller.js?v=61";
+import { app } from "./ui/app.js?v=61";
+import { renderReview, startNewWeek } from "./ui/review.js?v=61";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=61";
+import { openHistory } from "./ui/history.js?v=61";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=61";
+import { renderSearch } from "./ui/search-view.js?v=61";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=61";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=61";
+import { openLinkPicker } from "./ui/link-picker.js?v=61";
+import { openGuide } from "./ui/guide.js?v=61";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=61";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=61";
+import { renderReportView } from "./ui/report-view.js?v=61";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=61";
+import { todayAgenda } from "./core/today.js?v=61";
+import { CHANNEL, lsKey } from "./config.js?v=61";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -2523,7 +2523,21 @@ function renderSettings() {
   // 요청부서 목록
   const depts = state.data.settings.departments || (state.data.settings.departments = []);
   const dl = el("div", { class: "deptlist" });
-  if (!depts.length) dl.append(desc("등록된 요청부서가 없습니다. 주간 업무를 등록하면 자동으로 추가됩니다."));
+  if (!depts.length) dl.append(desc("등록된 요청부서가 없습니다. 아래에서 미리 추가하거나, 주간 업무를 등록하면 자동으로 추가됩니다."));
+  // 미리 추가: 맨 위 칸에 이름을 쓰고 Enter 또는 [추가]. 추가 뒤에도 커서를 이 칸에 두어 이어서 입력한다
+  const newDept = el("input", { class: "setinput dept-new", attrs: { type: "text", maxlength: "30", placeholder: "새 요청부서 이름", "aria-label": "새 요청부서 이름", enterkeyhint: "done", autocomplete: "off" } });
+  // 받침에 맞는 조사(을/를, 은/는). 한글이 아니면 괄호로 둘 다
+  const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? (c % 28 ? a : b) : `${a}(${b})`; };
+  const addDept = () => {
+    const v = newDept.value.trim().replace(/\s+/g, " ");
+    if (!v) { newDept.focus(); return; }
+    if (depts.includes(v)) { toast(`'${v}'${josa(v, "은", "는")} 이미 목록에 있습니다`); newDept.select(); return; }
+    depts.unshift(v); touchSettings(); render(); toast(`'${v}'${josa(v, "을", "를")} 추가했습니다`);
+    const again = document.querySelector(".dept-new");
+    if (again) again.focus({ preventScroll: true });
+  };
+  newDept.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addDept(); } });
+  dl.append(el("div", { class: "deptrow dept-add" }, newDept, sbtn("추가", addDept, "sm pri")));
   depts.forEach((d, i) => {
     const inp = el("input", { class: "setinput", attrs: { type: "text", value: d, "aria-label": "요청부서 이름" } });
     inp.addEventListener("change", () => { const v = inp.value.trim(); if (!v) { inp.value = d; return; } depts[i] = v; touchSettings(); render(); });
@@ -2540,7 +2554,7 @@ function renderSettings() {
         ? el("div", { class: "wkclean" }, ...empties.map((w) => setRow(fullWeek(w), sbtn("삭제", () => deleteWeek(w), "danger"))))
         : desc("지울 수 있는 빈 주차가 없습니다.")));
   }
-  out.push(setCard("요청부서 목록", desc("주간 업무를 등록할 때 자동완성으로 보여주는 목록입니다. 이미 등록한 업무의 요청부서는 바뀌지 않습니다."), dl));
+  out.push(setCard("요청부서 목록", desc("주간 업무를 등록할 때 자동완성과 최근 부서로 보여주는 목록입니다. 미리 추가해 둘 수 있고, 이름을 고치거나 지워도 이미 등록한 업무의 요청부서는 바뀌지 않습니다."), dl));
 
   // 보고용 복사
   const emoji = !!state.data.settings.reportEmoji;
@@ -2642,7 +2656,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=60");
+  const m = await import("./ui/note-editor.js?v=61");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

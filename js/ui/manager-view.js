@@ -3,14 +3,14 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=60";
-import { el, icon } from "./dom.js?v=60";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=60";
-import { todayAgenda } from "../core/today.js?v=60";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm } from "../core/manager.js?v=60";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=60";
-import { applyStatus } from "../core/rules.js?v=60";
-import { lsKey } from "../config.js?v=60";
+import { app } from "./app.js?v=61";
+import { el, icon } from "./dom.js?v=61";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=61";
+import { todayAgenda } from "../core/today.js?v=61";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm } from "../core/manager.js?v=61";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=61";
+import { applyStatus } from "../core/rules.js?v=61";
+import { lsKey } from "../config.js?v=61";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 쉬는 날. 날짜가 바뀌면 비운다 ──
 const LOCAL_KEY = lsKey("worklog.manager");
@@ -191,14 +191,14 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
     }));
   const hours = (from, to) => Array.from({ length: (to - from) * 2 + 1 }, (_, i) => from * 60 + i * 30);
   const sel = (label, list, val, key) => {
-    const s = el("select", { class: "setsel", attrs: { "aria-label": label } });
+    const s = el("select", { class: "setinput setsel", attrs: { "aria-label": label } });
     list.forEach((m) => { const o = el("option", { attrs: { value: hm(m) }, text: hm(m) }); if (m === val) o.selected = true; s.append(o); });
     s.addEventListener("change", () => save({ [key]: s.value }, "근무 시간을 바꿨습니다"));
     return s;
   };
   const card = setCard("업무 매니저",
     setRow("말투", segs),
-    setRow("근무 시간", el("span", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { text: "~" }), sel("근무 끝", hours(15, 22), p.end, "end"))),
+    setRow("근무 시간", el("div", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { class: "tilde", text: "~", attrs: { "aria-hidden": "true" } }), sel("근무 끝", hours(15, 22), p.end, "end"))),
     desc("'오늘' 블록에서 오늘 마감·밀린 주간 업무를 챙기고, 끝내거나 날짜를 옮기도록 권합니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
     desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'와 '쉬는 날'은 이 기기에만 기억합니다."));
   card.id = "mgr-set";

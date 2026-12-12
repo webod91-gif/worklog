@@ -4,17 +4,20 @@
 // - 새 버전을 배포하면 VERSION이 바뀌어 새 워커가 설치되고, 화면에 "새 버전이 있습니다 [새로고침]"이 뜬다.
 //   사용자가 누를 때까지 기다린다(SKIP_WAITING 메시지).
 // 배포할 때 VERSION은 index.html의 ?v= 번호와 같아야 한다(tests/versions.test.js가 확인).
-const VERSION = "59";
-const CACHE = "worklog-" + VERSION;
+const VERSION = "60";
+// 같은 출처(webod91-gif.github.io)의 베타 주소(/worklog-beta/)와 캐시 저장소를 같이 쓰므로, 이름 앞부분을 달리해
+// 서로의 캐시를 지우지 않게 한다.
+const PREFIX = /\/worklog-beta\/$/.test(self.registration.scope) ? "wlbeta-" : "worklog-";
+const CACHE = PREFIX + VERSION;
 const v = (f) => `${f}?v=${VERSION}`;
 
 const JS = [
   "js/color-boot.js", "js/config.js", "js/controller.js", "js/main.js", "js/sample-data.js", "js/changelog.js",
   "js/core/backup.js", "js/core/dates.js", "js/core/history.js", "js/core/lists.js", "js/core/merge.js",
-  "js/core/notes.js", "js/core/report.js", "js/core/review.js", "js/core/rules.js", "js/core/schema.js",
-  "js/core/search.js", "js/core/weeks.js",
+  "js/core/manager.js", "js/core/notes.js", "js/core/report.js", "js/core/review.js", "js/core/rules.js", "js/core/schema.js",
+  "js/core/search.js", "js/core/today.js", "js/core/weeks.js",
   "js/storage/auth.js", "js/storage/gdrive.js", "js/storage/idb.js", "js/storage/local.js", "js/storage/sync.js",
-  "js/ui/app.js", "js/ui/dom.js", "js/ui/guide.js", "js/ui/history.js", "js/ui/link-picker.js", "js/ui/lists.js",
+  "js/ui/app.js", "js/ui/dom.js", "js/ui/guide.js", "js/ui/history.js", "js/ui/link-picker.js", "js/ui/lists.js", "js/ui/manager-view.js",
   "js/ui/note-editor.js", "js/ui/panel.js", "js/ui/report-view.js", "js/ui/review.js", "js/ui/search-view.js", "js/ui/weeks.js",
 ];
 const SHELL = [
@@ -29,7 +32,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("worklog-") && k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

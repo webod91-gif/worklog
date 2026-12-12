@@ -1,31 +1,34 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=59";
+import { SAMPLE_DATA } from "./sample-data.js?v=60";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=59";
+} from "./core/dates.js?v=60";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=59";
-import { search } from "./core/search.js?v=59";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=59";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=59";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=59";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=59";
-import * as C from "./controller.js?v=59";
-import { app } from "./ui/app.js?v=59";
-import { renderReview, startNewWeek } from "./ui/review.js?v=59";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=59";
-import { openHistory } from "./ui/history.js?v=59";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=59";
-import { renderSearch } from "./ui/search-view.js?v=59";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=59";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=59";
-import { openLinkPicker } from "./ui/link-picker.js?v=59";
-import { openGuide } from "./ui/guide.js?v=59";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=59";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=59";
-import { renderReportView } from "./ui/report-view.js?v=59";
+} from "./core/rules.js?v=60";
+import { search } from "./core/search.js?v=60";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=60";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=60";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=60";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=60";
+import * as C from "./controller.js?v=60";
+import { app } from "./ui/app.js?v=60";
+import { renderReview, startNewWeek } from "./ui/review.js?v=60";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=60";
+import { openHistory } from "./ui/history.js?v=60";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=60";
+import { renderSearch } from "./ui/search-view.js?v=60";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=60";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=60";
+import { openLinkPicker } from "./ui/link-picker.js?v=60";
+import { openGuide } from "./ui/guide.js?v=60";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=60";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=60";
+import { renderReportView } from "./ui/report-view.js?v=60";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=60";
+import { todayAgenda } from "./core/today.js?v=60";
+import { CHANNEL, lsKey } from "./config.js?v=60";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -863,6 +866,7 @@ function openDetail(id, { edit = false } = {}) {
   const t = taskById(id);
   if (!t || t.deleted) return;
   const go = () => {
+    state.tidy = null; // 정리하기가 열려 있었으면 상세로 바꾼다
     state.detailId = id;
     state.detailEdit = edit;
     openPanel({ label: "업무 상세", onClose: () => { state.detailId = null; state.detailEdit = false; markSelected(); } });
@@ -1870,6 +1874,7 @@ function render() {
   updateSideMenu();
   renderSideSync();
   renderFab();
+  renderTidy(); // 업무 매니저 [정리하기]가 열려 있으면 새 상태로 다시 채운다(이번 주 화면이 아니면 닫는다)
   const swap = (...nodes) => {
     stopGuard();
     const qaFocus = qa && qa.el.contains(document.activeElement) ? document.activeElement : null;
@@ -2262,32 +2267,29 @@ function bbtn(label, fn, pri) { return el("button", { class: "tb sm" + (pri ? " 
 function renderToday() {
   if (state.weekId !== weekIdOf(state.today)) return "";
   const dk = weekdayKey(state.today);
+  const ag = todayAgenda(state.data, state.today); // 계산은 core/today.js (업무 매니저와 같은 함수)
   const items = [];
   const go = (t, text) => el("button", { class: "td-go", text, attrs: { type: "button" }, on: { click: () => openDetail(t.id) } });
-  if (DAYS.includes(dk)) {
-    const rec = visibleTasks("recurring");
-    rec.filter((t) => t.cycle === "daily" && !((getEntry(t.id) || {}).checks || {})[dk]).forEach((t) => {
-      items.push(el("li", { class: "td-it" },
-        el("button", { class: "bx", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDaily(t, dk) } }),
-        go(t, t.title), el("span", { class: "td-sub", text: "매일" })));
-    });
-    // 매주·격주·매월 업무 중 수행 요일을 오늘로 정해 두고 이번 주에 아직 안 한 것
-    rec.filter((t) => t.cycle !== "daily" && t.weekday === dk && !(getEntry(t.id) || {}).doneDay).forEach((t) => {
-      items.push(el("li", { class: "td-it" },
-        el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }),
-        go(t, t.title), el("span", { class: "td-sub", text: cycleLabel(t) })));
-    });
-  }
-  const open = visibleTasks("adhoc").filter((t) => t.status !== "done" && t.dueDate);
-  const dueToday = open.filter((t) => t.dueDate === state.today);
-  const over = open.filter((t) => t.dueDate < state.today).sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
+  ag.recurringDaily.forEach((t) => {
+    items.push(el("li", { class: "td-it" },
+      el("button", { class: "bx", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDaily(t, dk) } }),
+      go(t, t.title), el("span", { class: "td-sub", text: "매일" })));
+  });
+  // 매주·격주·매월 업무 중 수행 요일을 오늘로 정해 두고 이번 주에 아직 안 한 것
+  ag.recurringToday.forEach((t) => {
+    items.push(el("li", { class: "td-it" },
+      el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }),
+      go(t, t.title), el("span", { class: "td-sub", text: cycleLabel(t) })));
+  });
+  const over = ag.overdueAll;
   const adhocItem = (t, tag, cls) => el("li", { class: "td-it" }, el("span", { class: "td-tag " + cls, text: tag }), go(t, t.title),
     t.department ? el("span", { class: "td-sub", text: t.department }) : null);
-  dueToday.forEach((t) => items.push(adhocItem(t, "오늘 마감", "ct")));
+  ag.dueTodayAll.forEach((t) => items.push(adhocItem(t, "오늘 마감", "ct")));
   over.slice(0, 3).forEach((t) => items.push(adhocItem(t, "마감 초과", "seal")));
+  const mgr = managerLine(ag); // 업무 매니저 한 줄 (18장). 말투 '끔'이면 없음
   const box = el("section", { class: "today-sum", attrs: { "aria-label": "오늘 할 일" } },
-    el("div", { class: "td-hd" }, el("h2", { text: "오늘" }), el("span", { class: "sm", text: `${md(state.today)} ${WD_KO[toDate(state.today).getDay()]}` })));
-  if (!items.length) { box.append(el("p", { class: "td-empty", text: "오늘 체크할 반복 업무나 마감 업무가 없습니다." })); return box; }
+    el("div", { class: "td-hd" }, el("h2", { text: "오늘" }), el("span", { class: "sm", text: `${md(state.today)} ${WD_KO[toDate(state.today).getDay()]}` })), mgr);
+  if (!items.length) { if (!mgr) box.append(el("p", { class: "td-empty", text: "오늘 체크할 반복 업무나 마감 업무가 없습니다." })); return box; }
   box.append(el("ul", { class: "td-list" }, ...items));
   if (over.length > 3) box.append(el("button", { class: "td-more", text: `마감 초과 ${over.length - 3}건 더 보기`, attrs: { type: "button" },
     on: { click: () => { state.filter.adhoc = "overdue"; render(); stopGuard(); document.querySelector('section[data-kind="adhoc"]')?.scrollIntoView({ block: "start" }); } } }));
@@ -2475,6 +2477,10 @@ function renderSettings() {
         sbtn("이 기기에만 저장으로 전환", () => C.switchToLocal().then((ok) => { if (ok) render(); })))));
   }
 
+  // 베타 주소(/worklog-beta/): 같은 기록을 쓴다는 것을 분명히
+  if (CHANNEL === "beta") out.push(setCard("베타 주소",
+    desc("이 주소는 새 기능을 먼저 써 보는 베타입니다. 원래 WorkLog와 같은 Google 드라이브 기록을 함께 씁니다. 여기서 고치거나 지운 내용은 원래 앱에도 그대로 반영되고, '데이터 완전 삭제'는 원래 앱의 기록까지 지웁니다.")));
+
   // 화면: 색 테마
   const curColor = (COLORS.find((x) => x.id === state.data.settings.color) || COLORS[0]).id;
   const swatches = el("div", { class: "swatches", attrs: { role: "radiogroup", "aria-label": "색 테마" } },
@@ -2491,6 +2497,7 @@ function renderSettings() {
     }));
   out.push(setCard("화면", setRow("색 테마", swatches),
     desc("고른 색은 Google 드라이브로 연결된 다른 기기에도 똑같이 적용됩니다. 어두운 화면은 기기 설정을 따릅니다.")));
+  out.push(managerSettingsCard({ setCard, setRow, desc }));
 
   // 백업
   if (ctl.mode !== "sample") {
@@ -2560,7 +2567,7 @@ function renderSettings() {
   }
 
   // 앱 정보
-  out.push(setCard("앱 정보", setRow("버전", APP_VERSION),
+  out.push(setCard("앱 정보", setRow("버전", APP_VERSION + (CHANNEL === "beta" ? " (베타)" : "")),
     desc("업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다."),
     el("div", { class: "setact" },
       sbtn("사용 안내", () => openGuide()),
@@ -2597,7 +2604,7 @@ function openChangelog() {
   return dialog({ title: "변경 내역", body, actions: [{ label: "닫기", value: null, primary: true }] });
 }
 // 업데이트로 버전이 바뀌었으면 한 번 알려 준다.
-const SEEN_VERSION_KEY = "worklog.seenVersion"; // 마지막으로 연 앱 버전(개인 정보 아님)
+const SEEN_VERSION_KEY = lsKey("worklog.seenVersion"); // 마지막으로 연 앱 버전(개인 정보 아님)
 function noticeUpdated() {
   let prev = null;
   try { prev = localStorage.getItem(SEEN_VERSION_KEY); localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION); } catch { return; }
@@ -2635,7 +2642,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=59");
+  const m = await import("./ui/note-editor.js?v=60");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 
@@ -2648,10 +2655,14 @@ Object.assign(app, {
   focusTask, weekToShow, openEdit, openAdd, openFormSheet, buildForm, deleteTask, gotoThisWeek, createWeek, nextWeekToCreate,
   openNoteEditor, openHistory, openSearch, startNewWeek, closeMenu, toggleLinkData, openPalette, openNav,
   rememberDept, normDate, dateInput, dateField, pickMenu, setDue, handleListEnter, autoGrow, sbtn, setRow, desc, menuAt,
-  copyText, addBar, focusAddBar, openDetail,
+  copyText, addBar, focusAddBar, openDetail, toggleDone, openDatePicker,
 });
 
 // ── 시작 ──
+if (CHANNEL === "beta") { // 베타 주소 표시(탭 제목·사이드바)
+  document.title = "WorkLog 베타";
+  document.querySelector(".side .logo")?.append(el("span", { class: "beta-tag", text: "베타" }));
+}
 async function startApp() {
   wireSideMenu();
   let data = null;
@@ -2682,11 +2693,18 @@ async function startApp() {
   ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, (e) => { if (e.pointerType === "touch" && touched) off(); }, { passive: true }));
 }
 // 앱을 켜둔 채 날짜가 바뀌면 다시 계산 (3장)
+let mgrTick = "";
 function checkToday() {
   const t = todayStr();
-  if (t === state.today) return;
-  state.today = t;
-  if (state.data && state.view === "week" && canApply()) render();
+  if (t !== state.today) {
+    state.today = t;
+    if (state.data && state.view === "week" && canApply()) render();
+    return;
+  }
+  // 업무 매니저: 시간대가 바뀌거나 '이따 다시'가 끝나면 문구를 바꾼다(18.8)
+  if (!state.data || state.view !== "week") return;
+  const k = managerTick();
+  if (k !== mgrTick) { const first = !mgrTick; mgrTick = k; if (!first && canApply()) render(); }
 }
 setInterval(checkToday, 60000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkToday(); });

@@ -1,7 +1,10 @@
 // IndexedDB 얇은 래퍼. 저장소 2개: kv(데이터·동기화 정보), snapshots(이 기기 모드 스냅샷).
 // IndexedDB를 쓸 수 없는 환경(일부 사생활 보호 모드)에서는 메모리로 대신하고 available=false.
 
-const DB_NAME = "worklog";
+import { CHANNEL } from "../config.js?v=60";
+
+// 베타 주소는 이 기기 캐시를 따로 쓴다(같은 드라이브 기록을 "다른 기기"처럼 병합해 쓰도록).
+const DB_NAME = CHANNEL === "beta" ? "worklog-beta" : "worklog";
 const DB_VERSION = 1;
 const STORES = ["kv", "snapshots"];
 

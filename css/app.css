@@ -1326,3 +1326,39 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 :root[data-color="graphite"]{--paper:#F3F2EF;--sheet:#fff;--ink:#1D1C1A;--pencil:#66645D;--rule:#EBE9E4;--hover:#F4F3F0;--line-in:#D7D5CE;--fp:#262523;--fp-t:#262523;--on-fp:#fff;--select:#ECEAE5;--tint:#F7F6F2;--graphic:#6E6A62;--done:var(--fp);--ring:rgba(38,37,35,.16);--tog-line:#C8C6BF;--bx-line:#B8B5AE;--bx-lt:#DEDCD6;--fab-shadow:rgba(0,0,0,.26);--toast-act:#F2D27A;--top-glow:#E9E7E2;--ok:#3F6B47;--okb:#E4EDE1;--sh:28,26,22;--toast-bg:#2A2926}
 @media (prefers-color-scheme:dark){:root[data-color="graphite"]:not([data-theme="light"]){--paper:#121212;--sheet:#1C1C1B;--ink:#ECEBE7;--pencil:#A3A29B;--rule:#2C2C2A;--hover:#252524;--line-in:#3B3B38;--fp:#E9E7E1;--fp-t:#E9E7E1;--on-fp:#161616;--select:#30302D;--tint:#232321;--graphic:#C2C0B8;--done:var(--fp);--ring:rgba(233,231,225,.2);--tog-line:#4D4C48;--bx-line:#5A5954;--bx-lt:#3D3C39;--open-bg:#232322;--open-in:#2B2B29;--fab-shadow:rgba(0,0,0,.45);--toast-act:#F2D27A;--top-glow:#191918;--ok:#9CC3A2;--okb:#243127;--sh:0,0,0;--toast-bg:#302F2C}}
 :root[data-color="graphite"][data-theme="dark"]{--paper:#121212;--sheet:#1C1C1B;--ink:#ECEBE7;--pencil:#A3A29B;--rule:#2C2C2A;--hover:#252524;--line-in:#3B3B38;--fp:#E9E7E1;--fp-t:#E9E7E1;--on-fp:#161616;--select:#30302D;--tint:#232321;--graphic:#C2C0B8;--done:var(--fp);--ring:rgba(233,231,225,.2);--tog-line:#4D4C48;--bx-line:#5A5954;--bx-lt:#3D3C39;--open-bg:#232322;--open-in:#2B2B29;--fab-shadow:rgba(0,0,0,.45);--toast-act:#F2D27A;--top-glow:#191918;--ok:#9CC3A2;--okb:#243127;--sh:0,0,0;--toast-bg:#302F2C}
+
+/* ── 업무 매니저 (18장): '오늘' 블록 안 한 줄 + [정리하기] ── */
+.mgr{display:flex;align-items:flex-start;gap:12px;margin:2px 0 8px;padding:12px 12px 12px 14px;background:var(--tint);border-radius:14px}
+.mav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--select);display:grid;place-items:center;color:var(--graphic)}
+.mav svg.i{width:18px;height:18px;stroke-width:1.6}
+.mtx{flex:1;min-width:0;padding-top:5px}
+.mtx p{margin:0;font-size:15px;line-height:1.5}
+.mtx .mx{margin-top:4px;font-size:13px;color:var(--pencil)}
+.macts{flex:none;display:flex;gap:4px;align-items:center}
+.mgr-more.tb.sq{width:34px;height:34px;background:none;color:var(--pencil)}
+.mgr-more.tb.sq:hover{background:var(--hover)}
+.tdy-say{display:flex;gap:12px;align-items:flex-start;margin:4px 0 16px}
+.tdy-say p{margin:5px 0 0;font-size:15px;line-height:1.5}
+.tdy-card{border:1px solid var(--rule);border-radius:16px;padding:14px 16px}
+.tdy-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tdy-n{font-size:13px;color:var(--pencil)}
+.tdy-ttl{display:block;width:100%;border:0;background:none;padding:0;margin:0 0 2px;text-align:left;font:inherit;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.tdy-ttl:hover{text-decoration:underline;text-underline-offset:3px}
+.tdy-meta{margin:0;font-size:13px;color:var(--pencil)}
+.tdy-acts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.tdy-acts .tb.tdy-big{width:100%;height:44px;justify-content:center;background:var(--select);color:var(--fp-t);font-weight:600}
+.tdy-acts .tb.tdy-big.pri{background:var(--fp);color:var(--on-fp)}
+.tdy-sub{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px}
+.tdy-in{flex:1;min-width:160px;height:40px;border:1px solid var(--line-in);border-radius:10px;padding:0 10px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink)}
+.tdy-in:focus{outline:none;border-color:var(--fp)}
+.tdy-skip{align-self:center;border:0;background:none;color:var(--pencil);font:inherit;font-size:13px;text-decoration:underline;padding:10px;cursor:pointer}
+.tdy-fin{text-align:center;padding:24px 0 8px}
+.tdy-fin p{font-size:17px;font-weight:600;margin:0 0 6px}
+.tdy-fin small{color:var(--pencil);font-size:13px}
+.mgr-hours{display:inline-flex;align-items:center;gap:8px}
+.beta-tag{display:inline-block;margin-left:8px;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:0;border-radius:999px;padding:2px 8px;background:var(--cb);color:var(--ct)}
+@media (max-width:599px){
+  .mgr{flex-wrap:wrap}
+  .macts{width:100%;justify-content:flex-end;margin-top:-4px}
+}
+@media print{.mgr{display:none}}

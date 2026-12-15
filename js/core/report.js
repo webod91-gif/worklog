@@ -1,9 +1,10 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=64";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=65";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=64";
-import { dueSortKey, dueText } from "./due.js?v=64";
+} from "./rules.js?v=65";
+import { dueSortKey, dueText } from "./due.js?v=65";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=65";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -50,7 +51,7 @@ function entryOf(data, taskId, weekId) {
  * opts.emoji: 신호등을 이모지로
  */
 export function buildReport(data, weekId, { scope = "all", includeNotes = false, emoji = false } = {}) {
-  const out = [`[${weekLabel(weekId)} 업무일지]`];
+  const out = [`[${weekLabel(weekId)} 업무일지]`, ...weekLeaveLines(readLeaves(data.settings), weekId)]; // 그 주 휴가 한 줄(v4.14)
   const visible = (type) => sortByOrder((data.tasks || []).filter((t) => t.type === type && isVisible(t, weekId)));
   const H = emoji ? HEALTH_EMOJI : HEALTH_TEXT;
 

@@ -1,8 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey } from "./dates.js?v=64";
-import { timeMin } from "./due.js?v=64";
+import { diffDays, weekdayKey, md } from "./dates.js?v=65";
+import { timeMin } from "./due.js?v=65";
+import { halfDayPrefs, mdw } from "./leave.js?v=65";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -30,11 +31,11 @@ export function managerPrefs(settings) {
 /** 시간대: pre | morning | noon | afternoon | wrap | after */
 export function slotOf(now, { start, end }) {
   if (now < start) return "pre";
+  if (now >= end) return "after";
+  if (now >= end - 60) return "wrap";   // 퇴근 1시간 전(오후 반차면 12:00부터, 18.12)
   if (now < 660) return "morning";      // 11:00
   if (now < 810) return "noon";         // 13:30
-  if (now < end - 60) return "afternoon";
-  if (now < end) return "wrap";
-  return "after";
+  return "afternoon";
 }
 
 /** 오늘 마감 중 마감 시간이 지났거나 1시간 안으로 다가온 업무인지 (v4.14) */
@@ -47,7 +48,8 @@ const pressing = (t, now) => t.dueTime != null && timeMin(t.dueTime) != null && 
  */
 export function decideList(agenda, now, snooze = {}) {
   const urgent = agenda.dueToday.filter((t) => pressing(t, now));
-  const all = [...urgent, ...agenda.overdue, ...agenda.dueToday.filter((t) => !pressing(t, now))];
+  // 휴가 전(18.12): 휴가 중·복귀 직후 마감인 업무를 뒤에 더한다
+  const all = [...urgent, ...agenda.overdue, ...agenda.dueToday.filter((t) => !pressing(t, now)), ...(agenda.preLeave || [])];
   const later = (t) => (snooze[t.id] ?? -1) > now;
   return { decide: all.filter((t) => !later(t)), snoozed: all.filter(later) };
 }
@@ -59,6 +61,11 @@ function countPhrase(decide, today, sep) {
 
 /** '꼼꼼히'에서 덧붙이는 한 문장(오래된 회신 대기 → 다음 근무일 마감 → 남은 반복 업무). */
 function extraLine(agenda) {
+  // 오후 반차: 13:00 뒤 마감인 오늘 업무(18.12)
+  if (agenda.leaveToday && agenda.leaveToday.kind === "pm") {
+    const n = (agenda.dueToday || []).filter((t) => t.dueTime && t.dueTime > "13:00").length;
+    if (n) return `오후 반차라 13:00 전에 볼 마감이 ${n}건 있어요.`;
+  }
   const w = agenda.waitingOld[0];
   if (w) return `회신을 기다린 지 ${diffDays(w.waitingSince, agenda.today)}일 된 업무가 있어요.`;
   if (agenda.dueNext.length) return `${weekdayKey(agenda.today) === "fri" ? "월요일" : "내일"} 마감도 ${agenda.dueNext.length}건 있어요.`;
@@ -69,21 +76,31 @@ function extraLine(agenda) {
 
 /**
  * → null(말투 끔) 또는 { kind, text, extra, action, decide, snoozed }
- *   kind: weekend | dayoff | snoozed | done | none | count(조용히) | pre | morning | noon | afternoon | wrap | after
+ *   kind: leave | weekend | dayoff | before | return | snoozed | done | none | count(조용히) | pre | morning | noon | afternoon | wrap | after
  *   action: [정리하기]를 보일지
  * opts: { now(분), prefs(managerPrefs 결과), dayOff, snooze }
  */
-export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} }) {
-  if (!prefs || prefs.tone === "off") return null;
-  const q = prefs.tone === "quiet";
+export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, snooze = {} }) {
+  if (!basePrefs || basePrefs.tone === "off") return null;
+  const q = basePrefs.tone === "quiet";
+  const prefs = halfDayPrefs(basePrefs, agenda.leaveToday); // 반차면 시간대를 반나절로(18.12)
+  const lv = agenda.leave;
   const { decide, snoozed } = decideList(agenda, now, snooze);
   const out = (kind, text, action = false) => ({
     kind, text, action, decide, snoozed,
-    extra: prefs.tone === "thorough" && kind !== "weekend" && kind !== "dayoff" ? extraLine(agenda) : "",
+    extra: prefs.tone === "thorough" && !["weekend", "dayoff", "leave"].includes(kind) ? extraLine(agenda) : "",
   });
   const n = decide.length;
+  // 휴가 중: 재촉도 [정리하기]도 없다(18.12)
+  if (lv && lv.phase === "during") {
+    return { kind: "leave", text: q ? `휴가 중 · ${md(lv.returnDay)} 복귀` : `휴가 중이에요. ${mdw(lv.returnDay)}에 봬요.`, action: false, decide: [], snoozed: [], extra: "" };
+  }
   if (agenda.weekend) return out("weekend", q ? "주말" : "즐거운 주말 보내요!");
   if (dayOff) return out("dayoff", q ? "쉬는 날" : "오늘은 쉬는 날이에요. 푹 쉬어요!");
+  // 휴가 전: 휴가 시작일과 정할 업무 수(18.12)
+  if (lv && lv.phase === "before" && n > 0) {
+    return out("before", q ? `${md(lv.start)}부터 휴가 · 정할 업무 ${n}건` : `${md(lv.start)}부터 휴가예요. 그 전에 정할 업무 ${n}건이 있어요.`, true);
+  }
   if (n === 0 && snoozed.length) {
     const at = hm(Math.min(...snoozed.map((t) => snooze[t.id])));
     return out("snoozed", q ? `${at}에 다시 확인` : `${at}에 다시 볼게요.`);
@@ -92,6 +109,16 @@ export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} })
     return out("done", q ? "오늘 마감 모두 정리"
       : now >= prefs.end - 60 ? "오늘 챙길 마감은 모두 정리됐어요. 고생 많았어요!"
         : "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
+  }
+  // 복귀 첫날: 휴가 중 마감이 지난 업무·휴가 전부터 회신 대기인 업무 수(재촉 없이 건수만)
+  if (lv && lv.phase === "return" && (agenda.backOverdue || agenda.backWaiting)) {
+    const a = agenda.backOverdue, w = agenda.backWaiting;
+    const parts = [a && `휴가 중 마감이 지난 업무 ${a}건`, w && `회신 대기 ${w}건`].filter(Boolean);
+    const qp = [a && `기한이 지난 업무 ${a}건`, w && `회신 대기 ${w}건`].filter(Boolean);
+    return out("return", q ? ["복귀 첫날", ...qp].join(" · ") : `다녀오셨어요! ${parts.join(", ")}이 있어요.`, n > 0);
+  }
+  if (n === 0 && lv && lv.phase === "before") {
+    return out("before", q ? `${md(lv.start)}부터 휴가 · 정할 업무 없음` : `${md(lv.start)}부터 휴가예요. 휴가 전에 정할 업무는 없어요.`);
   }
   if (n === 0) {
     const w = agenda.weekLeft;

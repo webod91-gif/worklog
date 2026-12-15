@@ -1405,3 +1405,23 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
     .hd-wrap > .qadd{order:4}
   }
 }
+
+/* ── 휴가 일정 (v4.14, 18.12) ── */
+.days .pt.lv{width:auto;height:auto;background:none;border-radius:0;font-style:normal;font-size:11px;line-height:1;color:var(--pencil);letter-spacing:0;height:11px;margin-top:0;white-space:nowrap}
+.lv-list{list-style:none;margin:0 0 4px;padding:0}
+.lv-row{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.lv-row.on{background:var(--hover);border-radius:8px;padding-left:8px}
+.lv-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lv-txt b{font-weight:500;font-variant-numeric:tabular-nums}
+.lv-txt span{font-size:var(--t-meta);color:var(--pencil)}
+.lv-row .ghost{background:none}
+.lv-row .danger{color:var(--seal)}
+.lv-past summary{cursor:pointer;font-size:var(--t-meta);color:var(--pencil);padding:8px 0}
+.lv-form{display:flex;flex-direction:column;gap:10px;margin:12px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.lv-dates{display:flex;gap:8px;flex-wrap:wrap}
+.lv-dates .dfield{flex:1 1 160px}
+.lv-dates .dfield > input{width:100%;height:44px;border:1px solid var(--line-in);border-radius:12px;padding:0 12px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink)}
+.lv-dates .dfield[hidden]{display:none}
+.lv-form .fsegs{align-self:flex-start}
+.lv-memo{width:100%}
+.lv-acts{display:flex;justify-content:flex-end;gap:8px}

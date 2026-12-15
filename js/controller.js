@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=62";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=62";
-import { DriveAdapter } from "./storage/gdrive.js?v=62";
-import { SyncEngine } from "./storage/sync.js?v=62";
-import * as auth from "./storage/auth.js?v=62";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=62";
-import { mergeData } from "./core/merge.js?v=62";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=62";
-import { todayStr, weekIdOf } from "./core/dates.js?v=62";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=62";
+import * as idb from "./storage/idb.js?v=63";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=63";
+import { DriveAdapter } from "./storage/gdrive.js?v=63";
+import { SyncEngine } from "./storage/sync.js?v=63";
+import * as auth from "./storage/auth.js?v=63";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=63";
+import { mergeData } from "./core/merge.js?v=63";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=63";
+import { todayStr, weekIdOf } from "./core/dates.js?v=63";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=63";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };

@@ -3,14 +3,14 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=62";
-import { el, icon } from "./dom.js?v=62";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=62";
-import { todayAgenda } from "../core/today.js?v=62";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm } from "../core/manager.js?v=62";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=62";
-import { applyStatus } from "../core/rules.js?v=62";
-import { lsKey } from "../config.js?v=62";
+import { app } from "./app.js?v=63";
+import { el, icon } from "./dom.js?v=63";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=63";
+import { todayAgenda } from "../core/today.js?v=63";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=63";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=63";
+import { applyStatus } from "../core/rules.js?v=63";
+import { lsKey } from "../config.js?v=63";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 쉬는 날. 날짜가 바뀌면 비운다 ──
 const LOCAL_KEY = lsKey("worklog.manager");
@@ -53,7 +53,7 @@ export function managerLine(ag) {
     e.stopPropagation();
     const v = await app.pickMenu(more, [
       { value: "dayoff", label: l.dayOff ? "쉬는 날 되돌리기" : "오늘은 쉬는 날로" },
-      { value: "settings", label: "말투·근무 시간 바꾸기" },
+      { value: "settings", label: "말투·근무 시간 설정" },
     ], null, { width: 200, label: "업무 매니저", plain: true });
     if (v === "dayoff") {
       const cur = readLocal(state.today);
@@ -74,7 +74,15 @@ export function managerLine(ag) {
 }
 
 // ── 정리하기 ──
-const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const isQuiet = () => managerPrefs(app.state.data.settings).tone === "quiet";
+
+/** main.js 되돌리기: 정리하기에서 완료한 업무를 되돌리면 완료 반응을 지운다(18.5 오해 방지) */
+export function tidyUndone() {
+  const T = app.state.tidy;
+  if (!T) return;
+  T.said = tidyLine("undo", { quiet: isQuiet() }); T.lastKind = "undo";
+  if (T.acted > 0) T.acted -= 1;
+}
 
 /** focusId: '오늘' 목록에서 누른 업무부터 보여 줄 때 */
 export function openTidy(focusId = null) {
@@ -82,7 +90,7 @@ export function openTidy(focusId = null) {
   const c = current();
   if (!c || !c.say) return;
   state.detailId = null; state.detailEdit = false;
-  state.tidy = { skipped: new Set(), focus: focusId, said: null, open: null, total: c.say.decide.length };
+  state.tidy = { skipped: new Set(), focus: focusId, said: null, lastKind: null, open: null, total: c.say.decide.length, acted: 0, doneN: 0 };
   openPanel({ label: "정리하기", onClose: () => { state.tidy = null; app.render(); } });
   renderTidy();
 }
@@ -98,14 +106,21 @@ export function renderTidy() {
   const queue = c.say.decide.filter((t) => !T.skipped.has(t.id));
   const cur = queue.find((t) => t.id === T.focus) || queue[0];
   const head = [el("div", { class: "dp-kind" }, el("span", { text: "업무 매니저" })), el("h2", { class: "dp-title", text: "정리하기" })];
-  const say = (text) => el("div", { class: "tdy-say" }, bubble(), el("p", { text, attrs: { role: "status" } }));
+  const quiet = isQuiet();
+  const say = (text) => text ? el("div", { class: "tdy-say" }, bubble(), el("p", { text, attrs: { role: "status" } })) : null;
 
   if (!cur) {
-    const sn = c.say.snoozed;
-    const note = sn.length ? `${hm(Math.min(...sn.map((t) => readLocal(state.today).snooze[t.id])))}에 ${sn.length}건 다시 여쭐게요.`
-      : T.skipped.size ? `건너뛴 ${T.skipped.size}건은 '오늘' 목록에 남아 있습니다.` : "정한 업무는 더 묻지 않겠습니다.";
-    fillPanel(head, [say(T.said || "오늘 정리 끝."),
-      el("div", { class: "tdy-fin" }, el("p", { text: "오늘 정리 끝. 수고하셨습니다." }), el("small", { text: note })),
+    // 미룬 업무·건너뛴 업무가 남아 있으면 '모두 정리'라 하지 않는다(대사안 4.2)
+    const snz = readLocal(state.today).snooze;
+    const end = tidyEnd({
+      snoozedAt: c.say.snoozed.map((t) => snz[t.id]),
+      skipped: c.say.decide.filter((t) => T.skipped.has(t.id)).length,
+      acted: T.acted, quiet,
+    });
+    // 마지막 동작 반응은 실제로 정리한 동작(완료·날짜·회신 대기)일 때만. 미룸·건너뜀은 끝 화면 문구와 겹친다
+    const last = ["done", "move", "wait"].includes(T.lastKind) ? T.said : null;
+    fillPanel(head, [say(last),
+      el("div", { class: "tdy-fin" }, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
       el("div", { class: "tdy-acts" }, el("button", { class: "tb pri tdy-big", text: "닫기", attrs: { type: "button" }, on: { click: () => closePanel() } }))]);
     return;
   }
@@ -120,18 +135,19 @@ export function renderTidy() {
     el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${md(cur.dueDate)}` }));
 
   const toggleOpen = (k) => { T.open = T.open === k ? null : k; renderTidy(); if (T.open) expandPanel(); };
-  const done = (said, fn) => { T.said = said; T.open = null; T.focus = null; fn(); };
+  // kind: done·move·wait는 정리(acted)로 센다. later는 미룸이라 세지 않는다
+  const done = (kind, said, fn) => { T.said = said; T.lastKind = kind; if (kind !== "later") T.acted += 1; T.open = null; T.focus = null; fn(); };
   const acts = el("div", { class: "tdy-acts" });
   acts.append(el("button", { class: "tb pri tdy-big", text: "완료 처리", attrs: { type: "button" },
-    on: { click: () => done(pick(["좋습니다. 하나 끝.", "깔끔하네요.", "하나 줄었습니다."]), () => app.toggleDone(cur)) } }));
+    on: { click: () => done("done", tidyLine("done", { quiet, arg: T.doneN++ }), () => app.toggleDone(cur)) } }));
 
   acts.append(el("button", { class: "tb tdy-big", text: "날짜 옮기기", attrs: { type: "button", "aria-expanded": String(T.open === "due") }, on: { click: () => toggleOpen("due") } }));
   if (T.open === "due") {
     const box = el("div", { class: "tdy-sub" });
     const move = (d) => {
       // 같은 날로는 옮긴 것이 아니므로 "옮겼다"고 하지 않는다(18.5 오해 방지)
-      if (d === cur.dueDate) { T.said = `마감일이 이미 ${md(d)}예요. 다른 날을 골라 보세요.`; renderTidy(); return; }
-      done(d > state.today ? `${md(d)}로 옮겼습니다. 그날 다시 챙길게요.` : `${md(d)}로 옮겼습니다.`, () => { app.setDue(cur, d); app.render(); });
+      if (d === cur.dueDate) { T.said = tidyLine("same", { quiet, arg: md(d) }); T.lastKind = "same"; renderTidy(); return; }
+      done("move", tidyLine("move", { quiet, arg: md(d) }), () => { app.setDue(cur, d); app.render(); });
     };
     moveChoices(state.today, addDays).forEach(([label, d]) =>
       box.append(el("button", { class: "tb sm", text: `${label} ${md(d)}`, attrs: { type: "button" }, on: { click: () => move(d) } })));
@@ -143,8 +159,8 @@ export function renderTidy() {
 
   acts.append(el("button", { class: "tb tdy-big", text: "회신 대기로", attrs: { type: "button", "aria-expanded": String(T.open === "wait") }, on: { click: () => toggleOpen("wait") } }));
   if (T.open === "wait") {
-    const inp = el("input", { class: "tdy-in", attrs: { type: "text", maxlength: "100", placeholder: "무엇을 기다리나요?", "aria-label": "대기 대상", value: cur.waitingFor || "" } });
-    const go = () => done("회신 대기로 둘게요. 기다리는 동안엔 재촉하지 않겠습니다.", () => {
+    const inp = el("input", { class: "tdy-in", attrs: { type: "text", maxlength: "100", placeholder: "기다리는 회신이나 자료(선택)", "aria-label": "대기 대상", value: cur.waitingFor || "" } });
+    const go = () => done("wait", tidyLine("wait", { quiet }), () => {
       applyStatus(cur, "waiting", { weekId: state.weekId, today: state.today });
       const w = inp.value.trim();
       if (w) cur.waitingFor = w;
@@ -159,19 +175,19 @@ export function renderTidy() {
   if (T.open === "later") {
     const prefs = managerPrefs(state.data.settings);
     const a = nowMin() + 60, b = prefs.end - 60;
-    const snooze = (m) => done(`${hm(m)}에 다시 여쭐게요. 마감일은 그대로입니다.`, () => {
+    const snooze = (m) => done("later", tidyLine("later", { quiet, arg: hm(m) }), () => {
       const l = readLocal(state.today); l.snooze[cur.id] = m; writeLocal(l); app.render();
     });
     const box = el("div", { class: "tdy-sub" });
     if (a < 24 * 60) box.append(el("button", { class: "tb sm", text: `1시간 뒤 ${hm(a)}`, attrs: { type: "button" }, on: { click: () => snooze(a) } }));
     if (b > a) box.append(el("button", { class: "tb sm", text: `퇴근 1시간 전 ${hm(b)}`, attrs: { type: "button" }, on: { click: () => snooze(b) } }));
-    if (!box.children.length) box.append(el("span", { class: "tdy-meta", text: "오늘은 더 미룰 시간이 없습니다. 날짜를 옮기세요." }));
+    if (!box.children.length) box.append(el("span", { class: "tdy-meta", text: tidyLine("noLater", { quiet }) }));
     acts.append(box);
   }
   acts.append(el("button", { class: "tdy-skip", text: "건너뛰기", attrs: { type: "button" },
-    on: { click: () => { T.skipped.add(cur.id); T.open = null; T.focus = null; T.said = "다음 업무로 넘어갈게요."; renderTidy(); } } }));
+    on: { click: () => { T.skipped.add(cur.id); T.open = null; T.focus = null; T.said = tidyLine("skip", { quiet }); T.lastKind = "skip"; renderTidy(); } } }));
 
-  fillPanel(head, [say(T.said || "하나씩 정해 볼게요. 끝내든, 날짜를 옮기든 괜찮습니다."), card, acts]);
+  fillPanel(head, [say(T.said || tidyLine("start", { quiet })), card, acts]);
   if (T.open) requestAnimationFrame(() => document.querySelector(".tdy-in")?.focus({ preventScroll: true }));
 }
 
@@ -203,7 +219,7 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
   const card = setCard("업무 매니저",
     setRow("말투", segs),
     setRow("근무 시간", el("div", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { class: "tilde", text: "~", attrs: { "aria-hidden": "true" } }), sel("근무 끝", hours(15, 22), p.end, "end"))),
-    desc("'오늘' 블록에서 오늘 마감·밀린 주간 업무를 챙기고, 끝내거나 날짜를 옮기도록 권합니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
+    desc("'오늘' 블록에서 오늘 마감·마감 초과인 주간 업무를 챙기고, 완료 처리·날짜 옮기기·회신 대기 중에서 고르게 돕습니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
     desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'와 '쉬는 날'은 이 기기에만 기억합니다."));
   card.id = "mgr-set";
   return card;

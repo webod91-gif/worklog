@@ -1361,7 +1361,7 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 .tdy-skip{align-self:center;border:0;background:none;color:var(--pencil);font:inherit;font-size:13px;text-decoration:underline;padding:10px;cursor:pointer}
 .tdy-fin{text-align:center;padding:24px 0 8px}
 .tdy-fin p{font-size:17px;font-weight:600;margin:0 0 6px}
-.tdy-fin small{color:var(--pencil);font-size:13px}
+.tdy-fin small{display:block;color:var(--pencil);font-size:13px;line-height:1.6}
 .beta-tag{display:inline-block;margin-left:8px;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:0;border-radius:999px;padding:2px 8px;background:var(--cb);color:var(--ct)}
 @media (max-width:599px){
   .mgr{flex-wrap:wrap}

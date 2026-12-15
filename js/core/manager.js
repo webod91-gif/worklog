@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md } from "./dates.js?v=65";
-import { timeMin } from "./due.js?v=65";
-import { halfDayPrefs, mdw } from "./leave.js?v=65";
+import { diffDays, weekdayKey, md } from "./dates.js?v=66";
+import { timeMin } from "./due.js?v=66";
+import { halfDayPrefs, mdw } from "./leave.js?v=66";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -105,10 +105,13 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
     const at = hm(Math.min(...snoozed.map((t) => snooze[t.id])));
     return out("snoozed", q ? `${at}에 다시 확인` : `${at}에 다시 볼게요.`);
   }
+  // '오늘' 목록에 회신 대기 업무가 남아 있으면 그 건수를 함께 말한다(숫자·범위를 화면과 맞춤, 18.5)
+  const wd = agenda.waitingDue || 0;
   if (n === 0 && agenda.resolvedToday) {
-    return out("done", q ? "오늘 마감 모두 정리"
-      : now >= prefs.end - 60 ? "오늘 챙길 마감은 모두 정리됐어요. 고생 많았어요!"
-        : "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
+    return out("done", q ? `오늘 마감 모두 정리${wd ? ` · 회신 대기 ${wd}건` : ""}`
+      : wd ? `오늘 챙길 마감은 모두 정리됐어요. 남은 ${wd}건은 회신을 기다리는 업무예요.`
+        : now >= prefs.end - 60 ? "오늘 챙길 마감은 모두 정리됐어요. 고생 많았어요!"
+          : "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
   }
   // 복귀 첫날: 휴가 중 마감이 지난 업무·휴가 전부터 회신 대기인 업무 수(재촉 없이 건수만)
   if (lv && lv.phase === "return" && (agenda.backOverdue || agenda.backWaiting)) {
@@ -122,6 +125,7 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
   }
   if (n === 0) {
     const w = agenda.weekLeft;
+    if (wd) return out("none", q ? `챙길 마감 없음 · 회신 대기 ${wd}건` : `오늘 챙길 마감은 없어요. 마감이 된 ${wd}건은 회신을 기다리는 업무예요.`);
     return out("none", q ? `챙길 마감 없음${w ? ` · 이번 주 남은 마감 ${w}건` : ""}`
       : w ? `오늘 챙길 마감은 없어요. 이번 주 남은 마감은 ${w}건이에요.` : "지금 챙길 마감은 없어요.");
   }

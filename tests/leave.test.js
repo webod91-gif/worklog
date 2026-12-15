@@ -174,3 +174,17 @@ test("기록 검사: 휴가 일정 형식", () => {
   assert.doesNotThrow(() => validateBackup({ ...base, settings: { departments: [] } }));
   assert.throws(() => validateBackup({ ...base, settings: { departments: [], leaves: [{ start: "x", end: "y", kind: "full" }] } }));
 });
+
+test("회신 대기만 남으면 '모두 정리'에 그 건수를 함께 말한다", () => {
+  const d = { tasks: [
+    adhoc("w1", "2026-12-15", { status: "waiting", waitingSince: "2026-12-15" }),
+    adhoc("w2", "2026-12-10", { status: "waiting", waitingSince: "2026-12-11" }),
+    adhoc("w3", "2026-12-15", { status: "waiting", waitingSince: "2026-12-15" }),
+  ], entries: {}, weeks: [W], notes: {}, settings: {} };
+  const ag = todayAgenda(d, "2026-12-15");
+  assert.equal(ag.waitingDue, 3);
+  assert.equal(managerSays(ag, { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 남은 3건은 회신을 기다리는 업무예요.");
+  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "오늘 마감 모두 정리 · 회신 대기 3건");
+  const d2 = { ...d, tasks: d.tasks.map((t) => ({ ...t, waitingSince: "2026-12-11" })) };
+  assert.equal(managerSays(todayAgenda(d2, "2026-12-15"), { now: at(10), prefs: P }).text, "오늘 챙길 마감은 없어요. 마감이 된 3건은 회신을 기다리는 업무예요.");
+});

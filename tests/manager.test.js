@@ -84,6 +84,9 @@ test("시나리오 42: 모두 처리하면 '모두 정리', 시각에 맞는 인
   const a3 = d.tasks.find((t) => t.id === "a3");
   a3.dueHistory = [{ from: "2026-12-08", to: "2026-12-11", changedAt: now }];
   a3.dueDate = "2026-12-11";
+  // 회신 대기 a4(마감 12/9)가 '오늘' 목록에 남아 있으면 그 건수를 함께 말한다
+  assert.equal(managerSays(todayAgenda(d, "2026-12-10"), { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 남은 1건은 회신을 기다리는 업무예요.");
+  d.tasks.find((t) => t.id === "a4").dueDate = null;
   const ag = todayAgenda(d, "2026-12-10");
   assert.equal(ag.resolvedToday, true);
   assert.equal(managerSays(ag, { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");

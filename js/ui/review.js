@@ -1,14 +1,14 @@
 // 새 주차를 만들기 전 확인 화면 (CLAUDE.md 5.5). 직전 주차에서 남은 업무를 그 자리에서 처리한다.
 // 여기서 고친 값은 모두 직전 주차 기준으로 저장된다(완료하면 doneWeek = 직전 주차).
-import { app } from "./app.js?v=61";
-import { el, toast } from "./dom.js?v=61";
-import { reviewItems } from "../core/review.js?v=61";
-import { applyStatus, isStruck } from "../core/rules.js?v=61";
-import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=61";
+import { app } from "./app.js?v=62";
+import { el, toast } from "./dom.js?v=62";
+import { reviewItems } from "../core/review.js?v=62";
+import { applyStatus, isStruck } from "../core/rules.js?v=62";
+import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=62";
 
 const CATS = [
-  ["progressMissing", "진척을 적지 않은 프로젝트", "지난주 진척사항이 비어 있습니다."],
-  ["delayed", "지연 신호 프로젝트", "차주 계획을 적거나 신호등을 바꿀 수 있습니다."],
+  ["progressMissing", "진행을 적지 않은 프로젝트", "지난주 진행이 비어 있습니다."],
+  ["delayed", "지연 신호 프로젝트", "다음 주 계획을 적거나 신호등을 바꿀 수 있습니다."],
   ["recurringMissed", "체크하지 않은 반복 업무", "지난주에 했다면 수행한 요일을 누르세요."],
   ["dueImminent", "마감이 지났거나 임박한 주간 업무", "다음 주 금요일까지 마감입니다."],
   ["waiting", "회신 대기 중인 업무", ""],
@@ -117,8 +117,8 @@ function itemRow(i, t) {
       if (t.targetDate) meta.append(el("span", { text: "목표" }), ...app.dueEls(t.targetDate, false));
       body.append(app.makeEditable({
         get: () => (app.getEntryAt(t.id, prev) || {}).progress || "",
-        set: (v) => { const e = app.ensureEntry(t.id, prev); e.progress = v; e.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "진척 입력함"; },
-        placeholder: `${app.shortWeek(prev)} 진척을 입력하세요`, label: `${t.title} — ${app.shortWeek(prev)} 진척`, boxed: true,
+        set: (v) => { const e = app.ensureEntry(t.id, prev); e.progress = v; e.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "진행 입력함"; },
+        placeholder: `${app.shortWeek(prev)} 진행을 입력하세요`, label: `${t.title} — ${app.shortWeek(prev)} 진행`, boxed: true,
       }));
       acts.append(btn("보류로 변경", () => setStatus(i, t, "hold", "보류로 변경함")), btn("완료 처리", () => setStatus(i, t, "done", "완료 처리함")));
       break;
@@ -128,8 +128,8 @@ function itemRow(i, t) {
       body.append(el("div", { class: "rv-line" }, el("span", { class: "lab", text: "신호등" }), healthSegs(i, t, e.health)));
       body.append(app.makeEditable({
         get: () => (app.getEntryAt(t.id, prev) || {}).nextPlan || "",
-        set: (v) => { const x = app.ensureEntry(t.id, prev); x.nextPlan = v; x.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "차주 계획 입력함"; },
-        placeholder: "차주 계획을 입력하세요", label: `${t.title} — 차주 계획`, boxed: true,
+        set: (v) => { const x = app.ensureEntry(t.id, prev); x.nextPlan = v; x.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "다음 주 계획 입력함"; },
+        placeholder: "다음 주 계획을 입력하세요", label: `${t.title} — 다음 주 계획`, boxed: true,
       }));
       break;
     }
@@ -152,7 +152,7 @@ function itemRow(i, t) {
       const df = app.dateField("due", t.dueDate, { label: "마감일 고르기" });
       const di = df.input;
       di.classList.add("rv-date");
-      di.setAttribute("aria-label", "마감일 변경");
+      di.setAttribute("aria-label", "마감일 바꾸기");
       const apply = () => changeDue(i, t, di.value);
       di.addEventListener("change", apply);
       di.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); di.blur(); } });

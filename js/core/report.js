@@ -1,8 +1,8 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=61";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=62";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=61";
+} from "./rules.js?v=62";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -15,8 +15,8 @@ const NOTE_KIND = { meeting: "회의", training: "연수", etc: "기타" };
 
 export const REPORT_SCOPES = {
   all: "전체",
-  thisweek: "금주 실적만",
-  next: "차주 계획만",
+  thisweek: "이번 주 실적만",
+  next: "다음 주 계획만",
 };
 
 /**
@@ -61,7 +61,7 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
     const nextPlan = (e.nextPlan || "").trim();
     if (scope === "next" && !nextPlan) continue;
     let head = ` ○ ${t.title}`;
-    if (t.targetDate) head += ` (타겟 ${md(t.targetDate)})`;
+    if (t.targetDate) head += ` (목표 ${md(t.targetDate)})`;
     if (t.status === "done") head += " (완료)";
     else if (t.status === "hold") head += " (보류)";
     else {

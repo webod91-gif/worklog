@@ -1,10 +1,10 @@
 // 프로젝트 이력 패널 (CLAUDE.md 4.1 [이력 보기], 4.5 이력 표시)
-// 위: 주차별 신호등 추이 한 줄. 아래: 주차별 신호등·진척사항·차주 계획·코멘트·연결 메모 타임라인(최신순).
-import { app } from "./app.js?v=61";
-import { el } from "./dom.js?v=61";
-import { projectHistory } from "../core/history.js?v=61";
-import { thursdayInfo, md } from "../core/dates.js?v=61";
-import { dueStatus } from "../core/rules.js?v=61";
+// 위: 주차별 신호등 추이 한 줄. 아래: 주차별 신호등·진행·다음 주 계획·코멘트·연결 메모 타임라인(최신순).
+import { app } from "./app.js?v=62";
+import { el } from "./dom.js?v=62";
+import { projectHistory } from "../core/history.js?v=62";
+import { thursdayInfo, md } from "../core/dates.js?v=62";
+import { dueStatus } from "../core/rules.js?v=62";
 
 const HL = { green: ["정상", "bo", "g"], yellow: ["주의", "bc", "a"], red: ["지연", "bs", "r"] };
 
@@ -50,8 +50,8 @@ export function openHistory(task) {
         on: { click: () => { close(); app.focusTask(task, x.weekId); } } }) : null);
     const item = el("div", { class: "tl-item" }, hd);
     const block = (label, text) => { if (text && text.trim()) item.append(el("div", { class: "tl-block" }, el("span", { class: "lab", text: label }), app.readList(text, ""))); };
-    block("진척사항", e.progress);
-    block("차주 계획", e.nextPlan);
+    block("진행", e.progress);
+    block("다음 주 계획", e.nextPlan);
     block("코멘트", e.comment);
     if (x.notes.length) {
       const nb = el("div", { class: "tl-block" }, el("span", { class: "lab", text: "관련 메모" }));

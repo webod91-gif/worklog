@@ -1,7 +1,7 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey } from "./dates.js?v=61";
+import { diffDays, weekdayKey } from "./dates.js?v=62";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -80,7 +80,7 @@ export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} })
   if (dayOff) return out("dayoff", q ? "쉬는 날" : "오늘은 쉬는 날로 해 두었어요. 내일 다시 챙길게요.");
   if (n === 0 && snoozed.length) {
     const at = hm(Math.min(...snoozed.map((t) => snooze[t.id])));
-    return out("snoozed", q ? `${at}에 다시 알림` : `알겠습니다. ${at}에 다시 여쭐게요.`);
+    return out("snoozed", q ? `${at}에 다시 확인` : `알겠습니다. ${at}에 다시 여쭐게요.`);
   }
   if (n === 0 && agenda.resolvedToday) {
     return out("done", q ? "오늘 마감 모두 정리"

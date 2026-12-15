@@ -3,14 +3,14 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=61";
-import { el, icon } from "./dom.js?v=61";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=61";
-import { todayAgenda } from "../core/today.js?v=61";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm } from "../core/manager.js?v=61";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=61";
-import { applyStatus } from "../core/rules.js?v=61";
-import { lsKey } from "../config.js?v=61";
+import { app } from "./app.js?v=62";
+import { el, icon } from "./dom.js?v=62";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=62";
+import { todayAgenda } from "../core/today.js?v=62";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm } from "../core/manager.js?v=62";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=62";
+import { applyStatus } from "../core/rules.js?v=62";
+import { lsKey } from "../config.js?v=62";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 쉬는 날. 날짜가 바뀌면 비운다 ──
 const LOCAL_KEY = lsKey("worklog.manager");
@@ -58,7 +58,7 @@ export function managerLine(ag) {
     if (v === "dayoff") {
       const cur = readLocal(state.today);
       cur.dayOff = !cur.dayOff; writeLocal(cur);
-      app.toast(cur.dayOff ? "오늘은 재촉하지 않겠습니다" : "다시 챙기겠습니다");
+      app.toast(cur.dayOff ? "오늘은 쉬는 날로 했습니다" : "쉬는 날을 되돌렸습니다");
       app.render();
     } else if (v === "settings") {
       app.setView("settings");
@@ -114,7 +114,7 @@ export function renderTidy() {
   const idx = Math.min(T.total, Math.max(1, T.total - queue.length + 1));
   const card = el("div", { class: "tdy-card" },
     el("div", { class: "tdy-top" },
-      el("span", { class: "td-tag " + (over ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : "금일 마감" }),
+      el("span", { class: "td-tag " + (over ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : "오늘 마감" }),
       el("span", { class: "tdy-n", text: `${idx} / ${Math.max(T.total, idx)}` })),
     el("button", { class: "tdy-ttl", text: cur.title, attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => app.openDetail(cur.id) } }),
     el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${md(cur.dueDate)}` }));
@@ -128,7 +128,11 @@ export function renderTidy() {
   acts.append(el("button", { class: "tb tdy-big", text: "날짜 옮기기", attrs: { type: "button", "aria-expanded": String(T.open === "due") }, on: { click: () => toggleOpen("due") } }));
   if (T.open === "due") {
     const box = el("div", { class: "tdy-sub" });
-    const move = (d) => done(`${md(d)}로 옮겼습니다. 그날 다시 챙길게요.`, () => { app.setDue(cur, d); app.render(); });
+    const move = (d) => {
+      // 같은 날로는 옮긴 것이 아니므로 "옮겼다"고 하지 않는다(18.5 오해 방지)
+      if (d === cur.dueDate) { T.said = `마감일이 이미 ${md(d)}예요. 다른 날을 골라 보세요.`; renderTidy(); return; }
+      done(d > state.today ? `${md(d)}로 옮겼습니다. 그날 다시 챙길게요.` : `${md(d)}로 옮겼습니다.`, () => { app.setDue(cur, d); app.render(); });
+    };
     moveChoices(state.today, addDays).forEach(([label, d]) =>
       box.append(el("button", { class: "tb sm", text: `${label} ${md(d)}`, attrs: { type: "button" }, on: { click: () => move(d) } })));
     const other = el("button", { class: "tb sm", text: "날짜 고르기", attrs: { type: "button", "aria-haspopup": "dialog" } });
@@ -161,7 +165,7 @@ export function renderTidy() {
     const box = el("div", { class: "tdy-sub" });
     if (a < 24 * 60) box.append(el("button", { class: "tb sm", text: `1시간 뒤 ${hm(a)}`, attrs: { type: "button" }, on: { click: () => snooze(a) } }));
     if (b > a) box.append(el("button", { class: "tb sm", text: `퇴근 1시간 전 ${hm(b)}`, attrs: { type: "button" }, on: { click: () => snooze(b) } }));
-    if (!box.children.length) box.append(el("span", { class: "tdy-meta", text: "오늘은 더 미룰 시간이 없습니다. 날짜를 옮겨 주세요." }));
+    if (!box.children.length) box.append(el("span", { class: "tdy-meta", text: "오늘은 더 미룰 시간이 없습니다. 날짜를 옮기세요." }));
     acts.append(box);
   }
   acts.append(el("button", { class: "tdy-skip", text: "건너뛰기", attrs: { type: "button" },

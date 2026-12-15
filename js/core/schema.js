@@ -25,7 +25,7 @@ const MIGRATIONS = {
 /** 구버전이 더 높은 schemaVersion을 만나면 던지는 오류. (17.4: 저장 금지) */
 export class NewerSchemaError extends Error {
   constructor() {
-    super("이 데이터는 더 최신 버전에서 저장되었습니다. 앱을 새로고침해 최신 버전으로 업데이트하세요.");
+    super("이 기록은 더 최신 버전에서 저장되었습니다. 앱을 새로고침해 최신 버전으로 업데이트하세요.");
     this.name = "NewerSchemaError";
   }
 }

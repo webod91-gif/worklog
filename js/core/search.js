@@ -1,14 +1,14 @@
 // 업무 이력 검색 (순수 함수). CLAUDE.md 6장.
-import { thursdayInfo, weekIdOf } from "./dates.js?v=61";
-import { deferralCount } from "./rules.js?v=61";
+import { thursdayInfo, weekIdOf } from "./dates.js?v=62";
+import { deferralCount } from "./rules.js?v=62";
 
 const FIELD_LABEL = {
   title: "제목",
   memo: "업무 메모",
   department: "요청부서",
   waitingFor: "대기 대상",
-  progress: "진척사항",
-  nextPlan: "차주 계획",
+  progress: "진행",
+  nextPlan: "다음 주 계획",
   comment: "주차별 코멘트",
   noteTitle: "메모 제목",
   noteBody: "메모 본문",

@@ -81,13 +81,13 @@ test("시나리오 49: 12/16(수)부터 휴가 전 — 마감 12/22·12/25는 �
   const d = data([adhoc("in22", "2026-12-22"), adhoc("in25", "2026-12-25"), adhoc("out28", "2026-12-28"), adhoc("before17", "2026-12-17"),
     adhoc("wait", "2026-12-22", { status: "waiting", waitingSince: "2026-12-10" })]);
   const ag = todayAgenda(d, "2026-12-16");
-  assert.deepEqual(ag.preLeave.map((t) => t.id), ["in22", "in25"]);
+  // 회신 대기여도 휴가 중에 마감이 오면 정할 업무다
+  assert.deepEqual(ag.preLeave.map((t) => t.id).sort(), ["in22", "in25", "wait"]);
   const say = managerSays(ag, { now: at(10), prefs: P });
   assert.equal(say.kind, "before");
-  assert.equal(say.text, "12/21부터 휴가예요. 그 전에 정할 업무 2건이 있어요.");
+  assert.equal(say.text, "12/21(월)부터 휴가예요! 휴가 전 근무일이 3일 남았어요. 휴가 중 마감 2건, 복귀 직후 마감 1건을 정리하고 가요.");
   assert.equal(say.action, true);
-  assert.deepEqual(say.decide.map((t) => t.id), ["in22", "in25"]);
-  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "12/21부터 휴가 · 정할 업무 2건");
+  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "12/21부터 휴가 · 근무일 3일 남음 · 휴가 중 마감 2건 · 복귀 직후 마감 1건");
 });
 
 test("휴가 전 시점에 마감을 옮긴 업무는 다시 묻지 않는다(복귀 후로 옮기기)", () => {
@@ -175,16 +175,35 @@ test("기록 검사: 휴가 일정 형식", () => {
   assert.throws(() => validateBackup({ ...base, settings: { departments: [], leaves: [{ start: "x", end: "y", kind: "full" }] } }));
 });
 
-test("회신 대기만 남으면 '모두 정리'에 그 건수를 함께 말한다", () => {
+test("마감이 온 회신 대기도 챙긴다 — 회신 대기로 바꾼 것은 '정리'가 아니다", () => {
   const d = { tasks: [
     adhoc("w1", "2026-12-15", { status: "waiting", waitingSince: "2026-12-15" }),
     adhoc("w2", "2026-12-10", { status: "waiting", waitingSince: "2026-12-11" }),
-    adhoc("w3", "2026-12-15", { status: "waiting", waitingSince: "2026-12-15" }),
+    adhoc("t1", "2026-12-15"),
+    adhoc("w9", "2026-12-30", { status: "waiting", waitingSince: "2026-12-15" }), // 마감이 아직이면 재촉하지 않음
   ], entries: {}, weeks: [W], notes: {}, settings: {} };
   const ag = todayAgenda(d, "2026-12-15");
-  assert.equal(ag.waitingDue, 3);
-  assert.equal(managerSays(ag, { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 남은 3건은 회신을 기다리는 업무예요.");
-  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "오늘 마감 모두 정리 · 회신 대기 3건");
-  const d2 = { ...d, tasks: d.tasks.map((t) => ({ ...t, waitingSince: "2026-12-11" })) };
-  assert.equal(managerSays(todayAgenda(d2, "2026-12-15"), { now: at(10), prefs: P }).text, "오늘 챙길 마감은 없어요. 마감이 된 3건은 회신을 기다리는 업무예요.");
+  assert.equal(ag.resolvedToday, false);
+  const s = managerSays(ag, { now: at(10), prefs: P });
+  assert.equal(s.text, "좋은 아침이에요! 오늘 마감 2건, 기한이 지난 업무 1건(회신 대기 2건 포함)이 있어요.");
+  assert.deepEqual(s.decide.map((t) => t.id), ["w2", "w1", "t1"]);
+  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "오늘 마감 2건 · 기한이 지난 업무 1건 · 그중 회신 대기 2건");
+  // 회신 대기만 남아도 '모두 정리'라 하지 않는다
+  d.tasks.find((t) => t.id === "t1").status = "waiting";
+  const s2 = managerSays(todayAgenda(d, "2026-12-15"), { now: at(10), prefs: P });
+  assert.equal(s2.text, "좋은 아침이에요! 오늘 마감 2건, 기한이 지난 업무 1건(회신 대기 3건 포함)이 있어요.");
+  assert.equal(s2.action, true);
+});
+
+test("휴가 전 한 줄: 언제·근무일 몇 일·무엇이 몇 건", () => {
+  const lv = [{ start: "2026-12-16", end: "2026-12-16", kind: "full" }];
+  const d = { tasks: [adhoc("m", "2026-12-16", { dueTime: "10:00" }), adhoc("t", "2026-12-15"), adhoc("b", "2026-12-17"),
+    adhoc("w", "2026-12-16", { status: "waiting", waitingSince: "2026-12-14" })], entries: {}, weeks: [W], notes: {}, settings: { leaves: lv } };
+  const ag = todayAgenda(d, "2026-12-15");
+  assert.deepEqual(ag.preLeave.map((t) => t.id), ["m", "w", "b"]);
+  const s = managerSays(ag, { now: at(10), prefs: P });
+  assert.equal(s.text, "내일 12/16(수)부터 휴가예요! 오늘이 휴가 전 마지막 근무일이에요. 휴가 중 마감 2건, 복귀 직후 마감 1건, 오늘 마감 1건을 정리하고 가요.");
+  assert.equal(s.extra, "");
+  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "12/16부터 휴가 · 오늘 마지막 근무일 · 휴가 중 마감 2건 · 복귀 직후 마감 1건 · 오늘 마감 1건");
+  assert.equal(managerSays(todayAgenda(d, "2026-12-14"), { now: at(10), prefs: P }).text.split("! ")[1].startsWith("휴가 전 근무일이 2일 남았어요."), true);
 });

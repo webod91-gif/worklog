@@ -3,17 +3,19 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=64";
-import { el, icon } from "./dom.js?v=64";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=64";
-import { todayAgenda } from "../core/today.js?v=64";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=64";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=64";
-import { applyStatus } from "../core/rules.js?v=64";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=64";
-import { lsKey } from "../config.js?v=64";
+import { app } from "./app.js?v=65";
+import { el, icon } from "./dom.js?v=65";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=65";
+import { todayAgenda } from "../core/today.js?v=65";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=65";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=65";
+import { applyStatus } from "../core/rules.js?v=65";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=65";
+import { lsKey } from "../config.js?v=65";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=65";
 
-// ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 쉬는 날. 날짜가 바뀌면 비운다 ──
+// ── 이 기기에만 두는 값: 이따 다시(업무 id → 분). 날짜가 바뀌면 비운다 ──
+// (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
 const LOCAL_KEY = lsKey("worklog.manager");
 function readLocal(today) {
   try {
@@ -32,7 +34,7 @@ function current() {
   if (!state.data || state.weekId !== weekIdOf(state.today)) return null;
   const ag = todayAgenda(state.data, state.today);
   const l = readLocal(state.today);
-  return { ag, say: managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), dayOff: l.dayOff, snooze: l.snooze }) };
+  return { ag, say: managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze }) };
 }
 
 /** 1분마다 비교할 열쇠: 바뀌면 화면을 다시 그린다(main.js checkToday). */
@@ -47,23 +49,31 @@ function bubble() { return el("span", { class: "mav", attrs: { "aria-hidden": "t
 export function managerLine(ag) {
   const { state } = app;
   const l = readLocal(state.today);
-  const say = managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), dayOff: l.dayOff, snooze: l.snooze });
+  const say = managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze });
   if (!say) return null;
+  // '오늘 휴가로'(18.12): 오늘 하루만 잡은 종일 휴가면 되돌리기, 여러 날 휴가 안이면 설정으로
+  const lvToday = leaveOn(readLeaves(state.data.settings), state.today);
+  const single = lvToday && lvToday.kind === "full" && lvToday.start === state.today && lvToday.end === state.today;
+  const leaveItem = single ? { value: "unleave", label: "오늘 휴가 되돌리기" }
+    : lvToday && lvToday.kind === "full" ? { value: "leaves", label: "휴가 일정 보기" }
+      : { value: "leave", label: "오늘 휴가로" };
   const more = el("button", { class: "tb sq mgr-more", attrs: { type: "button", "aria-label": "업무 매니저 메뉴", "aria-haspopup": "menu" } }, icon("i-dots"));
   more.addEventListener("click", async (e) => {
     e.stopPropagation();
     const v = await app.pickMenu(more, [
-      { value: "dayoff", label: l.dayOff ? "쉬는 날 되돌리기" : "오늘은 쉬는 날로" },
+      leaveItem,
       { value: "settings", label: "말투·근무 시간 설정" },
     ], null, { width: 200, label: "업무 매니저", plain: true });
-    if (v === "dayoff") {
-      const cur = readLocal(state.today);
-      cur.dayOff = !cur.dayOff; writeLocal(cur);
-      app.toast(cur.dayOff ? "오늘은 쉬는 날로 했습니다" : "쉬는 날을 되돌렸습니다");
-      app.render();
-    } else if (v === "settings") {
+    if (v === "leave") {
+      saveLeaves([...rawLeaves(), { id: crypto.randomUUID(), start: state.today, end: state.today, kind: "full", memo: "" }]);
+      app.toast("오늘을 휴가로 등록했습니다");
+    } else if (v === "unleave") {
+      saveLeaves(rawLeaves().filter((x) => !(x.kind === "full" && x.start === state.today && (x.end || x.start) === state.today)));
+      app.toast("오늘 휴가를 되돌렸습니다");
+    } else if (v === "settings" || v === "leaves") {
       app.setView("settings");
-      requestAnimationFrame(() => document.getElementById("mgr-set")?.scrollIntoView({ block: "start" }));
+      const id = v === "leaves" ? "leave-set" : "mgr-set";
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
     }
   });
   return el("div", { class: "mgr", attrs: { role: "status", "aria-live": "polite" } },
@@ -126,12 +136,15 @@ export function renderTidy() {
     return;
   }
   T.focus = cur.id;
+  const lv = c.ag.leave && c.ag.leave.phase === "before" ? c.ag.leave : null; // 휴가 전(18.12)
+  const pre = lv && cur.dueDate > state.today;
   const over = cur.dueDate < state.today;
   const late = !over && cur.dueTime && timeMin(cur.dueTime) <= nowMin(); // 오늘 마감 시간이 지남(v4.14)
   const idx = Math.min(T.total, Math.max(1, T.total - queue.length + 1));
   const card = el("div", { class: "tdy-card" },
     el("div", { class: "tdy-top" },
-      el("span", { class: "td-tag " + (over || late ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : late ? "시간 초과" : "오늘 마감" }),
+      el("span", { class: "td-tag " + (over || late ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : late ? "시간 초과"
+        : pre ? (cur.dueDate < lv.returnDay ? "휴가 중 마감" : "복귀 직후 마감") : "오늘 마감" }),
       el("span", { class: "tdy-n", text: `${idx} / ${Math.max(T.total, idx)}` })),
     el("button", { class: "tdy-ttl", text: cur.title, attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => app.openDetail(cur.id) } }),
     el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${dueText(cur.dueDate, cur.dueTime)}` }));
@@ -143,14 +156,18 @@ export function renderTidy() {
   acts.append(el("button", { class: "tb pri tdy-big", text: "완료 처리", attrs: { type: "button" },
     on: { click: () => done("done", tidyLine("done", { quiet, arg: T.doneN++ }), () => app.toggleDone(cur)) } }));
 
-  acts.append(el("button", { class: "tb tdy-big", text: "날짜 옮기기", attrs: { type: "button", "aria-expanded": String(T.open === "due") }, on: { click: () => toggleOpen("due") } }));
-  if (T.open === "due") {
+  const move = (d) => {
+    // 같은 날로는 옮긴 것이 아니므로 "옮겼다"고 하지 않는다(18.5 오해 방지)
+    if (d === cur.dueDate) { T.said = tidyLine("same", { quiet, arg: md(d) }); T.lastKind = "same"; renderTidy(); return; }
+    done("move", tidyLine("move", { quiet, arg: md(d) }), () => { app.setDue(cur, d); app.render(); });
+  };
+  if (lv) {
+    // 휴가 전: [날짜 옮기기] 대신 휴가 전 마지막 근무일 / 복귀일
+    if (cur.dueDate !== lv.lastDay) acts.append(el("button", { class: "tb tdy-big", text: `휴가 전으로 당기기 · ${mdw(lv.lastDay)}`, attrs: { type: "button" }, on: { click: () => move(lv.lastDay) } }));
+    if (cur.dueDate !== lv.returnDay) acts.append(el("button", { class: "tb tdy-big", text: `복귀 후로 옮기기 · ${mdw(lv.returnDay)}`, attrs: { type: "button" }, on: { click: () => move(lv.returnDay) } }));
+  } else acts.append(el("button", { class: "tb tdy-big", text: "날짜 옮기기", attrs: { type: "button", "aria-expanded": String(T.open === "due") }, on: { click: () => toggleOpen("due") } }));
+  if (!lv && T.open === "due") {
     const box = el("div", { class: "tdy-sub" });
-    const move = (d) => {
-      // 같은 날로는 옮긴 것이 아니므로 "옮겼다"고 하지 않는다(18.5 오해 방지)
-      if (d === cur.dueDate) { T.said = tidyLine("same", { quiet, arg: md(d) }); T.lastKind = "same"; renderTidy(); return; }
-      done("move", tidyLine("move", { quiet, arg: md(d) }), () => { app.setDue(cur, d); app.render(); });
-    };
     moveChoices(state.today, addDays).forEach(([label, d]) =>
       box.append(el("button", { class: "tb sm", text: `${label} ${md(d)}`, attrs: { type: "button" }, on: { click: () => move(d) } })));
     const other = el("button", { class: "tb sm", text: "날짜 고르기", attrs: { type: "button", "aria-haspopup": "dialog" } });
@@ -222,7 +239,82 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
     setRow("말투", segs),
     setRow("근무 시간", el("div", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { class: "tilde", text: "~", attrs: { "aria-hidden": "true" } }), sel("근무 끝", hours(15, 22), p.end, "end"))),
     desc("'오늘' 블록에서 오늘 마감·마감 초과인 주간 업무를 챙기고, 완료 처리·날짜 옮기기·회신 대기 중에서 고르게 돕습니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
-    desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'와 '쉬는 날'은 이 기기에만 기억합니다."));
+    desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'는 이 기기에만 기억합니다."));
   card.id = "mgr-set";
+  return card;
+}
+
+// ── 휴가 일정 (18.12): settings.leaves, 모든 기기에 같이 적용 ──
+const rawLeaves = () => (Array.isArray(app.state.data.settings.leaves) ? app.state.data.settings.leaves.slice() : []);
+function saveLeaves(list) {
+  const s = app.state.data.settings;
+  s.leaves = readLeaves({ leaves: list }); // 바로잡고 시작일 순으로
+  s.updatedAt = new Date().toISOString();
+  app.changed(); app.render();
+}
+const LEAVE_KIND = { full: "종일", am: "오전 반차", pm: "오후 반차" };
+let leaveEditId = null; // 수정 중인 휴가
+
+export function leaveSettingsCard({ setCard, desc }) {
+  const { state } = app;
+  const list = readLeaves(state.data.settings);
+  const editing = list.find((l) => l.id === leaveEditId) || null;
+  if (!editing) leaveEditId = null;
+  const span = (l) => (l.start === l.end ? mdw(l.start) : `${mdw(l.start)} ~ ${mdw(l.end)}`);
+
+  // 입력: 시작일 · 끝일 · 종류 · 메모 · [추가]/[저장]
+  const start = app.dateField("lv-start", editing ? editing.start : "", { label: "시작일 고르기" });
+  const end = app.dateField("lv-end", editing ? editing.end : "", { label: "끝일 고르기" });
+  start.input.placeholder = "시작일"; end.input.placeholder = "끝일(하루면 비움)";
+  start.input.setAttribute("aria-label", "휴가 시작일"); end.input.setAttribute("aria-label", "휴가 끝일");
+  let kind = editing ? editing.kind : "full";
+  const kinds = el("div", { class: "segs fsegs", attrs: { role: "radiogroup", "aria-label": "휴가 종류" } },
+    ...Object.entries(LEAVE_KIND).map(([v, l]) => {
+      const r = el("input", { attrs: { type: "radio", name: "lv-kind", value: v } });
+      r.checked = v === kind;
+      r.addEventListener("change", () => {
+        kind = v;
+        kinds.querySelectorAll(".seg").forEach((x) => x.classList.toggle("on", x.querySelector("input").checked));
+        end.hidden = v !== "full"; // 반차는 하루
+      });
+      return el("label", { class: "seg" + (v === kind ? " on" : "") }, r, el("span", { text: l }));
+    }));
+  end.hidden = kind !== "full";
+  const memo = el("input", { class: "setinput lv-memo", attrs: { type: "text", maxlength: "60", placeholder: "메모(선택)", "aria-label": "휴가 메모", value: editing ? editing.memo : "" } });
+  const submit = () => {
+    const s = app.normDate(start.input.value);
+    if (!s) { app.toast("시작일을 9.25 또는 2026-09-25처럼 입력하세요"); start.input.focus(); return; }
+    let e = kind === "full" ? (end.input.value.trim() ? app.normDate(end.input.value) : s) : s;
+    if (!e) { app.toast("끝일을 읽지 못했습니다. 9.25 또는 2026-09-25처럼 입력하세요"); end.input.focus(); return; }
+    const item = { id: editing ? editing.id : crypto.randomUUID(), start: s, end: e, kind, memo: memo.value.trim() };
+    leaveEditId = null;
+    saveLeaves(editing ? rawLeaves().map((x) => (x.id === editing.id ? item : x)) : [...rawLeaves(), item]);
+    app.toast(editing ? "휴가를 수정했습니다" : "휴가를 추가했습니다");
+  };
+  memo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); submit(); } });
+  const form = el("div", { class: "lv-form" },
+    el("div", { class: "lv-dates" }, start, end), kinds, memo,
+    el("div", { class: "lv-acts" },
+      editing ? el("button", { class: "tb", text: "취소", attrs: { type: "button" }, on: { click: () => { leaveEditId = null; app.render(); } } }) : null,
+      el("button", { class: "tb pri", text: editing ? "저장" : "휴가 추가", attrs: { type: "button" }, on: { click: submit } })));
+
+  const row = (l) => el("li", { class: "lv-row" + (l.id === leaveEditId ? " on" : "") },
+    el("div", { class: "lv-txt" }, el("b", { text: span(l) }), el("span", { text: [LEAVE_KIND[l.kind], l.memo].filter(Boolean).join(" · ") })),
+    el("button", { class: "tb sm ghost", text: "수정", attrs: { type: "button", "aria-label": `${span(l)} 휴가 수정` }, on: { click: () => { leaveEditId = l.id; app.render(); requestAnimationFrame(() => document.getElementById("leave-set")?.scrollIntoView({ block: "start" })); } } }),
+    el("button", { class: "tb sm ghost danger", text: "삭제", attrs: { type: "button", "aria-label": `${span(l)} 휴가 삭제` }, on: { click: async () => {
+      const ok = await app.dialog({ title: "휴가를 삭제할까요?", body: `${span(l)} ${LEAVE_KIND[l.kind]}`, actions: [{ label: "취소", value: false }, { label: "삭제", value: true, primary: true, danger: true }] });
+      if (!ok) return;
+      if (leaveEditId === l.id) leaveEditId = null;
+      saveLeaves(rawLeaves().filter((x) => (x.id || `${x.start}_${x.kind || "full"}`) !== l.id));
+      app.toast("휴가를 삭제했습니다");
+    } } }));
+  const coming = list.filter((l) => l.end >= state.today), past = list.filter((l) => l.end < state.today).reverse();
+  const card = setCard("휴가 일정",
+    coming.length ? el("ul", { class: "lv-list" }, ...coming.map(row)) : el("p", { class: "setdesc", text: "다가오는 휴가가 없습니다." }),
+    past.length ? el("details", { class: "lv-past" }, el("summary", { text: `지난 휴가 ${past.length}건` }), el("ul", { class: "lv-list" }, ...past.map(row))) : null,
+    form,
+    desc("휴가 시작 3근무일 전부터 업무 매니저가 휴가 중·복귀 직후 마감인 업무를 정리하게 돕고, 휴가 중에는 재촉하지 않고, 복귀 첫날에는 밀린 마감과 회신 대기를 짚어 줍니다. 휴가일은 날짜 줄의 빨간 점과 '직전 미수행'에서 뺍니다."),
+    desc("휴가 일정은 연결된 다른 기기에도 같이 적용됩니다. 공휴일은 고려하지 않습니다."));
+  card.id = "leave-set";
   return card;
 }

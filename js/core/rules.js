@@ -1,8 +1,9 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=64";
-import { timeMin } from "./due.js?v=64";
+} from "./dates.js?v=65";
+import { timeMin } from "./due.js?v=65";
+import { readLeaves, workdayKeys } from "./leave.js?v=65";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -201,10 +202,22 @@ export function prevCycleWeek(task, weeks, weekId) {
   return prior.find((w) => isVisible(task, w)) || null;
 }
 
-/** 직전 해당 주차에 수행하지 않았는지. 직전 해당 주차가 없으면 false. */
+/**
+ * 휴가를 뺀 수행 여부(18.12): 매일 주기는 그 주 근무일(종일 휴가가 아닌 평일)만 체크했으면 수행,
+ * 매주·격주·매월은 그 주 근무일이 하루도 없으면 수행 대상이 아니다(수행으로 본다).
+ */
+export function doneExceptLeave(task, entry, weekId, leaves) {
+  if (task.type !== "recurring" || !leaves || !leaves.length) return isStruck(task, entry);
+  const days = workdayKeys(leaves, weekId);
+  if (!days.length) return true;
+  if (task.cycle === "daily") { const c = (entry && entry.checks) || {}; return days.every((k) => c[k] === true); }
+  return isStruck(task, entry);
+}
+
+/** 직전 해당 주차에 수행하지 않았는지. 직전 해당 주차가 없으면 false. 휴가일은 수행 대상에서 뺀다. */
 export function missedPrev(task, data, weekId) {
   const w = prevCycleWeek(task, data.weeks || [], weekId);
   if (!w) return false;
   const e = (data.entries || {})[entryKey(task.id, w)];
-  return !isStruck(task, e && !e.deleted ? e : undefined);
+  return !doneExceptLeave(task, e && !e.deleted ? e : undefined, w, readLeaves(data.settings));
 }

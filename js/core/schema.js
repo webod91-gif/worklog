@@ -88,6 +88,7 @@ export function validateBackup(raw) {
   ensure(d.weeks.every(date), "주차");
   ensure(new Set(d.weeks).size === d.weeks.length, "중복 주차");
   ensure(d.settings.departments.every(x => typeof x === "string"), "요청부서");
+  ensure(d.settings.leaves === undefined || (Array.isArray(d.settings.leaves) && d.settings.leaves.every(l => record(l) && date(l.start) && date(l.end) && ["full","am","pm"].includes(l.kind))), "휴가 일정");
   const ids = new Set();
   const statuses = { project:["active","hold","done"], recurring:["active","stopped"], adhoc:["todo","doing","waiting","done"] };
   for (const t of d.tasks) {

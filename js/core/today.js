@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=66";
-import { isVisible, entryKey } from "./rules.js?v=66";
-import { dueSortKey } from "./due.js?v=66";
-import { readLeaves, leaveOn, leavePhase, nextWork } from "./leave.js?v=66";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=67";
+import { isVisible, entryKey } from "./rules.js?v=67";
+import { dueSortKey } from "./due.js?v=67";
+import { readLeaves, leaveOn, leavePhase, nextWork } from "./leave.js?v=67";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -22,17 +22,17 @@ export function fridayOf(day) {
  * 오늘 기준 묶음.
  * - recurringDaily / recurringToday: 오늘 체크할 매일 업무, 수행 요일을 오늘로 정해 두고 이번 주 아직 안 한 업무
  * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감(마감 시간 순)·마감 초과(회신 대기 포함 — '오늘' 목록용)
- * - dueToday / overdue: 위에서 회신 대기를 뺀 것(매니저가 챙길 업무). overdue는 오래된 순
+ * - dueToday / overdue: 매니저가 챙길 업무 — 위와 같다. 마감이 온 업무는 회신 대기여도 내 마감이라 챙긴다(v4.14, 사용자 결정).
+ *   overdue는 오래된 순. 마감이 아직인 회신 대기는 재촉하지 않는다(dueNext·weekLeft에서 뺀다)
  * - waitingOld: 회신 대기 7일 이상
  * - dueNext: 다음 근무일 마감(회신 대기 제외)
  * - weekLeft: 오늘 다음부터 이번 주 금요일까지 마감인 업무 수(회신 대기 제외)
- * - waitingDue: 오늘 마감이거나 마감이 지난 회신 대기 업무 수('오늘' 목록에는 '회신 대기'로 보임)
- * - resolvedToday: 오늘 완료했거나, 오늘 마감을 옮겼거나, 오늘 회신 대기로 둔 주간 업무가 있는지
+ * - resolvedToday: 오늘 완료했거나 오늘 마감을 옮긴 주간 업무가 있는지(회신 대기로 바꾼 것은 정리가 아니다)
  * 휴가(18.12, v4.14):
  * - leaveToday: 오늘의 휴가(종일·반차) 또는 null / leave: 휴가 시점(core/leave.js leavePhase) 또는 null
- * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 다음 근무일인 미완료(회신 대기 제외).
+ * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 다음 근무일인 미완료(회신 대기 포함).
  *   휴가 전 시점에 [복귀 후로 옮기기]로 마감을 복귀일로 옮긴 업무는 이미 정한 것으로 보고 뺀다
- * - backOverdue / backWaiting: 복귀 첫날, 휴가 중 마감이 지난 업무 수 / 휴가 전부터 회신 대기였던 업무 수
+ * - backOverdue / backWaiting: 복귀 첫날, 휴가 중 마감이 지난 업무 수 / 휴가 전부터 회신 대기였던 업무 수(앞에 센 것 제외)
  */
 export function todayAgenda(data, today) {
   const weekId = weekIdOf(today);
@@ -66,25 +66,25 @@ export function todayAgenda(data, today) {
       const h = (t.dueHistory || [])[(t.dueHistory || []).length - 1];
       return !!h && t.dueDate === leave.returnDay && h.to === leave.returnDay && h.from !== h.to && !!h.changedAt && todayStr(new Date(h.changedAt)) >= leave.preStart;
     };
-    preLeave = open.filter((t) => active(t) && t.dueDate > leave.lastDay && t.dueDate <= until && !decided(t))
+    preLeave = open.filter((t) => t.dueDate > leave.lastDay && t.dueDate <= until && !decided(t))
       .sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : 1));
   }
   if (leave && leave.phase === "return") {
-    backOverdue = overdueAll.filter((t) => active(t) && t.dueDate >= leave.start).length;
-    backWaiting = visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && t.waitingSince < leave.start).length;
+    const back = overdueAll.filter((t) => t.dueDate >= leave.start);
+    backOverdue = back.length;
+    backWaiting = visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && t.waitingSince < leave.start && !back.includes(t)).length;
   }
   return {
     leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting,
     today, weekId, dk, weekend,
     recurringDaily, recurringToday,
     dueTodayAll, overdueAll,
-    dueToday: dueTodayAll.filter(active),
-    overdue: overdueAll.filter(active),
+    dueToday: dueTodayAll,
+    overdue: overdueAll,
     waitingOld: visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && diffDays(t.waitingSince, today) >= 7)
       .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : 1)),
     dueNext: open.filter((t) => active(t) && t.dueDate === next),
     weekLeft: open.filter((t) => active(t) && t.dueDate > today && t.dueDate <= fri).length,
-    waitingDue: [...dueTodayAll, ...overdueAll].filter((t) => !active(t)).length,
-    resolvedToday: adhocAll.some((t) => t.doneDate === today || t.waitingSince === today || changedToday(t)),
+    resolvedToday: adhocAll.some((t) => t.doneDate === today || changedToday(t)),
   };
 }

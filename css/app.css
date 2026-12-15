@@ -1024,7 +1024,6 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .td-tag{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
 .td-tag.ct{background:var(--cb);color:var(--ct)}
 .td-tag.seal{background:var(--sb);color:var(--seal)}
-.td-tag.wait{background:var(--hover);color:var(--pencil);font-weight:500}
 .td-more{border:0;background:none;color:var(--fp-t);font:inherit;font-size:13px;font-weight:600;padding:10px 0;cursor:pointer}
 @container wk (max-width:860px){
   .p3 .col.current{padding-left:0;padding-right:0}
@@ -1347,6 +1346,8 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 
 /* ── 업무 매니저 (18장): '오늘' 블록 안 한 줄 + [정리하기] ── */
 .mgr{display:flex;align-items:flex-start;gap:12px;margin:2px 0 8px;padding:12px 12px 12px 14px;background:var(--tint);border-radius:14px}
+.mgr.lv{background:var(--select);box-shadow:inset 0 0 0 1.5px var(--fp)}
+.mgr.lv .mtx > p:first-child{font-weight:600}
 .mav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--select);display:grid;place-items:center;color:var(--graphic)}
 .mav svg.i{width:18px;height:18px;stroke-width:1.6}
 .mtx{flex:1;min-width:0;padding-top:5px}

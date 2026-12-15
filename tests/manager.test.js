@@ -15,7 +15,7 @@ const at = (h, m = 0) => h * 60 + m;
 function sample() {
   return data([
     adhoc("a1", "2026-12-10"), adhoc("a2", "2026-12-10", "doing"), adhoc("a3", "2026-12-08"),
-    adhoc("a4", "2026-12-09", "waiting", { waitingSince: "2026-12-01", waitingFor: "의견" }),
+    adhoc("a4", "2026-12-30", "waiting", { waitingSince: "2026-12-01", waitingFor: "의견" }),
     adhoc("a5", "2026-12-11"), adhoc("a6", "2026-12-16"), adhoc("a7", null),
     { id: "r1", type: "recurring", title: "일일", cycle: "daily", startDate: "2026-12-01", status: "active" },
     { id: "r2", type: "recurring", title: "주간", cycle: "weekly", weekday: "thu", startDate: "2026-12-01", status: "active" },
@@ -29,11 +29,10 @@ test("기본 설정: 보통·09:00~18:00, 잘못된 근무 시간은 기본값",
   assert.equal(toMin("25:00"), null);
 });
 
-test("오늘 묶음: 회신 대기·마감 미정은 매니저 대상이 아니다(시나리오 43)", () => {
+test("오늘 묶음: 마감이 아직인 회신 대기·마감 미정은 매니저 대상이 아니다(시나리오 43)", () => {
   const ag = todayAgenda(sample(), "2026-12-10");
   assert.deepEqual(ag.dueToday.map((t) => t.id), ["a1", "a2"]);
   assert.deepEqual(ag.overdue.map((t) => t.id), ["a3"]);
-  assert.deepEqual(ag.overdueAll.map((t) => t.id), ["a3", "a4"]); // '오늘' 목록에는 그대로 보인다
   assert.deepEqual(ag.waitingOld.map((t) => t.id), ["a4"]);
   assert.deepEqual(ag.dueNext.map((t) => t.id), ["a5"]);
   assert.deepEqual(ag.recurringDaily.map((t) => t.id), ["r1"]);
@@ -84,9 +83,6 @@ test("시나리오 42: 모두 처리하면 '모두 정리', 시각에 맞는 인
   const a3 = d.tasks.find((t) => t.id === "a3");
   a3.dueHistory = [{ from: "2026-12-08", to: "2026-12-11", changedAt: now }];
   a3.dueDate = "2026-12-11";
-  // 회신 대기 a4(마감 12/9)가 '오늘' 목록에 남아 있으면 그 건수를 함께 말한다
-  assert.equal(managerSays(todayAgenda(d, "2026-12-10"), { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 남은 1건은 회신을 기다리는 업무예요.");
-  d.tasks.find((t) => t.id === "a4").dueDate = null;
   const ag = todayAgenda(d, "2026-12-10");
   assert.equal(ag.resolvedToday, true);
   assert.equal(managerSays(ag, { now: at(10), prefs: P }).text, "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
@@ -173,4 +169,8 @@ test("정리하기 끝 화면: 미루거나 건너뛰면 '모두 정리'라 하�
   assert.deepEqual(tidyEnd({ snoozedAt: [930], skipped: 1 }).notes, ["15:30에 1건 다시 볼게요.", "건너뛴 업무 1건은 '오늘' 목록에 남아 있어요."]);
   assert.deepEqual(tidyEnd({ acted: 2, quiet: true }), { title: "오늘 마감 모두 정리", notes: [] });
   assert.equal(tidyEnd({ skipped: 1, quiet: true }).title, "이번 정리 끝");
+});
+
+test("정리하기 끝: 정했지만 마감이 온 업무가 남으면 '모두 정리'라 하지 않는다", () => {
+  assert.deepEqual(tidyEnd({ acted: 2, pending: 1 }), { title: "이번에 볼 업무는 다 봤어요.", notes: ["마감이 온 업무 1건은 '오늘' 목록에 남아 있어요."] });
 });

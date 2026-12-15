@@ -1,7 +1,7 @@
 // 휴가 일정 (순수 함수). CLAUDE.md 18.12 (v4.14)
 // settings.leaves = [{ id, start, end, kind: "full" | "am" | "pm", memo }]. 반차는 start = end.
 // 근무일 = 월~금 중 종일 휴가가 아닌 날. 반차는 근무일로 친다. 공휴일은 고려하지 않는다.
-import { addDays, weekdayKey, md, toDate } from "./dates.js?v=66";
+import { addDays, weekdayKey, md, toDate } from "./dates.js?v=67";
 
 const KINDS = ["full", "am", "pm"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,6 +78,7 @@ export const PRE_DAYS = 3; // 휴가 시작 3근무일 전부터
 /**
  * 오늘이 휴가의 어느 시점인지. (18.12) 휴가 중 > 복귀 첫날 > 휴가 전 순서로 본다.
  * → null 또는 { phase: "during" | "return" | "before", start, end, lastDay, returnDay, preStart, memo }
+ *   before에는 workLeft(오늘부터 휴가 전 마지막 근무일까지 근무일 수, 오늘 포함)도 있다
  *   preStart: 휴가 전 시점이 시작되는 날(이날부터 마감을 옮긴 업무는 다시 묻지 않는다)
  */
 export function leavePhase(leaves, today) {
@@ -93,7 +94,7 @@ export function leavePhase(leaves, today) {
   if (back) return { phase: "return", ...withPre(back) };
   if (!isWorkday(leaves, today)) return null;
   const pre = blocks.find((b) => today <= b.lastDay && workdaysBetween(leaves, today, b.lastDay) <= PRE_DAYS);
-  return pre ? { phase: "before", ...withPre(pre) } : null;
+  return pre ? { phase: "before", ...withPre(pre), workLeft: workdaysBetween(leaves, today, pre.lastDay) } : null;
 }
 
 /**

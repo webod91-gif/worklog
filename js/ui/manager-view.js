@@ -3,16 +3,16 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=67";
-import { el, icon } from "./dom.js?v=67";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=67";
-import { todayAgenda } from "../core/today.js?v=67";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=67";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=67";
-import { applyStatus } from "../core/rules.js?v=67";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=67";
-import { lsKey } from "../config.js?v=67";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=67";
+import { app } from "./app.js?v=68";
+import { el, icon } from "./dom.js?v=68";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=68";
+import { todayAgenda } from "../core/today.js?v=68";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=68";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=68";
+import { applyStatus } from "../core/rules.js?v=68";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=68";
+import { lsKey } from "../config.js?v=68";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=68";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -131,7 +131,7 @@ export function renderTidy() {
       acted: T.acted, pending: c.say.decide.filter((t) => T.handled.has(t.id)).length, quiet,
     });
     // 마지막 동작 반응은 실제로 정리한 동작(완료·날짜·회신 대기)일 때만. 미룸·건너뜀은 끝 화면 문구와 겹친다
-    const last = ["done", "move", "wait"].includes(T.lastKind) ? T.said : null;
+    const last = ["done", "move", "wait", "keep"].includes(T.lastKind) ? T.said : null;
     fillPanel(head, [say(last),
       el("div", { class: "tdy-fin" }, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
       el("div", { class: "tdy-acts" }, el("button", { class: "tb pri tdy-big", text: "닫기", attrs: { type: "button" }, on: { click: () => closePanel() } }))]);
@@ -164,6 +164,13 @@ export function renderTidy() {
     if (d === cur.dueDate) { T.said = tidyLine("same", { quiet, arg: md(d) }); T.lastKind = "same"; renderTidy(); return; }
     done("move", tidyLine("move", { quiet, arg: md(d) }), () => { app.setDue(cur, d); app.render(); });
   };
+  if (pre) {
+    // 휴가 전: 마감일 그대로 두기(다른 사람이 처리하거나 날짜를 따로 정해 둔 경우) — 이 휴가 동안 다시 묻지 않는다
+    acts.append(el("button", { class: "tb tdy-big", text: "그대로 두기", attrs: { type: "button" },
+      on: { click: () => done("keep", tidyLine("keep", { quiet }), () => {
+        saveLeaves(rawLeaves().map((x) => ((x.id || `${x.start}_${x.kind || "full"}`) === lv.id ? { ...x, keep: [...new Set([...(x.keep || []), cur.id])] } : x)));
+      }) } }));
+  }
   if (lv) {
     // 휴가 전: [날짜 옮기기] 대신 휴가 전 마지막 근무일 / 복귀일
     if (cur.dueDate !== lv.lastDay) acts.append(el("button", { class: "tb tdy-big", text: `휴가 전으로 당기기 · ${mdw(lv.lastDay)}`, attrs: { type: "button" }, on: { click: () => move(lv.lastDay) } }));
@@ -290,7 +297,7 @@ export function leaveSettingsCard({ setCard, desc }) {
     if (!s) { app.toast("시작일을 9.25 또는 2026-09-25처럼 입력하세요"); start.input.focus(); return; }
     let e = kind === "full" ? (end.input.value.trim() ? app.normDate(end.input.value) : s) : s;
     if (!e) { app.toast("끝일을 읽지 못했습니다. 9.25 또는 2026-09-25처럼 입력하세요"); end.input.focus(); return; }
-    const item = { id: editing ? editing.id : crypto.randomUUID(), start: s, end: e, kind, memo: memo.value.trim() };
+    const item = { id: editing ? editing.id : crypto.randomUUID(), start: s, end: e, kind, memo: memo.value.trim(), ...(editing && editing.keep ? { keep: editing.keep } : {}) };
     leaveEditId = null;
     saveLeaves(editing ? rawLeaves().map((x) => (x.id === editing.id ? item : x)) : [...rawLeaves(), item]);
     app.toast(editing ? "휴가를 수정했습니다" : "휴가를 추가했습니다");

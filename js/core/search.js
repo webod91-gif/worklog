@@ -1,6 +1,6 @@
 // 업무 이력 검색 (순수 함수). CLAUDE.md 6장.
-import { thursdayInfo, weekIdOf } from "./dates.js?v=65";
-import { deferralCount } from "./rules.js?v=65";
+import { thursdayInfo, weekIdOf } from "./dates.js?v=66";
+import { deferralCount } from "./rules.js?v=66";
 
 const FIELD_LABEL = {
   title: "제목",

@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=65";
-import { isVisible, entryKey } from "./rules.js?v=65";
-import { dueSortKey } from "./due.js?v=65";
-import { readLeaves, leaveOn, leavePhase, nextWork } from "./leave.js?v=65";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=66";
+import { isVisible, entryKey } from "./rules.js?v=66";
+import { dueSortKey } from "./due.js?v=66";
+import { readLeaves, leaveOn, leavePhase, nextWork } from "./leave.js?v=66";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -26,6 +26,7 @@ export function fridayOf(day) {
  * - waitingOld: 회신 대기 7일 이상
  * - dueNext: 다음 근무일 마감(회신 대기 제외)
  * - weekLeft: 오늘 다음부터 이번 주 금요일까지 마감인 업무 수(회신 대기 제외)
+ * - waitingDue: 오늘 마감이거나 마감이 지난 회신 대기 업무 수('오늘' 목록에는 '회신 대기'로 보임)
  * - resolvedToday: 오늘 완료했거나, 오늘 마감을 옮겼거나, 오늘 회신 대기로 둔 주간 업무가 있는지
  * 휴가(18.12, v4.14):
  * - leaveToday: 오늘의 휴가(종일·반차) 또는 null / leave: 휴가 시점(core/leave.js leavePhase) 또는 null
@@ -83,6 +84,7 @@ export function todayAgenda(data, today) {
       .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : 1)),
     dueNext: open.filter((t) => active(t) && t.dueDate === next),
     weekLeft: open.filter((t) => active(t) && t.dueDate > today && t.dueDate <= fri).length,
+    waitingDue: [...dueTodayAll, ...overdueAll].filter((t) => !active(t)).length,
     resolvedToday: adhocAll.some((t) => t.doneDate === today || t.waitingSince === today || changedToday(t)),
   };
 }

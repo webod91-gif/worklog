@@ -1,7 +1,8 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=63";
-import { isVisible, entryKey } from "./rules.js?v=63";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=64";
+import { isVisible, entryKey } from "./rules.js?v=64";
+import { dueSortKey } from "./due.js?v=64";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -19,7 +20,7 @@ export function fridayOf(day) {
 /**
  * 오늘 기준 묶음.
  * - recurringDaily / recurringToday: 오늘 체크할 매일 업무, 수행 요일을 오늘로 정해 두고 이번 주 아직 안 한 업무
- * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감·마감 초과(회신 대기 포함 — '오늘' 목록용)
+ * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감(마감 시간 순)·마감 초과(회신 대기 포함 — '오늘' 목록용)
  * - dueToday / overdue: 위에서 회신 대기를 뺀 것(매니저가 챙길 업무). overdue는 오래된 순
  * - waitingOld: 회신 대기 7일 이상
  * - dueNext: 다음 근무일 마감(회신 대기 제외)
@@ -39,7 +40,8 @@ export function todayAgenda(data, today) {
 
   const open = visible("adhoc").filter((t) => t.status !== "done" && t.dueDate);
   const byDue = (a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0);
-  const dueTodayAll = open.filter((t) => t.dueDate === today);
+  // 오늘 마감은 이른 마감 시간 먼저, 시간 없는 업무는 뒤(v4.14)
+  const dueTodayAll = open.filter((t) => t.dueDate === today).sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : 0));
   const overdueAll = open.filter((t) => t.dueDate < today).sort(byDue);
   const active = (t) => t.status !== "waiting";
   const next = nextWorkday(today);

@@ -97,6 +97,7 @@ export function validateBackup(raw) {
     ensure(["memo","department","waitingFor"].every(k => textOrEmpty(t[k])), "업무 텍스트");
     ensure(["targetDate","dueDate","doneDate","doneWeek","waitingSince","stoppedDate","stoppedWeek"].every(k => dateOrEmpty(t[k])), "업무 날짜");
     if(t.type === "recurring") ensure(["daily","weekly","biweekly","monthly"].includes(t.cycle) && date(t.startDate), "반복 업무 주기");
+    ensure(t.dueTime == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(t.dueTime), "마감 시간");
     if(t.dueHistory !== undefined) ensure(Array.isArray(t.dueHistory) && t.dueHistory.every(h => record(h) && dateOrEmpty(h.from) && dateOrEmpty(h.to)), "마감 변경 이력");
     ensure(t.deleted === undefined || typeof t.deleted === "boolean", "삭제 상태");
   }

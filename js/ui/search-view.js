@@ -1,11 +1,12 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=63";
-import { el, icon } from "./dom.js?v=63";
-import { search } from "../core/search.js?v=63";
-import { md } from "../core/dates.js?v=63";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=63";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=63";
+import { app } from "./app.js?v=64";
+import { el, icon } from "./dom.js?v=64";
+import { search } from "../core/search.js?v=64";
+import { md } from "../core/dates.js?v=64";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=64";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=64";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=64";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "미완료"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];
@@ -170,7 +171,7 @@ function resultItem(r, keyword) {
   const struck = t.type === "recurring" ? t.status === "stopped" : t.status === "done";
   const meta = [`등록 ${md((t.createdAt || "").slice(0, 10) || state.today)}`];
   if (closedDate(t)) meta.push(`${t.status === "stopped" ? "중단" : "완료"} ${md(closedDate(t))}`);
-  if (t.dueDate) meta.push(`마감 ${md(t.dueDate)}`);
+  if (t.dueDate) meta.push(`마감 ${dueText(t.dueDate, t.dueTime)}`);
   if (t.targetDate) meta.push(`목표 ${md(t.targetDate)}`);
   if (t.department) meta.unshift(t.department);
   const titleClick = () => (t.type === "project" ? app.openHistory(t) : app.openEdit(t));

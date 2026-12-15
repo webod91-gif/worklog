@@ -1,10 +1,11 @@
 // 업무↔메모 연결 창 (CLAUDE.md 4.5 "관련 업무 연결").
 // 데스크톱은 가운데 창, 아이폰은 아래에서 올라오는 시트. 검색, 구분별 묶음, 완료·중단 업무는 접어 둔다.
 // 체크하는 즉시 연결·해제되고(저장 위치는 note.relatedTaskIds 하나), 닫을 때 화면을 다시 그린다.
-import { app } from "./app.js?v=63";
-import { el, icon } from "./dom.js?v=63";
-import { md, weekIdOf } from "../core/dates.js?v=63";
-import { NOTE_KIND, dayLabel } from "../core/notes.js?v=63";
+import { app } from "./app.js?v=64";
+import { el, icon } from "./dom.js?v=64";
+import { md, weekIdOf } from "../core/dates.js?v=64";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=64";
+import { NOTE_KIND, dayLabel } from "../core/notes.js?v=64";
 
 const TASK_GROUPS = [["project", "프로젝트", "i-fold"], ["recurring", "반복 업무", "i-rep"], ["adhoc", "주간 업무", "i-list"]];
 const TASK_ST = {
@@ -33,7 +34,7 @@ export function openLinkPicker(o) {
   if (o.kind === "task") {
     rows = state.data.tasks.filter((t) => !t.deleted).map((t) => ({ t, closed: isClosedTask(t) }));
     rows.forEach((r) => o.isLinked(r.t.id) && linkedAtOpen.add(r.t.id));
-    const dueKey = (t) => t.dueDate || t.targetDate || "9999";
+    const dueKey = (t) => (t.dueDate ? dueSortKey(t) : t.targetDate || "9999");
     rows.sort((a, b) => (linkedAtOpen.has(b.t.id) - linkedAtOpen.has(a.t.id)) || (dueKey(a.t) < dueKey(b.t) ? -1 : dueKey(a.t) > dueKey(b.t) ? 1 : 0)
       || ((b.t.createdAt || "") > (a.t.createdAt || "") ? 1 : -1));
   } else {
@@ -70,7 +71,7 @@ export function openLinkPicker(o) {
   function taskRow(t) {
     const on = o.isLinked(t.id);
     const meta = [];
-    if (t.type === "adhoc") { if (t.department) meta.push(t.department); if (t.dueDate) meta.push(`마감 ${md(t.dueDate)}`); }
+    if (t.type === "adhoc") { if (t.department) meta.push(t.department); if (t.dueDate) meta.push(`마감 ${dueText(t.dueDate, t.dueTime)}`); }
     if (t.type === "project" && t.targetDate) meta.push(`목표 ${md(t.targetDate)}`);
     if (t.type === "recurring") meta.push(app.cycleLabel(t));
     const st = (TASK_ST[t.type] || {})[t.status] || "";

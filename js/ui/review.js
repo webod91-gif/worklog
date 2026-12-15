@@ -1,10 +1,10 @@
 // 새 주차를 만들기 전 확인 화면 (CLAUDE.md 5.5). 직전 주차에서 남은 업무를 그 자리에서 처리한다.
 // 여기서 고친 값은 모두 직전 주차 기준으로 저장된다(완료하면 doneWeek = 직전 주차).
-import { app } from "./app.js?v=63";
-import { el, toast } from "./dom.js?v=63";
-import { reviewItems } from "../core/review.js?v=63";
-import { applyStatus, isStruck } from "../core/rules.js?v=63";
-import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=63";
+import { app } from "./app.js?v=64";
+import { el, toast } from "./dom.js?v=64";
+import { reviewItems } from "../core/review.js?v=64";
+import { applyStatus, isStruck } from "../core/rules.js?v=64";
+import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=64";
 
 const CATS = [
   ["progressMissing", "진행을 적지 않은 프로젝트", "지난주 진행이 비어 있습니다."],
@@ -148,7 +148,7 @@ function itemRow(i, t) {
     }
     case "dueImminent": {
       if (t.department) meta.append(el("span", { text: t.department }));
-      meta.append(el("span", { class: "rv-due" }, ...app.dueEls(t.dueDate, t.status === "done")), app.statusBadge(t));
+      meta.append(el("span", { class: "rv-due" }, ...app.dueEls(t.dueDate, t.status === "done", t.dueTime)), app.statusBadge(t));
       const df = app.dateField("due", t.dueDate, { label: "마감일 고르기" });
       const di = df.input;
       di.classList.add("rv-date");

@@ -3,14 +3,15 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=63";
-import { el, icon } from "./dom.js?v=63";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=63";
-import { todayAgenda } from "../core/today.js?v=63";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=63";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=63";
-import { applyStatus } from "../core/rules.js?v=63";
-import { lsKey } from "../config.js?v=63";
+import { app } from "./app.js?v=64";
+import { el, icon } from "./dom.js?v=64";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=64";
+import { todayAgenda } from "../core/today.js?v=64";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=64";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=64";
+import { applyStatus } from "../core/rules.js?v=64";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=64";
+import { lsKey } from "../config.js?v=64";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 쉬는 날. 날짜가 바뀌면 비운다 ──
 const LOCAL_KEY = lsKey("worklog.manager");
@@ -126,13 +127,14 @@ export function renderTidy() {
   }
   T.focus = cur.id;
   const over = cur.dueDate < state.today;
+  const late = !over && cur.dueTime && timeMin(cur.dueTime) <= nowMin(); // 오늘 마감 시간이 지남(v4.14)
   const idx = Math.min(T.total, Math.max(1, T.total - queue.length + 1));
   const card = el("div", { class: "tdy-card" },
     el("div", { class: "tdy-top" },
-      el("span", { class: "td-tag " + (over ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : "오늘 마감" }),
+      el("span", { class: "td-tag " + (over || late ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : late ? "시간 초과" : "오늘 마감" }),
       el("span", { class: "tdy-n", text: `${idx} / ${Math.max(T.total, idx)}` })),
     el("button", { class: "tdy-ttl", text: cur.title, attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => app.openDetail(cur.id) } }),
-    el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${md(cur.dueDate)}` }));
+    el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${dueText(cur.dueDate, cur.dueTime)}` }));
 
   const toggleOpen = (k) => { T.open = T.open === k ? null : k; renderTidy(); if (T.open) expandPanel(); };
   // kind: done·move·wait는 정리(acted)로 센다. later는 미룸이라 세지 않는다

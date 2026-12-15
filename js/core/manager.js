@@ -1,7 +1,7 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey } from "./dates.js?v=62";
+import { diffDays, weekdayKey } from "./dates.js?v=63";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -48,16 +48,16 @@ export function decideList(agenda, now, snooze = {}) {
 
 function countPhrase(decide, today, sep) {
   const over = decide.filter((t) => t.dueDate < today).length, tod = decide.length - over;
-  return [tod && `오늘 마감 ${tod}건`, over && `밀린 업무 ${over}건`].filter(Boolean).join(sep);
+  return [tod && `오늘 마감 ${tod}건`, over && `기한이 지난 업무 ${over}건`].filter(Boolean).join(sep);
 }
 
 /** '꼼꼼히'에서 덧붙이는 한 문장(오래된 회신 대기 → 다음 근무일 마감 → 남은 반복 업무). */
 function extraLine(agenda) {
   const w = agenda.waitingOld[0];
-  if (w) return `회신 대기 ${diffDays(w.waitingSince, agenda.today)}일째인 업무가 있어요. 한 번 확인해 보시겠어요?`;
-  if (agenda.dueNext.length) return `${weekdayKey(agenda.today) === "fri" ? "월요일" : "내일"} 마감 ${agenda.dueNext.length}건도 미리 보세요.`;
+  if (w) return `회신을 기다린 지 ${diffDays(w.waitingSince, agenda.today)}일 된 업무가 있어요.`;
+  if (agenda.dueNext.length) return `${weekdayKey(agenda.today) === "fri" ? "월요일" : "내일"} 마감도 ${agenda.dueNext.length}건 있어요.`;
   const rec = agenda.recurringDaily.length + agenda.recurringToday.length;
-  if (rec) return `반복 업무 ${rec}개도 남았어요.`;
+  if (rec) return `오늘 확인할 반복 업무는 ${rec}개예요.`;
   return "";
 }
 
@@ -76,40 +76,87 @@ export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} })
     extra: prefs.tone === "thorough" && kind !== "weekend" && kind !== "dayoff" ? extraLine(agenda) : "",
   });
   const n = decide.length;
-  if (agenda.weekend) return out("weekend", q ? "주말" : "주말입니다. 월요일에 뵙죠.");
-  if (dayOff) return out("dayoff", q ? "쉬는 날" : "오늘은 쉬는 날로 해 두었어요. 내일 다시 챙길게요.");
+  if (agenda.weekend) return out("weekend", q ? "주말" : "즐거운 주말 보내요!");
+  if (dayOff) return out("dayoff", q ? "쉬는 날" : "오늘은 쉬는 날이에요. 푹 쉬어요!");
   if (n === 0 && snoozed.length) {
     const at = hm(Math.min(...snoozed.map((t) => snooze[t.id])));
-    return out("snoozed", q ? `${at}에 다시 확인` : `알겠습니다. ${at}에 다시 여쭐게요.`);
+    return out("snoozed", q ? `${at}에 다시 확인` : `${at}에 다시 볼게요.`);
   }
   if (n === 0 && agenda.resolvedToday) {
     return out("done", q ? "오늘 마감 모두 정리"
-      : now >= prefs.end - 60 ? "오늘 마감은 모두 정리했습니다. 마음 편히 퇴근하세요."
-        : "오늘 마감은 모두 정리했습니다. 이제 다른 일에 집중하셔도 됩니다.");
+      : now >= prefs.end - 60 ? "오늘 챙길 마감은 모두 정리됐어요. 고생 많았어요!"
+        : "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
   }
   if (n === 0) {
     const w = agenda.weekLeft;
-    return out("none", q ? `오늘 마감 없음${w ? ` · 이번 주 남은 마감 ${w}건` : ""}`
-      : w ? `오늘 마감 업무는 없습니다. 이번 주 남은 마감 ${w}건.` : "오늘은 급한 마감이 없습니다.");
+    return out("none", q ? `챙길 마감 없음${w ? ` · 이번 주 남은 마감 ${w}건` : ""}`
+      : w ? `오늘 챙길 마감은 없어요. 이번 주 남은 마감은 ${w}건이에요.` : "지금 챙길 마감은 없어요.");
   }
   if (q) return out("count", countPhrase(decide, agenda.today, " · "), true);
   const c = countPhrase(decide, agenda.today, ", ");
   const slot = slotOf(now, prefs);
+  // 대사안(docs/MANAGER-VOICE-AND-TONE.md) 기준. 점심·퇴근 후는 시각을 단정하지 않는다
+  // (11시·식후에 "점심시간"은 어색하고, 퇴근을 15시로 둔 사람에게 "늦은 시간"은 틀린 말).
+  // 건수는 회신 대기를 뺀 '마감' 범위로만 말한다(18.5: "남은 일 전부"처럼 들리지 않게).
   const text = {
-    pre: `곧 시작이네요. ${c}입니다.`,
-    morning: `좋은 아침입니다. ${c}이에요. 커피 한 잔 하고 시작하시죠.`,
-    noon: `오전이 거의 끝났어요. 정할 업무가 아직 ${n}건 남았습니다.`,
-    afternoon: `오늘 안에 어려우면 날짜를 옮겨 두는 것도 정리예요. 남은 ${n}건.`,
-    wrap: `퇴근 한 시간 전입니다. 남은 ${n}건, 끝내든 날짜를 옮기든 정해 주세요.`,
-    after: `저도 퇴근하고 싶어요. 남은 ${n}건은 날짜만 옮겨 두고 가셔도 됩니다.`,
+    pre: `근무 시작 전이에요. ${c}이 있어요.`,
+    morning: `좋은 아침이에요! ${c}이 있어요.`,
+    noon: `아직 ${c}이 남아 있어요.`,
+    afternoon: `${c}이 남았어요. 일정에 맞춰 한번 살펴볼까요?`,
+    wrap: `슬슬 퇴근 준비할 시간이네요. 남은 마감 ${n}건, 같이 살펴봐요.`,
+    after: `근무 시간이 지났네요. ${c}이 남아 있어요.`,
   }[slot];
   return out(slot, text, true);
 }
 
-/** 화면을 다시 그려야 하는지 비교할 짧은 열쇠(시간대·건수·미룸이 바뀔 때만 달라진다). */
+/** 화면을 다시 그려야 하는지 비교할 짧은 열쇠. 문구가 같으면 같은 열쇠(다시 읽어 주지 않는다). */
 export function managerKey(said) {
   if (!said) return "off";
-  return `${said.kind}|${said.decide.length}|${said.snoozed.length}|${said.extra}`;
+  return `${said.kind}|${said.decide.length}|${said.snoozed.length}|${said.text}|${said.extra}`;
+}
+
+// ── 정리하기 패널의 말 (18.6). 동작을 실제로 한 뒤에만 쓴다. 조용히는 사실만 ──
+const DONE_LINES = ["와, 하나 끝났다!", "휴, 하나 줄었어요.", "하나 마무리했네요."];
+
+/**
+ * kind: start | done | move | same | wait | later | noLater | skip | undo
+ * arg: done → 이번 정리에서 몇 번째 완료인지(0부터, 같은 반응이 연달아 나오지 않게 돌아가며),
+ *      move·same → "12/16", later → "15:30"
+ */
+export function tidyLine(kind, { quiet = false, arg = "" } = {}) {
+  const L = {
+    start: ["하나씩 살펴볼까요?", ""],
+    done: [DONE_LINES[(+arg || 0) % DONE_LINES.length], "완료 처리함"],
+    move: [`${arg}로 옮겨 뒀어요.`, `마감일 ${arg}`],
+    same: [`마감일이 이미 ${arg}예요. 다른 날을 골라 볼까요?`, `마감일이 이미 ${arg}`],
+    wait: ["이제 회신을 기다리면 되겠네요.", "회신 대기"],
+    later: [`${arg}에 다시 볼게요. 마감일은 그대로예요.`, `${arg}에 다시 확인 · 마감일 그대로`],
+    noLater: ["오늘은 더 미룰 시간이 없어요. 필요하면 날짜를 옮겨 보세요.", "오늘은 미룰 시간 없음"],
+    skip: ["다음 업무를 볼게요.", "건너뜀"],
+    undo: ["완료를 되돌렸어요. 다시 볼게요.", "완료 취소함"],
+  }[kind];
+  return L ? L[quiet ? 1 : 0] : "";
+}
+
+/**
+ * 정리하기 마지막 화면. 미루거나 건너뛴 업무가 남아 있으면 '모두 정리'라 하지 않는다.
+ * snoozedAt: 미룬 업무들의 다시 볼 시각(분), skipped: 건너뛰어 아직 남은 건수,
+ * acted: 이번 정리에서 완료·날짜 옮기기·회신 대기로 처리한 건수
+ */
+export function tidyEnd({ snoozedAt = [], skipped = 0, acted = 0, quiet = false }) {
+  const s = snoozedAt.length;
+  if (!s && !skipped) {
+    if (!acted) return { title: quiet ? "챙길 마감 없음" : "지금 챙길 마감은 없어요.", notes: [] };
+    return { title: quiet ? "오늘 마감 모두 정리" : "오늘 챙길 마감은 모두 정리됐어요.", notes: quiet ? [] : ["고생 많았어요!"] };
+  }
+  const notes = [];
+  if (s) {
+    const at = hm(Math.min(...snoozedAt));
+    notes.push(new Set(snoozedAt).size > 1 ? `가장 빠른 확인 ${at} · 미룬 업무 ${s}건`
+      : quiet ? `${at}에 ${s}건 다시 확인` : `${at}에 ${s}건 다시 볼게요.`);
+  }
+  if (skipped) notes.push(quiet ? `건너뛴 ${skipped}건은 '오늘' 목록에 남음` : `건너뛴 업무 ${skipped}건은 '오늘' 목록에 남아 있어요.`);
+  return { title: quiet ? "이번 정리 끝" : "이번 확인은 여기까지예요.", notes };
 }
 
 /** 날짜 옮기기 빠른 선택지: 내일(금요일 제외) · 이번 주 금요일(월~수) · 다음 주 월요일. [label, date] */

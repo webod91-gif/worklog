@@ -1,34 +1,34 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=62";
+import { SAMPLE_DATA } from "./sample-data.js?v=63";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=62";
+} from "./core/dates.js?v=63";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=62";
-import { search } from "./core/search.js?v=62";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=62";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=62";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=62";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=62";
-import * as C from "./controller.js?v=62";
-import { app } from "./ui/app.js?v=62";
-import { renderReview, startNewWeek } from "./ui/review.js?v=62";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=62";
-import { openHistory } from "./ui/history.js?v=62";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=62";
-import { renderSearch } from "./ui/search-view.js?v=62";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=62";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=62";
-import { openLinkPicker } from "./ui/link-picker.js?v=62";
-import { openGuide } from "./ui/guide.js?v=62";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=62";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=62";
-import { renderReportView } from "./ui/report-view.js?v=62";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=62";
-import { todayAgenda } from "./core/today.js?v=62";
-import { CHANNEL, lsKey } from "./config.js?v=62";
+} from "./core/rules.js?v=63";
+import { search } from "./core/search.js?v=63";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=63";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=63";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=63";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=63";
+import * as C from "./controller.js?v=63";
+import { app } from "./ui/app.js?v=63";
+import { renderReview, startNewWeek } from "./ui/review.js?v=63";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=63";
+import { openHistory } from "./ui/history.js?v=63";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=63";
+import { renderSearch } from "./ui/search-view.js?v=63";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=63";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=63";
+import { openLinkPicker } from "./ui/link-picker.js?v=63";
+import { openGuide } from "./ui/guide.js?v=63";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=63";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=63";
+import { renderReportView } from "./ui/report-view.js?v=63";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, tidyUndone } from "./ui/manager-view.js?v=63";
+import { todayAgenda } from "./core/today.js?v=63";
+import { CHANNEL, lsKey } from "./config.js?v=63";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1019,7 +1019,7 @@ function offerUndo(task, before, msg) {
     const wasDone = task.status === "done";
     Object.assign(task, before, { updatedAt: new Date().toISOString() });
     // 정리하기에서 완료한 뒤 되돌리면 "하나 끝" 같은 완료 반응을 남기지 않는다(18.5 오해 방지)
-    if (state.tidy && wasDone && task.status !== "done") state.tidy.said = "완료를 되돌렸어요. 다시 볼게요.";
+    if (state.tidy && wasDone && task.status !== "done") tidyUndone();
     showStatusChange(task, wasDone);
     toast("되돌렸습니다");
   } } });
@@ -2658,7 +2658,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=62");
+  const m = await import("./ui/note-editor.js?v=63");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

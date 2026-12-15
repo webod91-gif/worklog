@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=67";
-import { isVisible, entryKey } from "./rules.js?v=67";
-import { dueSortKey } from "./due.js?v=67";
-import { readLeaves, leaveOn, leavePhase, nextWork } from "./leave.js?v=67";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=68";
+import { isVisible, entryKey } from "./rules.js?v=68";
+import { dueSortKey } from "./due.js?v=68";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=68";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -30,8 +30,8 @@ export function fridayOf(day) {
  * - resolvedToday: 오늘 완료했거나 오늘 마감을 옮긴 주간 업무가 있는지(회신 대기로 바꾼 것은 정리가 아니다)
  * 휴가(18.12, v4.14):
  * - leaveToday: 오늘의 휴가(종일·반차) 또는 null / leave: 휴가 시점(core/leave.js leavePhase) 또는 null
- * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 다음 근무일인 미완료(회신 대기 포함).
- *   휴가 전 시점에 [복귀 후로 옮기기]로 마감을 복귀일로 옮긴 업무는 이미 정한 것으로 보고 뺀다
+ * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 전(휴가 중)인 미완료(회신 대기 포함).
+ *   복귀 뒤 마감은 다녀와서 하면 되므로 묻지 않는다. [그대로 두기]를 고른 업무(leave.keep)도 뺀다(1.14.3, 사용자 결정)
  * - backOverdue / backWaiting: 복귀 첫날, 휴가 중 마감이 지난 업무 수 / 휴가 전부터 회신 대기였던 업무 수(앞에 센 것 제외)
  */
 export function todayAgenda(data, today) {
@@ -60,13 +60,8 @@ export function todayAgenda(data, today) {
   const leave = leavePhase(leaves, today);
   let preLeave = [], backOverdue = 0, backWaiting = 0;
   if (leave && leave.phase === "before") {
-    const until = nextWork(leaves, leave.returnDay);
-    // [복귀 후로 옮기기]로 이미 정한 업무: 휴가 전 시점에 마감을 복귀일로 옮긴 기록이 마지막이면 다시 묻지 않는다
-    const decided = (t) => {
-      const h = (t.dueHistory || [])[(t.dueHistory || []).length - 1];
-      return !!h && t.dueDate === leave.returnDay && h.to === leave.returnDay && h.from !== h.to && !!h.changedAt && todayStr(new Date(h.changedAt)) >= leave.preStart;
-    };
-    preLeave = open.filter((t) => t.dueDate > leave.lastDay && t.dueDate <= until && !decided(t))
+    const keep = new Set(leave.keep || []);
+    preLeave = open.filter((t) => t.dueDate > leave.lastDay && t.dueDate < leave.returnDay && !keep.has(t.id))
       .sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : 1));
   }
   if (leave && leave.phase === "return") {

@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=67";
-import { timeMin } from "./due.js?v=67";
-import { halfDayPrefs, mdw } from "./leave.js?v=67";
+import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=68";
+import { timeMin } from "./due.js?v=68";
+import { halfDayPrefs, mdw } from "./leave.js?v=68";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -188,6 +188,7 @@ export function tidyLine(kind, { quiet = false, arg = "" } = {}) {
     done: [DONE_LINES[(+arg || 0) % DONE_LINES.length], "완료 처리함"],
     move: [`${arg}로 옮겨 뒀어요.`, `마감일 ${arg}`],
     same: [`마감일이 이미 ${arg}예요. 다른 날을 골라 볼까요?`, `마감일이 이미 ${arg}`],
+    keep: ["마감일 그대로 둘게요. 이 업무는 다시 묻지 않을게요.", "그대로 둠"],
     wait: ["회신 대기로 뒀어요. 마감일은 그대로라 계속 챙길게요.", "회신 대기 · 마감일 그대로"],
     later: [`${arg}에 다시 볼게요. 마감일은 그대로예요.`, `${arg}에 다시 확인 · 마감일 그대로`],
     noLater: ["오늘은 더 미룰 시간이 없어요. 필요하면 날짜를 옮겨 보세요.", "오늘은 미룰 시간 없음"],

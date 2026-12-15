@@ -1,7 +1,7 @@
 // 휴가 일정 (순수 함수). CLAUDE.md 18.12 (v4.14)
 // settings.leaves = [{ id, start, end, kind: "full" | "am" | "pm", memo }]. 반차는 start = end.
 // 근무일 = 월~금 중 종일 휴가가 아닌 날. 반차는 근무일로 친다. 공휴일은 고려하지 않는다.
-import { addDays, weekdayKey, md, toDate } from "./dates.js?v=67";
+import { addDays, weekdayKey, md, toDate } from "./dates.js?v=68";
 
 const KINDS = ["full", "am", "pm"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,7 +21,11 @@ export function readLeaves(settings) {
       let start = l.start, end = l.end || l.start;
       if (end < start) [start, end] = [end, start];
       if (kind !== "full") end = start;
-      return { id: l.id || `${start}_${kind}`, start, end, kind, memo: typeof l.memo === "string" ? l.memo : "" };
+      const out = { id: l.id || `${start}_${kind}`, start, end, kind, memo: typeof l.memo === "string" ? l.memo : "" };
+      // keep: 휴가 전 [그대로 두기]를 고른 업무 id(다시 묻지 않는다, 1.14.3)
+      const keep = Array.isArray(l.keep) ? l.keep.filter((x) => typeof x === "string") : [];
+      if (keep.length) out.keep = keep;
+      return out;
     })
     .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }
@@ -59,9 +63,9 @@ export function leaveBlocks(leaves) {
     if (last) {
       let nx = addDays(last.end, 1);
       while (!isWeekday(nx)) nx = addDays(nx, 1);
-      if (l.start <= nx) { if (l.end > last.end) last.end = l.end; if (l.memo && !last.memo) last.memo = l.memo; continue; }
+      if (l.start <= nx) { if (l.end > last.end) last.end = l.end; if (l.memo && !last.memo) last.memo = l.memo; last.keep.push(...(l.keep || [])); continue; }
     }
-    out.push({ start: l.start, end: l.end, memo: l.memo });
+    out.push({ id: l.id, start: l.start, end: l.end, memo: l.memo, keep: [...(l.keep || [])] });
   }
   return out.map((b) => ({ ...b, lastDay: prevWork(leaves, b.start), returnDay: nextWork(leaves, b.end) }));
 }

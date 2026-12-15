@@ -1,34 +1,34 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=61";
+import { SAMPLE_DATA } from "./sample-data.js?v=62";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=61";
+} from "./core/dates.js?v=62";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
   sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=61";
-import { search } from "./core/search.js?v=61";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=61";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=61";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=61";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=61";
-import * as C from "./controller.js?v=61";
-import { app } from "./ui/app.js?v=61";
-import { renderReview, startNewWeek } from "./ui/review.js?v=61";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=61";
-import { openHistory } from "./ui/history.js?v=61";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=61";
-import { renderSearch } from "./ui/search-view.js?v=61";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=61";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=61";
-import { openLinkPicker } from "./ui/link-picker.js?v=61";
-import { openGuide } from "./ui/guide.js?v=61";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=61";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=61";
-import { renderReportView } from "./ui/report-view.js?v=61";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=61";
-import { todayAgenda } from "./core/today.js?v=61";
-import { CHANNEL, lsKey } from "./config.js?v=61";
+} from "./core/rules.js?v=62";
+import { search } from "./core/search.js?v=62";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=62";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=62";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=62";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=62";
+import * as C from "./controller.js?v=62";
+import { app } from "./ui/app.js?v=62";
+import { renderReview, startNewWeek } from "./ui/review.js?v=62";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=62";
+import { openHistory } from "./ui/history.js?v=62";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=62";
+import { renderSearch } from "./ui/search-view.js?v=62";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=62";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=62";
+import { openLinkPicker } from "./ui/link-picker.js?v=62";
+import { openGuide } from "./ui/guide.js?v=62";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=62";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=62";
+import { renderReportView } from "./ui/report-view.js?v=62";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard } from "./ui/manager-view.js?v=62";
+import { todayAgenda } from "./core/today.js?v=62";
+import { CHANNEL, lsKey } from "./config.js?v=62";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -122,7 +122,7 @@ function dueEls(dueDate, done) {
   box.append(md(dueDate));
   if (!st) return [box]; // 완료
   if (st.display === "text") { box.append(" · " + st.label); return [box]; }
-  // badge 종류(금일/내일/월요일 마감)
+  // badge 종류(오늘/내일/월요일 마감)
   const badgeCls = st.tone === "seal" ? "bs" : "bc";
   return [box, el("span", { class: "badge nb " + badgeCls }, st.label)];
 }
@@ -180,7 +180,7 @@ function renderHeader() {
   return el("div", { class: "hd-wrap" }, head, el("div", { class: "band" }, days), addBar());
 }
 
-// 상단 검색창: Enter로 검색 화면(6장)을 연다. ⌘K는 명령 팔레트.
+// 상단 검색창: Enter로 검색 화면(6장)을 연다. ⌘K는 빠른 실행.
 function headerSearch() {
   const input = el("input", { class: "hsq", attrs: { type: "search", placeholder: "검색", "aria-label": "업무, 프로젝트, 메모 검색", enterkeyhint: "search", autocomplete: "off" } });
   input.addEventListener("keydown", (e) => {
@@ -373,7 +373,7 @@ function dateCol(dateStr, done, { prefix = "", empty = "마감 미정" } = {}) {
 /** 날짜를 누르면 달력이 열려 바로 바꾼다(주간 업무 마감·프로젝트 목표). 날짜와 남은 날은 한 줄. */
 function dueButton(task, parts) {
   const isProj = task.type === "project";
-  const label = isProj ? "목표일" : "마감 예정일";
+  const label = isProj ? "목표일" : "마감일";
   const b = el("button", { class: "duebtn", attrs: { type: "button", "aria-label": `${label} 바꾸기`, title: `${label} 바꾸기` } }, ...parts);
   b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -461,10 +461,10 @@ function projXp(task) {
     makeEditable({ ...entryField(task.id, "progress"), placeholder: "이번 주 진행을 입력하세요", label: task.title + " — 이번 주 진행" }));
   const nextCol = el("div", { class: "col" },
     el("div", { class: "ch3" }, el("i", { class: "dot" }), "다음 주"),
-    makeEditable({ ...entryField(task.id, "nextPlan"), placeholder: "차주 계획을 입력하세요", label: task.title + " — 차주 계획" }));
+    makeEditable({ ...entryField(task.id, "nextPlan"), placeholder: "다음 주 계획을 입력하세요", label: task.title + " — 다음 주 계획" }));
   // 신호등은 행 오른쪽 배지에서 바로 고른다
   const left = el("div", { class: "xp-col" },
-    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (프로젝트가 끝날 때까지 유지)")));
+    fieldBlock("업무 메모", memoField(task, "누르면 업무 메모를 입력합니다 (프로젝트가 끝날 때까지 유지)")));
   return xpWrap([prevToggle, el("div", { class: "p3" }, prevCol, nowCol, nextCol), el("div", { class: "xp-grid" }, left, relatedMemoBlock(task))],
     xpActions(task, [["이력 보기", () => openHistory(task)]]));
 }
@@ -558,7 +558,7 @@ function recXp(task) {
   const left = el("div", { class: "xp-col" },
     fieldBlock(shortWeek(state.weekId) + " 코멘트",
       makeEditable({ ...entryField(task.id, "comment"), placeholder: "이번 주 코멘트를 입력하세요", label: `${task.title} — ${shortWeek(state.weekId)} 코멘트` })),
-    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (중단할 때까지 유지)")));
+    fieldBlock("업무 메모", memoField(task, "누르면 업무 메모를 입력합니다 (중단할 때까지 유지)")));
   const right = el("div", { class: "xp-col" },
     fieldBlock("종료 예정일 (이번 주)", endF),
     relatedMemoBlock(task));
@@ -666,11 +666,11 @@ const ADHOC_FILTERS = {
 };
 function adhocXp(task) {
   const left = el("div", { class: "xp-col" },
-    fieldBlock("메모", memoField(task, "누르면 메모를 입력합니다 (이 업무가 끝날 때까지 유지)")));
+    fieldBlock("업무 메모", memoField(task, "누르면 업무 메모를 입력합니다 (이 업무가 끝날 때까지 유지)")));
   const right = el("div", { class: "xp-col" });
   const hist = (task.dueHistory || []).filter((h) => h.to);
   if (hist.length) {
-    const block = fieldBlock("마감 변경");
+    const block = fieldBlock("마감일 변경 이력");
     block.append(el("div", { class: "ref", text: "최초 " + (originalDue(task.dueHistory) ? md(originalDue(task.dueHistory)) : "미정") + ` · 연기 ${deferralCount(task.dueHistory)}회` }));
     hist.forEach((h) => block.append(el("div", { class: "prevc", text: (h.from ? md(h.from) : "미정") + " → " + md(h.to) })));
     right.append(block);
@@ -746,7 +746,7 @@ const WD_KO = ["일", "월", "화", "수", "목", "금", "토"];
 function renderNotes() {
   const list = Object.values(state.data.notes).filter((n) => !n.deleted && n.weekId === state.weekId)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
-  const sec = sectionShell("i-doc", "회의·연수 메모", folded.has("note") && list.length ? `이번 주 ${list.length}개` : "", "note");
+  const sec = sectionShell("i-doc", "회의·연수 메모", folded.has("note") && list.length ? `이번 주 ${list.length}건` : "", "note");
   if (list.length === 0) { sec.append(emptyAdd("이번 주 메모가 없습니다. 회의나 연수가 시작되면 바로 적으세요.", "메모 추가", "note")); return sec; }
   list.forEach((note) => {
     const day = `${md(note.date)} ${WD_KO[new Date(note.date).getDay()]}`;
@@ -1018,6 +1018,8 @@ function offerUndo(task, before, msg) {
     for (const k of Object.keys(task)) if (!(k in before)) delete task[k];
     const wasDone = task.status === "done";
     Object.assign(task, before, { updatedAt: new Date().toISOString() });
+    // 정리하기에서 완료한 뒤 되돌리면 "하나 끝" 같은 완료 반응을 남기지 않는다(18.5 오해 방지)
+    if (state.tidy && wasDone && task.status !== "done") state.tidy.said = "완료를 되돌렸어요. 다시 볼게요.";
     showStatusChange(task, wasDone);
     toast("되돌렸습니다");
   } } });
@@ -1354,8 +1356,8 @@ function buildAddBar() {
   // 주간 업무
   const dept = el("input", { class: "qa-in qa-dept", attrs: { name: "department", type: "text", autocomplete: "off", list: "qa-depts", placeholder: "요청부서", "aria-label": "요청부서" } });
   const deptList = el("datalist", { attrs: { id: "qa-depts" } });
-  const due = dateField("dueDate", null, { label: "마감 예정일 고르기" });
-  due.input.placeholder = "마감일"; due.input.setAttribute("aria-label", "마감 예정일"); due.input.classList.add("qa-in");
+  const due = dateField("dueDate", null, { label: "마감일 고르기" });
+  due.input.placeholder = "마감일"; due.input.setAttribute("aria-label", "마감일"); due.input.classList.add("qa-in");
   // 프로젝트
   const target = dateField("targetDate", null, { label: "목표일 고르기" });
   target.input.placeholder = "목표일"; target.input.setAttribute("aria-label", "목표일"); target.input.classList.add("qa-in");
@@ -1368,7 +1370,7 @@ function buildAddBar() {
   const ndate = el("select", { class: "qa-in", attrs: { name: "date", "aria-label": "메모 날짜" } });
   let ndateWeek = null;
 
-  const types = segGroup("type", QA_TYPES.map(([v, l]) => [v, v === "note" ? "메모" : l]), "추가할 종류", "qa-types");
+  const types = segGroup("type", QA_TYPES.map(([v, l]) => [v, v === "note" ? "회의·연수" : l]), "추가할 종류", "qa-types");
   const addBtn = el("button", { class: "tb pri qa-go", attrs: { type: "submit" }, text: "추가",
     // 누르는 순간 입력칸 포커스를 뺏지 않는다: 아이폰 키보드가 내려가며 화면이 밀리거나, 한글 조합을 끝내는 데
     // 첫 누름이 쓰여 두 번 눌러야 들어가던 문제를 막는다(최근 부서 칩과 같은 방식)
@@ -1470,7 +1472,7 @@ function buildAddBar() {
       openNoteEditor(null, pre); // 전체 편집기에서 바로 받아 적는다
       return;
     }
-    if (!text) { title.setCustomValidity("추가할 내용을 적어 주세요"); title.reportValidity(); title.focus(); return; }
+    if (!text) { title.setCustomValidity("추가할 내용을 입력하세요"); title.reportValidity(); title.focus(); return; }
     const v = { title: text };
     if (type === "adhoc") Object.assign(v, { department: dept.value, dueDate: normDate(due.input.value) });
     if (type === "project") v.targetDate = normDate(target.input.value);
@@ -1594,7 +1596,7 @@ function buildForm(type, task, onCancel, opts = {}) {
   } else if (type === "adhoc") {
     // 새로 쓸 때는 제목의 [부서]로 대신할 수 있어 저장할 때 확인한다
     fields.push(field("요청부서", inp("department", { type: "text", ...(isEdit ? { required: "" } : {}), list: "deptlist", placeholder: "예: 인사부", value: (task && task.department) || "" })));
-    fields.push(field("마감 예정일", dateField("dueDate", task && task.dueDate)));
+    fields.push(field("마감일", dateField("dueDate", task && task.dueDate)));
     // 신규 등록 시 상태는 '미착수' 고정, 편집할 때만 상태 변경
     if (isEdit) {
       fields.push(group("상태", choice("status", [["todo", "미착수"], ["doing", "진행중"], ["waiting", "회신 대기"], ["done", "완료"]], task.status), "wide"));
@@ -1984,7 +1986,7 @@ document.addEventListener("pointerdown", (e) => {
   document.querySelectorAll("#main .focused").forEach((n) => n.classList.remove("focused"));
 }, true);
 
-// ── 명령 팔레트 (⌘K / /) ──
+// ── 빠른 실행 (⌘K / /) ──
 /** 업무를 보여줄 주차: 지금 주차에 보이면 그대로, 아니면 보이는 생성 주차 중 가장 최근 */
 function weekToShow(t) {
   if (state.weekId && isVisible(t, state.weekId)) return state.weekId;
@@ -2010,22 +2012,22 @@ function paletteItems(q) {
     { label: "새 프로젝트", icon: "i-fold", run: () => openAddInSection("project") },
     { label: "새 반복 업무", icon: "i-rep", run: () => openAddInSection("recurring") },
     { label: "새 회의·연수 메모", icon: "i-pen", run: () => openAddInSection("note") },
-    { label: "이번 주로 이동", icon: "i-cal", run: () => gotoThisWeek() },
+    { label: "이번 주로", icon: "i-cal", run: () => gotoThisWeek() },
     { label: "새 주차 만들기 (" + shortWeek(nextWeekToCreate()) + ")", icon: "i-cal", run: () => startNewWeek(nextWeekToCreate()) },
     { label: "검색 화면", icon: "i-srch", run: () => setView("search") },
     { label: "프로젝트 목록", icon: "i-fold", run: () => setView("projects") },
     { label: "반복 업무 목록", icon: "i-rep", run: () => setView("recurring") },
     { label: "주간 업무 목록", icon: "i-cbx", run: () => setView("adhoc") },
     { label: "회의·연수 메모 목록", icon: "i-doc", run: () => setView("notes") },
-    { label: "완료한 업무", icon: "i-cir", run: () => setView("done") },
+    { label: "완료·중단한 업무", icon: "i-cir", run: () => setView("done") },
     { label: "보고서", icon: "i-copy", run: () => setView("report") },
     { label: "설정", icon: "i-gear", run: () => setView("settings") },
-    { label: "JSON 내보내기", icon: "i-down", run: () => C.exportJson(state.data) },
+    { label: "백업 파일로 내보내기", icon: "i-down", run: () => C.exportJson(state.data) },
   ];
   if (state.view !== "week") cmds.splice(0, 3);
   if (!q) {
     const weeks = state.data.weeks.slice().reverse().map((w) => ({ label: weekLabel(w), hint: w === state.weekId ? "현재" : "주차 이동", icon: "i-cal", run: () => { state.view = "week"; state.weekId = w; render(); } }));
-    return [{ title: "명령", items: cmds }, { title: "주차", items: weeks }];
+    return [{ title: "실행", items: cmds }, { title: "주차", items: weeks }];
   }
   const lq = q.toLowerCase();
   const cmdMatch = cmds.filter((c) => c.label.toLowerCase().includes(lq));
@@ -2039,7 +2041,7 @@ function paletteItems(q) {
 function openPalette() {
   closeMenu();
   if (document.querySelector(".palette-back")) return;
-  const input = el("input", { class: "pq", attrs: { type: "text", placeholder: "명령 실행 또는 검색…", autocomplete: "off", "aria-label": "명령 팔레트" } });
+  const input = el("input", { class: "pq", attrs: { type: "text", placeholder: "빠른 실행 또는 검색…", autocomplete: "off", "aria-label": "빠른 실행" } });
   const list = el("div", { class: "plist" });
   const box = el("div", { class: "palette" }, el("div", { class: "pqwrap" }, icon("i-srch"), input), list);
   const back = el("div", { class: "palette-back", on: { mousedown: (e) => { if (e.target === back) closePalette(); } } }, box);
@@ -2077,9 +2079,9 @@ function closePalette() { const b = document.querySelector(".palette-back"); if 
 function openShortcutHelp() {
   if (document.querySelector(".palette-back")) return;
   const rows = [
-    ["⌘K / /", "명령 팔레트"], ["N", "새 주간 업무"], ["Shift+N", "새 프로젝트"], ["R", "새 반복 업무"],
+    ["⌘K / /", "빠른 실행"], ["N", "새 주간 업무"], ["Shift+N", "새 프로젝트"], ["R", "새 반복 업무"],
     ["M", "새 회의·연수 메모"], ["[ ]", "이전/다음 주차"], ["T", "이번 주"], ["J / K", "업무 이동"],
-    ["E", "편집"], ["Space", "완료 토글"], ["Enter", "펼치기"], ["Esc", "닫기/해제"],
+    ["E", "편집"], ["Space", "완료/완료 취소"], ["Enter", "펼치기"], ["Esc", "닫기/해제"],
   ];
   const list = el("div", { class: "plist" });
   rows.forEach(([k, d]) => list.append(el("div", { class: "pitem help" }, el("kbd", { text: k }), el("span", { class: "pil", text: d }))));
@@ -2219,7 +2221,7 @@ function fmtDateTime(iso) {
 }
 function showSyncInfo() {
   const ctl = C.ctl, s = ctl.status;
-  if (ctl.mode === "sample") return dialog({ title: "샘플 둘러보기 중", body: "가상의 샘플 데이터입니다. 입력한 내용은 저장되지 않습니다." });
+  if (ctl.mode === "sample") return dialog({ title: "샘플 둘러보기 중", body: "가상의 샘플입니다. 입력한 내용은 저장되지 않습니다." });
   if (s.kind === "error") {
     const actions = [{ label: "닫기", value: null }];
     if (s.reconnect) actions.push({ label: "다시 연결", value: true, primary: true, attrs: { "data-auth": "" }, onClick: () => C.reconnect({ consent: true }) });
@@ -2299,12 +2301,12 @@ function renderBanners() {
   const out = [];
   const mode = C.ctl.mode;
   if (mode === "sample") {
-    out.push(banner("샘플 데이터로 둘러보는 중입니다. 입력한 내용은 저장되지 않습니다.", bbtn("샘플 지우고 시작하기", () => C.endSample(), true)));
+    out.push(banner("샘플로 둘러보는 중입니다. 입력한 내용은 저장되지 않습니다.", bbtn("샘플 닫고 처음 화면으로", () => C.endSample(), true)));
     return out;
   }
   if (!C.ctl.idbOk) {
-    out.push(banner("이 브라우저에서는 기록을 저장할 수 없습니다(사생활 보호 모드 등). 창을 닫으면 입력이 사라지니 JSON으로 내보내 두세요.",
-      bbtn("JSON 내보내기", () => C.exportJson(state.data), true)));
+    out.push(banner("이 브라우저에서는 기록을 저장할 수 없습니다(사생활 보호 모드 등). 창을 닫으면 입력이 사라지니 백업 파일로 내보내 두세요.",
+      bbtn("백업 파일로 내보내기", () => C.exportJson(state.data), true)));
   }
   const tw = weekIdOf(state.today);
   const weeks = state.data.weeks;
@@ -2312,9 +2314,9 @@ function renderBanners() {
     out.push(banner(`이번 주(${shortWeek(tw)})가 아직 없습니다.`, bbtn("이번 주 만들기", () => startNewWeek(tw), true)));
   }
   if (C.backupReminderDue(state.data)) {
-    out.push(banner("이 기기에만 저장 중입니다. 브라우저 데이터를 지우면 기록이 사라질 수 있으니 JSON으로 백업해 두세요.",
-      bbtn("JSON 내보내기", () => { C.exportJson(state.data); render(); }, true),
-      bbtn("7일 뒤 다시 알림", () => C.snoozeBackupReminder().then(render))));
+    out.push(banner("이 기기에만 저장 중입니다. 브라우저 데이터를 지우면 기록이 사라질 수 있으니 백업 파일로 내보내 두세요.",
+      bbtn("백업 파일로 내보내기", () => { C.exportJson(state.data); render(); }, true),
+      bbtn("7일 동안 숨기기", () => C.snoozeBackupReminder().then(render))));
   }
   return out;
 }
@@ -2403,10 +2405,10 @@ function renderStart() {
         el("b", { text: "이 기기에만 저장하고 시작" }),
         el("span", { text: "로그인 없이 바로 씁니다. 다른 기기와 동기화되지 않고, 브라우저 데이터를 지우면 함께 사라질 수 있습니다." }))),
     el("div", { class: "start-note" },
-      el("p", { text: "업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다." }),
+      el("p", { text: "업무 기록은 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다." }),
       el("p", { text: "회사 정보보호 지침에서 허용하는 범위의 내용만 입력하세요." }),
       el("p", {}, el("a", { attrs: { href: "privacy.html" }, text: "개인정보 처리 안내" }))),
-    el("button", { class: "link", text: "샘플 데이터로 둘러보기", on: { click: () => onStartSample() } }));
+    el("button", { class: "link", text: "샘플로 둘러보기", on: { click: () => onStartSample() } }));
 }
 function enterWeek() { state.view = "week"; state.weekId = null; pickWeek(); render(); }
 // 처음 시작한 직후 사용 안내를 한 번 보여준다(17.2). 설정 > [사용 안내]에서 다시 볼 수 있다.
@@ -2457,8 +2459,8 @@ function renderSettings() {
 
   // 저장 방식
   if (ctl.mode === "sample") {
-    out.push(setCard("저장 방식", desc("샘플 데이터로 둘러보는 중입니다. 입력한 내용은 저장되지 않습니다."),
-      el("div", { class: "setact" }, sbtn("샘플 지우고 시작하기", () => C.endSample(), "pri"))));
+    out.push(setCard("저장 방식", desc("샘플로 둘러보는 중입니다. 입력한 내용은 저장되지 않습니다."),
+      el("div", { class: "setact" }, sbtn("샘플 닫고 처음 화면으로", () => C.endSample(), "pri"))));
   } else if (ctl.mode === "local") {
     C.preloadGoogle(); // 전환 버튼을 누르는 순간 바로 로그인 창을 열 수 있도록 미리 불러온다
     out.push(setCard("저장 방식",
@@ -2479,7 +2481,7 @@ function renderSettings() {
 
   // 베타 주소(/worklog-beta/): 같은 기록을 쓴다는 것을 분명히
   if (CHANNEL === "beta") out.push(setCard("베타 주소",
-    desc("이 주소는 새 기능을 먼저 써 보는 베타입니다. 원래 WorkLog와 같은 Google 드라이브 기록을 함께 씁니다. 여기서 고치거나 지운 내용은 원래 앱에도 그대로 반영되고, '데이터 완전 삭제'는 원래 앱의 기록까지 지웁니다.")));
+    desc("이 주소는 새 기능을 먼저 써 보는 베타입니다. 원래 WorkLog와 같은 Google 드라이브 기록을 함께 씁니다. 여기서 고치거나 지운 내용은 원래 앱에도 그대로 반영되고, '기록 완전 삭제'는 원래 앱의 기록까지 지웁니다.")));
 
   // 화면: 색 테마
   const curColor = (COLORS.find((x) => x.id === state.data.settings.color) || COLORS[0]).id;
@@ -2508,9 +2510,9 @@ function renderSettings() {
       desc("매주 처음 열 때와 새 주차를 만들 때 전체 기록을 자동으로 백업하고, 최근 12개를 보관합니다."),
       list,
       el("div", { class: "setact" },
-        sbtn("JSON 내보내기", () => { C.exportJson(state.data); setTimeout(render, 50); }),
-        sbtn("JSON 가져오기", () => C.importJson().then((ok) => { if (ok) render(); }))),
-      el("p", { class: "setdesc small", text: lastExp ? `마지막 내보내기: ${fmtDateTime(lastExp)}` : "아직 JSON으로 내보낸 적이 없습니다." })));
+        sbtn("백업 파일로 내보내기", () => { C.exportJson(state.data); setTimeout(render, 50); }),
+        sbtn("백업 파일 가져오기", () => C.importJson().then((ok) => { if (ok) render(); }))),
+      el("p", { class: "setdesc small", text: lastExp ? `마지막 내보내기: ${fmtDateTime(lastExp)}` : "아직 백업 파일로 내보낸 적이 없습니다." })));
   }
 
   // 이 기기
@@ -2572,17 +2574,17 @@ function renderSettings() {
   // 연결·데이터
   const item = (title, text, button) => el("div", { class: "setitem" }, el("div", {}, el("b", { text: title }), desc(text)), button);
   if (ctl.mode === "gdrive") {
-    out.push(setCard("연결·데이터",
+    out.push(setCard("연결·기록",
       item("연결 해제", "이 기기에서 Google 연결을 끊고 이 기기의 기록 사본을 지웁니다. 드라이브의 기록은 그대로 남습니다.", sbtn("연결 해제", () => C.disconnect())),
-      item("데이터 완전 삭제", "드라이브의 기록과 백업, 이 기기의 기록을 모두 지웁니다. 되돌릴 수 없습니다.", sbtn("데이터 완전 삭제", () => C.wipeAll(), "danger"))));
+      item("기록 완전 삭제", "드라이브의 기록과 백업, 이 기기의 기록을 모두 지웁니다. 되돌릴 수 없습니다.", sbtn("기록 완전 삭제", () => C.wipeAll(), "danger"))));
   } else if (ctl.mode === "local") {
-    out.push(setCard("데이터",
-      item("이 기기 데이터 삭제", "이 기기에 저장된 기록과 백업을 모두 지우고 첫 화면으로 돌아갑니다. 되돌릴 수 없습니다.", sbtn("데이터 삭제", () => C.wipeAll(), "danger"))));
+    out.push(setCard("기록",
+      item("이 기기 기록 삭제", "이 기기에 저장된 기록과 백업을 모두 지우고 첫 화면으로 돌아갑니다. 되돌릴 수 없습니다.", sbtn("기록 삭제", () => C.wipeAll(), "danger"))));
   }
 
   // 앱 정보
   out.push(setCard("앱 정보", setRow("버전", APP_VERSION + (CHANNEL === "beta" ? " (베타)" : "")),
-    desc("업무 데이터는 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다."),
+    desc("업무 기록은 본인의 Google 드라이브(또는 이 기기)에만 저장되며, 앱 운영자를 포함한 다른 사람은 볼 수 없습니다."),
     el("div", { class: "setact" },
       sbtn("사용 안내", () => openGuide()),
       sbtn("변경 내역", () => openChangelog()),
@@ -2656,7 +2658,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=61");
+  const m = await import("./ui/note-editor.js?v=62");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

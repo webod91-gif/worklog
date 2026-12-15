@@ -57,7 +57,7 @@ test("시나리오 13: 날짜 기준 완료일 + 이번 달 → 이번 달 완�
   assert.equal(res[0].id, "a1");
 });
 
-test("상태 필터: 진행 중(완료·중단 제외)", () => {
+test("상태 필터: 미완료(완료·중단 제외)", () => {
   const res = search(sampleData(), { status: "active" });
   const ids = res.map((r) => r.id).sort();
   assert.deepEqual(ids, ["a2", "p1"]); // a1(done) 제외

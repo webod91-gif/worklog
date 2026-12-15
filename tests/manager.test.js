@@ -72,6 +72,8 @@ test("시나리오 41: 이따 다시는 마감을 바꾸지 않고 그 시각까
   const s = managerSays(ag, { now: at(9, 30), prefs: P, snooze: all });
   assert.equal(s.kind, "snoozed");
   assert.equal(s.text, "알겠습니다. 10:30에 다시 여쭐게요.");
+  // 조용히: 앱 밖 알림이 없으므로 "다시 알림"이라 하지 않는다(18.5)
+  assert.equal(managerSays(ag, { now: at(9, 30), prefs: { ...P, tone: "quiet" }, snooze: all }).text, "10:30에 다시 확인");
   assert.equal(s.action, false);
 });
 

@@ -1,7 +1,7 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=61";
+} from "./dates.js?v=62";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -58,7 +58,7 @@ export function dueStatus(dueDate, today, { done = false } = {}) {
   if (done || !dueDate) return null;
   const diff = diffDays(today, dueDate); // 마감 - 오늘
   if (diff < 0) return { kind: "overdue", label: `${-diff}일 초과`, tone: "seal", display: "badge" };
-  if (diff === 0) return { kind: "today", label: "금일 마감", tone: "seal", display: "badge" };
+  if (diff === 0) return { kind: "today", label: "오늘 마감", tone: "seal", display: "badge" };
   if (diff === 1) return { kind: "tomorrow", label: "내일 마감", tone: "caution", display: "badge" };
   // 오늘이 금요일이고 마감이 다음 주 월요일(주말 사이)
   if (diff === 3 && toDate(today).getDay() === 5) {

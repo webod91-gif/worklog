@@ -946,6 +946,11 @@ input.bad{border-color:var(--seal)!important}
 .dp-quick{display:flex;flex-wrap:wrap;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--rule);margin-top:8px}
 .dp-quick .tb.sm{cursor:pointer}
 .dp-quick .ghost{background:none;color:var(--pencil);margin-left:auto}
+/* 날짜 고르기 달력의 마감 시간 줄(주간 업무, v4.14) */
+.dp-time{display:flex;align-items:center;gap:8px;padding:10px 2px 0;border-top:1px solid var(--rule);margin-top:8px;font-size:var(--t-meta);color:var(--pencil)}
+.dp-tsel{height:36px;border:1px solid var(--line-in);border-radius:10px;padding:0 36px 0 10px;background-color:var(--sheet);color:var(--ink);font:inherit;font-size:var(--t-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-time .tb{margin-left:auto}
+.dp-time + .dp-quick{border-top:0;margin-top:0}
 
 /* 누르는 영역 44px (손가락으로 쓰는 기기만). 보이는 크기는 그대로 두고 보이지 않는 테두리로 넓힌다. */
 @media (pointer:coarse){
@@ -1271,6 +1276,8 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 .qa-in:focus{outline:none;border-color:var(--fp);box-shadow:0 0 0 3px var(--ring)}
 .qa-in::placeholder{color:var(--pencil)}
 .qa-dept,.qa-more .dfield > input.qa-in{width:150px}
+.qa-f > .qa-in.qa-time{width:108px;margin-left:6px;font-variant-numeric:tabular-nums;cursor:pointer}
+.qa-time.empty{color:var(--pencil)}
 .qa-row{display:flex;align-items:center;gap:8px}
 .qa-lbl{flex:none;min-width:46px;font-size:var(--t-meta);color:var(--pencil)}
 .qa-chips{display:none;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
@@ -1289,6 +1296,9 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
   .qa-f{flex:1 1 120px}
   .qa-row{flex-basis:100%}.qa-row .fsegs{flex:1}
   .qa-f > .qa-in,.qa-f .fsegs,.qa-f .dfield,.qa-more .dfield > input.qa-in,.qa-dept{width:100%}
+  .qa-f:has(.qa-time){flex-basis:220px}
+  .qa-f:has(.qa-time) .dfield{width:auto;flex:1;min-width:0}
+  .qa-f > .qa-in.qa-time{width:96px;flex:none}
   .qa-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:10px}
   .qa-chips::-webkit-scrollbar{display:none}
   .qa-chips .sumchip,.qa-chl{flex:none}

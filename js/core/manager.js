@@ -1,7 +1,8 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey } from "./dates.js?v=63";
+import { diffDays, weekdayKey } from "./dates.js?v=64";
+import { timeMin } from "./due.js?v=64";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -36,12 +37,17 @@ export function slotOf(now, { start, end }) {
   return "after";
 }
 
+/** 오늘 마감 중 마감 시간이 지났거나 1시간 안으로 다가온 업무인지 (v4.14) */
+const pressing = (t, now) => t.dueTime != null && timeMin(t.dueTime) != null && timeMin(t.dueTime) <= now + 60;
+
 /**
- * 매니저가 정할 업무: 밀린 업무(오래된 순) → 오늘 마감. 회신 대기는 이미 빠져 있다.
+ * 매니저가 정할 업무: 마감 시간이 1시간 안이거나 지난 오늘 마감(v4.14) → 밀린 업무(오래된 순)
+ * → 나머지 오늘 마감(마감 시간 순, 시간 없음 마지막). 회신 대기는 이미 빠져 있다.
  * '이따 다시'로 미룬 업무(snooze[id] > now)는 decide에서 빼고 snoozed로.
  */
 export function decideList(agenda, now, snooze = {}) {
-  const all = [...agenda.overdue, ...agenda.dueToday];
+  const urgent = agenda.dueToday.filter((t) => pressing(t, now));
+  const all = [...urgent, ...agenda.overdue, ...agenda.dueToday.filter((t) => !pressing(t, now))];
   const later = (t) => (snooze[t.id] ?? -1) > now;
   return { decide: all.filter((t) => !later(t)), snoozed: all.filter(later) };
 }
@@ -92,8 +98,12 @@ export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} })
     return out("none", q ? `챙길 마감 없음${w ? ` · 이번 주 남은 마감 ${w}건` : ""}`
       : w ? `오늘 챙길 마감은 없어요. 이번 주 남은 마감은 ${w}건이에요.` : "지금 챙길 마감은 없어요.");
   }
-  if (q) return out("count", countPhrase(decide, agenda.today, " · "), true);
+  // 곧 다가오는 마감 시간(아직 안 지났고 1시간 안) — 가장 이른 것 하나만 말한다(v4.14)
+  const soon = decide.filter((t) => t.dueDate === agenda.today && pressing(t, now) && timeMin(t.dueTime) > now)
+    .map((t) => t.dueTime).sort()[0];
+  if (q) return out("count", countPhrase(decide, agenda.today, " · ") + (soon ? ` · ${soon} 마감 임박` : ""), true);
   const c = countPhrase(decide, agenda.today, ", ");
+  const lead = soon ? `곧 ${soon} 마감이에요. ` : "";
   const slot = slotOf(now, prefs);
   // 대사안(docs/MANAGER-VOICE-AND-TONE.md) 기준. 점심·퇴근 후는 시각을 단정하지 않는다
   // (11시·식후에 "점심시간"은 어색하고, 퇴근을 15시로 둔 사람에게 "늦은 시간"은 틀린 말).
@@ -106,7 +116,7 @@ export function managerSays(agenda, { now, prefs, dayOff = false, snooze = {} })
     wrap: `슬슬 퇴근 준비할 시간이네요. 남은 마감 ${n}건, 같이 살펴봐요.`,
     after: `근무 시간이 지났네요. ${c}이 남아 있어요.`,
   }[slot];
-  return out(slot, text, true);
+  return out(slot, lead + text, true);
 }
 
 /** 화면을 다시 그려야 하는지 비교할 짧은 열쇠. 문구가 같으면 같은 열쇠(다시 읽어 주지 않는다). */

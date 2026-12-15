@@ -1,8 +1,9 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=63";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=64";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=63";
+} from "./rules.js?v=64";
+import { dueSortKey, dueText } from "./due.js?v=64";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -98,11 +99,11 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
   adhoc.sort((a, b) => {
     const da = a.status === "done" ? 1 : 0, db = b.status === "done" ? 1 : 0;
     if (da !== db) return da - db;
-    const av = a.dueDate || "9999-99-99", bv = b.dueDate || "9999-99-99";
+    const av = dueSortKey(a), bv = dueSortKey(b);
     return av < bv ? -1 : av > bv ? 1 : 0;
   });
   const adLines = adhoc.map((t) => {
-    const parts = [t.dueDate ? `마감 ${md(t.dueDate)}` : "마감 미정"];
+    const parts = [t.dueDate ? `마감 ${dueText(t.dueDate, t.dueTime)}` : "마감 미정"];
     if (t.status === "waiting" && (t.waitingFor || "").trim()) parts.push(`회신 대기: ${t.waitingFor.trim()}`);
     else parts.push(ADHOC_STATUS[t.status] || "");
     const n = weekOrdinal(t, weekId);

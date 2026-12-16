@@ -2,7 +2,7 @@
 // 접근 토큰은 이 모듈의 변수(메모리)에 두고, 계정 확인이 끝난 토큰만 만료 시각까지 이 기기에 보관한다
 // (2026-12-10 사용자 결정: 아이폰 홈 화면 앱을 다시 열 때마다 Google 창이 뜨지 않게). 최대 약 1시간,
 // 만료·연결 해제·계정 전환 때 지운다. 콘솔 출력 금지.
-import { CONFIG } from "../config.js?v=59";
+import { CONFIG } from "../config.js?v=68";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -88,7 +88,7 @@ function ensureClient() {
  * prompt: "" = 이미 허용했으면 조용히 재발급, "consent" = 동의 화면 다시 표시
  */
 export function requestToken({ prompt = "", hint = "" } = {}) {
-  if (!gisReady()) return Promise.reject(new AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요."));
+  if (!gisReady()) return Promise.reject(new AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 누르세요."));
   // 응답 없이 끝난 이전 요청(창 닫힘 신호 누락 등)이 다음 연결을 막지 않도록 새 요청으로 대체한다.
   // 지금 토큰은 지우지 않는다: 새 토큰이 도착하기 전까지 확인된 계정으로 계속 저장할 수 있다.
   if (pending) pending.reject(new AuthError("closed", "새 로그인 요청으로 대체되었습니다."));

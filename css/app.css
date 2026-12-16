@@ -250,6 +250,13 @@ section.card.folded .st{margin-bottom:0}
 .bakname{flex:1;min-width:0;font-weight:500}.bakat{color:var(--pencil);font-size:13px;white-space:nowrap}
 .deptlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .deptrow{display:flex;gap:8px;align-items:center}
+/* 요청부서 미리 추가 칸: 목록 맨 위, 아래 목록과 옅은 선으로 나눈다 */
+.deptrow.dept-add{padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--rule)}
+.deptrow .tb.sm{height:40px;padding:0 16px;flex:none}
+/* 업무 매니저 > 근무 시간: 다른 입력칸과 같은 높이·테두리·화살표(7.5)의 선택칸 두 개 */
+.mgr-hours{display:flex;align-items:center;gap:10px}
+.setinput.setsel{width:132px;height:44px;cursor:pointer;background-color:var(--sheet);font-variant-numeric:tabular-nums}
+.mgr-hours .tilde{color:var(--pencil);font-size:15px}
 .radios{display:flex;gap:4px 18px;flex-wrap:wrap}.radios .radio{margin:0}
 /* 설정 > 화면: 색 테마 견본(고른 테마의 버튼색 원 + 선택 바탕) */
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
@@ -939,6 +946,11 @@ input.bad{border-color:var(--seal)!important}
 .dp-quick{display:flex;flex-wrap:wrap;gap:6px;padding:10px 2px 2px;border-top:1px solid var(--rule);margin-top:8px}
 .dp-quick .tb.sm{cursor:pointer}
 .dp-quick .ghost{background:none;color:var(--pencil);margin-left:auto}
+/* 날짜 고르기 달력의 마감 시간 줄(주간 업무, v4.14) */
+.dp-time{display:flex;align-items:center;gap:8px;padding:10px 2px 0;border-top:1px solid var(--rule);margin-top:8px;font-size:var(--t-meta);color:var(--pencil)}
+.dp-tsel{height:36px;border:1px solid var(--line-in);border-radius:10px;padding:0 36px 0 10px;background-color:var(--sheet);color:var(--ink);font:inherit;font-size:var(--t-body);font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-time .tb{margin-left:auto}
+.dp-time + .dp-quick{border-top:0;margin-top:0}
 
 /* 누르는 영역 44px (손가락으로 쓰는 기기만). 보이는 크기는 그대로 두고 보이지 않는 테두리로 넓힌다. */
 @media (pointer:coarse){
@@ -1264,6 +1276,8 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 .qa-in:focus{outline:none;border-color:var(--fp);box-shadow:0 0 0 3px var(--ring)}
 .qa-in::placeholder{color:var(--pencil)}
 .qa-dept,.qa-more .dfield > input.qa-in{width:150px}
+.qa-f > .qa-in.qa-time{width:108px;margin-left:6px;font-variant-numeric:tabular-nums;cursor:pointer}
+.qa-time.empty{color:var(--pencil)}
 .qa-row{display:flex;align-items:center;gap:8px}
 .qa-lbl{flex:none;min-width:46px;font-size:var(--t-meta);color:var(--pencil)}
 .qa-chips{display:none;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
@@ -1282,6 +1296,9 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
   .qa-f{flex:1 1 120px}
   .qa-row{flex-basis:100%}.qa-row .fsegs{flex:1}
   .qa-f > .qa-in,.qa-f .fsegs,.qa-f .dfield,.qa-more .dfield > input.qa-in,.qa-dept{width:100%}
+  .qa-f:has(.qa-time){flex-basis:220px}
+  .qa-f:has(.qa-time) .dfield{width:auto;flex:1;min-width:0}
+  .qa-f > .qa-in.qa-time{width:96px;flex:none}
   .qa-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:10px}
   .qa-chips::-webkit-scrollbar{display:none}
   .qa-chips .sumchip,.qa-chl{flex:none}
@@ -1326,3 +1343,87 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 :root[data-color="graphite"]{--paper:#F3F2EF;--sheet:#fff;--ink:#1D1C1A;--pencil:#66645D;--rule:#EBE9E4;--hover:#F4F3F0;--line-in:#D7D5CE;--fp:#262523;--fp-t:#262523;--on-fp:#fff;--select:#ECEAE5;--tint:#F7F6F2;--graphic:#6E6A62;--done:var(--fp);--ring:rgba(38,37,35,.16);--tog-line:#C8C6BF;--bx-line:#B8B5AE;--bx-lt:#DEDCD6;--fab-shadow:rgba(0,0,0,.26);--toast-act:#F2D27A;--top-glow:#E9E7E2;--ok:#3F6B47;--okb:#E4EDE1;--sh:28,26,22;--toast-bg:#2A2926}
 @media (prefers-color-scheme:dark){:root[data-color="graphite"]:not([data-theme="light"]){--paper:#121212;--sheet:#1C1C1B;--ink:#ECEBE7;--pencil:#A3A29B;--rule:#2C2C2A;--hover:#252524;--line-in:#3B3B38;--fp:#E9E7E1;--fp-t:#E9E7E1;--on-fp:#161616;--select:#30302D;--tint:#232321;--graphic:#C2C0B8;--done:var(--fp);--ring:rgba(233,231,225,.2);--tog-line:#4D4C48;--bx-line:#5A5954;--bx-lt:#3D3C39;--open-bg:#232322;--open-in:#2B2B29;--fab-shadow:rgba(0,0,0,.45);--toast-act:#F2D27A;--top-glow:#191918;--ok:#9CC3A2;--okb:#243127;--sh:0,0,0;--toast-bg:#302F2C}}
 :root[data-color="graphite"][data-theme="dark"]{--paper:#121212;--sheet:#1C1C1B;--ink:#ECEBE7;--pencil:#A3A29B;--rule:#2C2C2A;--hover:#252524;--line-in:#3B3B38;--fp:#E9E7E1;--fp-t:#E9E7E1;--on-fp:#161616;--select:#30302D;--tint:#232321;--graphic:#C2C0B8;--done:var(--fp);--ring:rgba(233,231,225,.2);--tog-line:#4D4C48;--bx-line:#5A5954;--bx-lt:#3D3C39;--open-bg:#232322;--open-in:#2B2B29;--fab-shadow:rgba(0,0,0,.45);--toast-act:#F2D27A;--top-glow:#191918;--ok:#9CC3A2;--okb:#243127;--sh:0,0,0;--toast-bg:#302F2C}
+
+/* ── 업무 매니저 (18장): '오늘' 블록 안 한 줄 + [정리하기] ── */
+.mgr{display:flex;align-items:flex-start;gap:12px;margin:2px 0 8px;padding:12px 12px 12px 14px;background:var(--tint);border-radius:14px}
+.mgr.lv{background:var(--select);box-shadow:inset 0 0 0 1.5px var(--fp)}
+.mgr.lv .mtx > p:first-child{font-weight:600}
+.mav{flex:none;width:32px;height:32px;border-radius:50%;background:var(--select);display:grid;place-items:center;color:var(--graphic)}
+.mav svg.i{width:18px;height:18px;stroke-width:1.6}
+.mtx{flex:1;min-width:0;padding-top:5px}
+.mtx p{margin:0;font-size:15px;line-height:1.5}
+.mtx .mx{margin-top:4px;font-size:13px;color:var(--pencil)}
+.macts{flex:none;display:flex;gap:4px;align-items:center}
+.mgr-more.tb.sq{width:34px;height:34px;background:none;color:var(--pencil)}
+.mgr-more.tb.sq:hover{background:var(--hover)}
+.tdy-say{display:flex;gap:12px;align-items:flex-start;margin:4px 0 16px}
+.tdy-say p{margin:5px 0 0;font-size:15px;line-height:1.5}
+.tdy-card{border:1px solid var(--rule);border-radius:16px;padding:14px 16px}
+.tdy-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tdy-n{font-size:13px;color:var(--pencil)}
+.tdy-ttl{display:block;width:100%;border:0;background:none;padding:0;margin:0 0 2px;text-align:left;font:inherit;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.tdy-ttl:hover{text-decoration:underline;text-underline-offset:3px}
+.tdy-meta{margin:0;font-size:13px;color:var(--pencil)}
+.tdy-acts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.tdy-acts .tb.tdy-big{width:100%;height:44px;justify-content:center;background:var(--select);color:var(--fp-t);font-weight:600}
+.tdy-acts .tb.tdy-big.pri{background:var(--fp);color:var(--on-fp)}
+.tdy-sub{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 6px}
+.tdy-in{flex:1;min-width:160px;height:40px;border:1px solid var(--line-in);border-radius:10px;padding:0 10px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink)}
+.tdy-in:focus{outline:none;border-color:var(--fp)}
+.tdy-skip{align-self:center;border:0;background:none;color:var(--pencil);font:inherit;font-size:13px;text-decoration:underline;padding:10px;cursor:pointer}
+.tdy-fin{text-align:center;padding:24px 0 8px}
+.tdy-fin p{font-size:17px;font-weight:600;margin:0 0 6px}
+.tdy-fin small{display:block;color:var(--pencil);font-size:13px;line-height:1.6}
+.beta-tag{display:inline-block;margin-left:8px;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:0;border-radius:999px;padding:2px 8px;background:var(--cb);color:var(--ct)}
+@media (max-width:599px){
+  .mgr{flex-wrap:wrap}
+  .macts{width:100%;justify-content:flex-end;margin-top:-4px}
+}
+@media print{.mgr{display:none}}
+
+/* ═══════════ v4.12 맨 위 한 줄: 주차 제목 · 날짜 줄 · 검색 ═══════════ */
+/* PC·아이패드 가로(1024px 이상)에서 날짜 줄을 주차 제목과 검색창 사이로 올린다.
+   .hd를 display:contents로 풀어 제목·도구와 날짜 줄이 한 줄(flex)에 놓이고, 입력줄은 그 아래 한 줄을 다 쓴다.
+   제목 옆 기간은 제목 아래로(가로 폭을 날짜 줄에 양보).
+   본문이 좁아지면(메모 패널이 열린 경우 등) 날짜 줄은 예전처럼 제목 아래 자기 줄로 내려간다.
+   아이폰·아이패드 세로(1024px 미만)는 바꾸지 않는다 — 상단 바만 붙고 날짜 줄은 그 아래. */
+@media (min-width:1024px){
+  .hd-wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;padding-top:14px}
+  .hd-wrap > .hd{display:contents}
+  .hd-wrap .ttl{flex:0 1 auto;flex-direction:column;align-items:flex-start;gap:2px}
+  .hd-wrap .subline{font-size:13px}.hd-wrap .subline .range{font-size:13px}
+  .hd-wrap > .band{order:1;flex:1 1 auto;min-width:0;justify-content:center;margin:0}
+  .hd-wrap .tools{order:2}
+  .hd-wrap > .qadd{order:3;flex-basis:100%}
+  .hd-wrap > .band .d{width:76px}
+  @container wk (max-width:1099px){
+    .hd-wrap > .band .d{width:66px}
+    .hd-wrap > .band .days{gap:2px}
+  }
+  @container wk (max-width:899px){
+    .hd-wrap > .band{order:3;flex-basis:100%;justify-content:flex-start;margin:10px 0 0}
+    .hd-wrap > .band .d{width:84px}
+    .hd-wrap > .band .days{gap:4px}
+    .hd-wrap > .qadd{order:4}
+  }
+}
+
+/* ── 휴가 일정 (v4.14, 18.12) ── */
+.days .pt.lv{width:auto;height:auto;background:none;border-radius:0;font-style:normal;font-size:11px;line-height:1;color:var(--pencil);letter-spacing:0;height:11px;margin-top:0;white-space:nowrap}
+.lv-list{list-style:none;margin:0 0 4px;padding:0}
+.lv-row{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.lv-row.on{background:var(--hover);border-radius:8px;padding-left:8px}
+.lv-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lv-txt b{font-weight:500;font-variant-numeric:tabular-nums}
+.lv-txt span{font-size:var(--t-meta);color:var(--pencil)}
+.lv-row .ghost{background:none}
+.lv-row .danger{color:var(--seal)}
+.lv-past summary{cursor:pointer;font-size:var(--t-meta);color:var(--pencil);padding:8px 0}
+.lv-form{display:flex;flex-direction:column;gap:10px;margin:12px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.lv-dates{display:flex;gap:8px;flex-wrap:wrap}
+.lv-dates .dfield{flex:1 1 160px}
+.lv-dates .dfield > input{width:100%;height:44px;border:1px solid var(--line-in);border-radius:12px;padding:0 12px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink)}
+.lv-dates .dfield[hidden]{display:none}
+.lv-form .fsegs{align-self:flex-start}
+.lv-memo{width:100%}
+.lv-acts{display:flex;justify-content:flex-end;gap:8px}

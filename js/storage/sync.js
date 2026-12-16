@@ -5,8 +5,8 @@
 //  syncNow() : 원격 버전 확인 → 바뀌었으면 받아서 레코드 단위 병합 → 필요하면 저장
 //
 // 상태(kind): local | synced | saving | pending | auth | error
-import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=59";
-import { mergeData, sameData } from "../core/merge.js?v=59";
+import { migrate, CURRENT_SCHEMA_VERSION, NewerSchemaError } from "../core/schema.js?v=68";
+import { mergeData, sameData } from "../core/merge.js?v=68";
 
 /** 저장 어댑터가 던지는 오류. code: auth | permission | quota | retry | offline | notfound | other */
 export class StorageError extends Error {
@@ -94,7 +94,7 @@ export class SyncEngine {
     saved.then(() => this.localWrites.delete(saved), () => this.localWrites.delete(saved));
     saved.catch((e) => this._status("error", {
       message: "이 기기에 저장하지 못했습니다.",
-      help: "브라우저 저장 공간이 부족하거나 사생활 보호 모드일 수 있습니다. JSON 내보내기로 백업해 두세요.",
+      help: "브라우저 저장 공간이 부족하거나 사생활 보호 모드일 수 있습니다. 설정에서 백업 파일로 내보내 두세요.",
       detail: String(e && e.message || e),
     }));
     if (this.isRemote && !this.blocked && !this.meta.remoteMissing) {
@@ -150,7 +150,7 @@ export class SyncEngine {
   /** 원격이 사라졌거나 삭제를 시작한 경우 자동 저장을 영구 보류한다. */
   showRemoteMissing() {
     this._status("error", { code: "remote-missing", message: "드라이브 기록이 없거나 삭제가 진행 중입니다.",
-      help: "이 기기의 기록은 보존하지만 자동 동기화와 원격 백업은 중단했습니다. 필요한 기록은 JSON으로 내보내세요. 삭제를 계속하려면 설정의 데이터 완전 삭제를, 의도적으로 다시 시작하려면 이 기기에만 저장으로 전환 후 Google 연결을 선택하세요." });
+      help: "이 기기의 기록은 보존하지만 자동 동기화와 드라이브 백업은 중단했습니다. 필요한 기록은 백업 파일로 내보내세요. 삭제를 계속하려면 설정의 기록 완전 삭제를, 의도적으로 다시 시작하려면 이 기기에만 저장으로 전환 후 Google 연결을 선택하세요." });
   }
 
   async holdRemote() {
@@ -188,10 +188,10 @@ export class SyncEngine {
       const rv = await this.adapter.getRemoteVersion();
       if (this.disposed || this.meta.remoteMissing) return "disposed";
       if (rv === null && (this.meta.lastVersion !== null || this.meta.remoteFileId))
-        throw new StorageError("remote-missing", "이전에 연결한 원격 기록을 찾을 수 없습니다.");
+        throw new StorageError("remote-missing", "이전에 연결한 드라이브 기록을 찾을 수 없습니다.");
       const remoteId = this.adapter.fileId || null;
       if (remoteId && this.meta.remoteFileId && remoteId !== this.meta.remoteFileId)
-        throw new StorageError("remote-missing", "다른 원격 파일로 바뀌었습니다.");
+        throw new StorageError("remote-missing", "드라이브 기록 파일이 다른 파일로 바뀌었습니다.");
       const adopted = !!remoteId && !this.meta.remoteFileId;
       if (adopted) {
         this.meta.remoteFileId = remoteId;
@@ -203,7 +203,7 @@ export class SyncEngine {
       if (rv !== null && (adopted || rv !== this.meta.lastVersion)) {
         const raw = await this.adapter.load();
         if (this.disposed || this.meta.remoteMissing) return "disposed";
-        if (!raw) throw new StorageError("remote-missing", "확인한 원격 기록을 읽을 수 없습니다.");
+        if (!raw) throw new StorageError("remote-missing", "확인한 드라이브 기록을 읽을 수 없습니다.");
         remote = await this._migrate(raw);
         if (this.disposed || this.meta.remoteMissing) return "disposed";
         if (!this.canApply()) return this._busyRetry();
@@ -271,7 +271,7 @@ export class SyncEngine {
     if (code === "offline") { this._status("pending", { offline: true }); return "offline"; }
     if (code === "permission") {
       this._status("error", { code, message: "드라이브 저장 권한이 필요합니다.",
-        help: "[다시 연결]을 누르고 Google 동의 화면에서 'Google Drive 앱 데이터' 항목을 켜 주세요.", reconnect: true });
+        help: "[다시 연결]을 누르고 Google 동의 화면에서 'Google Drive 앱 데이터' 항목을 켜세요.", reconnect: true });
       return "permission";
     }
     if (code === "quota") {

@@ -1,9 +1,9 @@
 // Google 드라이브 저장 어댑터 (appDataFolder). CLAUDE.md 8.2~8.4, 8.7, 8.8장.
-import { getTokenForAccount, clearToken } from "./auth.js?v=59";
-import { StorageError } from "./sync.js?v=59";
-import { mergeData } from "../core/merge.js?v=59";
-import { migrate } from "../core/schema.js?v=59";
-import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=59";
+import { getTokenForAccount, clearToken } from "./auth.js?v=68";
+import { StorageError } from "./sync.js?v=68";
+import { mergeData } from "../core/merge.js?v=68";
+import { migrate } from "../core/schema.js?v=68";
+import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=68";
 
 const API = "https://www.googleapis.com";
 const DATA_FILE = "worklog.json";
@@ -74,7 +74,7 @@ export class DriveAdapter {
   }
   bindFileId(id) { if (id) { this.fileId = id; this.allowCreate = false; } }
   allowInitialCreate() { if (!this.fileId && !this.deleting) this.allowCreate = true; }
-  _missing() { return new StorageError("remote-missing", "이전에 연결한 원격 기록이 없거나 변경되었습니다."); }
+  _missing() { return new StorageError("remote-missing", "이전에 연결한 드라이브 기록이 없거나 변경되었습니다."); }
   _checkActive() {
     if (this.deleting) throw this._missing();
     if (!getTokenForAccount(this.account)) throw new StorageError("auth", "Google 연결이 필요합니다.");
@@ -217,6 +217,6 @@ export class DriveAdapter {
         catch (e) { if (e.code !== "notfound") throw e; }
       }
     }
-    if ((await listFiles(this.account)).length) throw new StorageError("other", "일부 원격 파일이 남아 있습니다. 다시 삭제하세요.");
+    if ((await listFiles(this.account)).length) throw new StorageError("other", "일부 드라이브 파일이 남아 있습니다. 다시 삭제하세요.");
   }
 }

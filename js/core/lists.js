@@ -1,5 +1,5 @@
 // 구분별 목록·완료 화면·검색 화면용 순수 함수. CLAUDE.md 6장, 7.3장.
-import { toDate, fmt, addDays } from "./dates.js?v=59";
+import { toDate, fmt, addDays } from "./dates.js?v=68";
 
 /** 완료·중단 날짜 */
 export function closedDate(task) {
@@ -33,7 +33,7 @@ export function closedTasks(data, { kinds, from = null, to = null } = {}) {
 
 /**
  * 구분별 목록의 상태 필터.
- * filter: "open"(진행 중: 완료·중단 제외) | "waiting" | "hold" | "closed" | "all"
+ * filter: "open"(미완료: 완료·중단 제외) | "waiting" | "hold" | "closed" | "all"
  */
 export function statusFilter(task, filter) {
   switch (filter) {
@@ -58,7 +58,7 @@ export function quickRange(kind, today) {
 }
 
 /**
- * 검색 결과 정렬(6.2). by: "created"(최근 등록순, 기본) | "done"(완료일 최신순) | "due"(마감·타겟일 빠른 순)
+ * 검색 결과 정렬(6.2). by: "created"(최근 등록순, 기본) | "done"(완료일 최신순) | "due"(마감일·목표일 빠른 순)
  * 값이 없는 항목은 뒤로 보낸다. 원래 순서(등록 최신순)를 동률 기준으로 유지한다.
  */
 export function sortResults(results, by = "created") {

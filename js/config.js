@@ -14,3 +14,10 @@ export const CONFIG = {
   // 이 값은 바꾸지 마세요.
   SCOPES: "https://www.googleapis.com/auth/drive.appdata openid email",
 };
+
+// 베타 주소: 같은 Google 드라이브 기록을 쓰는 시험용 주소(…/worklog-beta/).
+// 베타는 이 기기의 캐시(IndexedDB)와 버전 기록을 원래 앱과 따로 써서, 같은 브라우저에서도 "다른 기기"처럼 동기화한다.
+// 이 값은 바꾸지 마세요.
+export const CHANNEL = typeof location !== "undefined" && /\/worklog-beta\//.test(location.pathname) ? "beta" : "main";
+/** 이 기기 저장소(localStorage) 이름: 베타는 "worklog-beta."로 따로 쓴다. */
+export const lsKey = (k) => (CHANNEL === "beta" ? k.replace(/^worklog\./, "worklog-beta.") : k);

@@ -29,7 +29,7 @@ function data() {
 test("10장 형식: 머리말·섹션·항목", () => {
   const r = buildReport(data(), "2026-09-14");
   assert.match(r, /^\[2026년 9월 3주차 \(9\/14~9\/18\) 업무일지\]/);
-  assert.match(r, /■ 프로젝트\n ○ 성과관리 개편 \(타겟 10\/31\) \(주의\)/);
+  assert.match(r, /■ 프로젝트\n ○ 성과관리 개편 \(목표 10\/31\) \(주의\)/);
   assert.match(r, / - 주간 실적 취합 \[매주\] 완료 \(금 9\/18\)/); // 시나리오 34
   assert.match(r, / - 자금 현황 확인 \[매일\] 4\/5일 수행/);
   assert.match(r, / - \[기획부\] 자료 작성 \(마감 9\/20, 진행중, 2주째\)/);
@@ -38,7 +38,7 @@ test("10장 형식: 머리말·섹션·항목", () => {
 
 test("시나리오 18: 이번 주 신호등이 비면 직전 주차 값(주의)을 쓴다", () => {
   assert.match(buildReport(data(), "2026-09-14"), /\(주의\)/);
-  assert.match(buildReport(data(), "2026-09-14", { emoji: true }), /성과관리 개편 \(타겟 10\/31\) 🟡/);
+  assert.match(buildReport(data(), "2026-09-14", { emoji: true }), /성과관리 개편 \(목표 10\/31\) 🟡/);
 });
 
 test("여러 줄은 줄바꿈 유지 + 둘째 줄 들여쓰기", () => {
@@ -47,7 +47,7 @@ test("여러 줄은 줄바꿈 유지 + 둘째 줄 들여쓰기", () => {
   assert.equal(indentLines("   - 금주: ", "a\nb"), "   - 금주: a\n     b");
 });
 
-test("범위: 금주 실적만 / 차주 계획만", () => {
+test("범위: 이번 주 실적만 / 다음 주 계획만 (본문은 금주·차주)", () => {
   const t = buildReport(data(), "2026-09-14", { scope: "thisweek" });
   assert.doesNotMatch(t, /차주:/);
   assert.match(t, /금주:/);

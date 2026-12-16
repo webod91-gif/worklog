@@ -25,7 +25,7 @@ const MIGRATIONS = {
 /** 구버전이 더 높은 schemaVersion을 만나면 던지는 오류. (17.4: 저장 금지) */
 export class NewerSchemaError extends Error {
   constructor() {
-    super("이 데이터는 더 최신 버전에서 저장되었습니다. 앱을 새로고침해 최신 버전으로 업데이트하세요.");
+    super("이 기록은 더 최신 버전에서 저장되었습니다. 앱을 새로고침해 최신 버전으로 업데이트하세요.");
     this.name = "NewerSchemaError";
   }
 }
@@ -88,6 +88,7 @@ export function validateBackup(raw) {
   ensure(d.weeks.every(date), "주차");
   ensure(new Set(d.weeks).size === d.weeks.length, "중복 주차");
   ensure(d.settings.departments.every(x => typeof x === "string"), "요청부서");
+  ensure(d.settings.leaves === undefined || (Array.isArray(d.settings.leaves) && d.settings.leaves.every(l => record(l) && date(l.start) && date(l.end) && ["full","am","pm"].includes(l.kind))), "휴가 일정");
   const ids = new Set();
   const statuses = { project:["active","hold","done"], recurring:["active","stopped"], adhoc:["todo","doing","waiting","done"] };
   for (const t of d.tasks) {
@@ -97,6 +98,7 @@ export function validateBackup(raw) {
     ensure(["memo","department","waitingFor"].every(k => textOrEmpty(t[k])), "업무 텍스트");
     ensure(["targetDate","dueDate","doneDate","doneWeek","waitingSince","stoppedDate","stoppedWeek"].every(k => dateOrEmpty(t[k])), "업무 날짜");
     if(t.type === "recurring") ensure(["daily","weekly","biweekly","monthly"].includes(t.cycle) && date(t.startDate), "반복 업무 주기");
+    ensure(t.dueTime == null || /^([01]\d|2[0-3]):[0-5]\d$/.test(t.dueTime), "마감 시간");
     if(t.dueHistory !== undefined) ensure(Array.isArray(t.dueHistory) && t.dueHistory.every(h => record(h) && dateOrEmpty(h.from) && dateOrEmpty(h.to)), "마감 변경 이력");
     ensure(t.deleted === undefined || typeof t.deleted === "boolean", "삭제 상태");
   }

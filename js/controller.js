@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=59";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=59";
-import { DriveAdapter } from "./storage/gdrive.js?v=59";
-import { SyncEngine } from "./storage/sync.js?v=59";
-import * as auth from "./storage/auth.js?v=59";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=59";
-import { mergeData } from "./core/merge.js?v=59";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=59";
-import { todayStr, weekIdOf } from "./core/dates.js?v=59";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=59";
+import * as idb from "./storage/idb.js?v=68";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=68";
+import { DriveAdapter } from "./storage/gdrive.js?v=68";
+import { SyncEngine } from "./storage/sync.js?v=68";
+import * as auth from "./storage/auth.js?v=68";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=68";
+import { mergeData } from "./core/merge.js?v=68";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=68";
+import { todayStr, weekIdOf } from "./core/dates.js?v=68";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=68";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -187,7 +187,7 @@ export function syncNow() { return ctl.engine?.syncNow(); }
 function tokenFromClick({ consent = false } = {}) {
   if (!auth.gisReady()) {
     auth.loadGis().catch(() => {});
-    return Promise.reject(new auth.AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 눌러 주세요."));
+    return Promise.reject(new auth.AuthError("notready", "Google 로그인 준비 중입니다. 잠시 후 다시 누르세요."));
   }
   auth.disarmSilentReconnect();
   return auth.requestToken({ prompt: consent ? "consent" : "", hint: prefs.email || "" });
@@ -282,13 +282,13 @@ async function openDrive(email, localData) {
         el("p", { text: `${email} 계정의 드라이브 기록과 이 기기의 기록을 어떻게 할까요?` }),
         el("ul", { class: "dlg-list" },
           el("li", { text: "합치기: 양쪽 기록을 모두 남깁니다." }),
-          el("li", { text: "드라이브 데이터 사용: 이 기기 기록 대신 드라이브 기록을 씁니다." }),
-          el("li", { text: "이 기기 데이터 사용: 드라이브 기록을 이 기기 기록으로 바꿉니다." })),
+          el("li", { text: "드라이브 기록 사용: 이 기기 기록 대신 드라이브 기록을 씁니다." }),
+          el("li", { text: "이 기기 기록 사용: 드라이브 기록을 이 기기 기록으로 바꿉니다." })),
       ],
       actions: [
         { label: "취소", value: null },
-        { label: "이 기기 데이터 사용", value: "local" },
-        { label: "드라이브 데이터 사용", value: "drive" },
+        { label: "이 기기 기록 사용", value: "local" },
+        { label: "드라이브 기록 사용", value: "drive" },
         { label: "합치기 (권장)", value: "merge", primary: true },
       ],
     });
@@ -345,12 +345,12 @@ export function switchToGoogle({ consent = false } = {}) {
 async function switchAccount(email) {
   const dirty = ctl.engine && ctl.engine.meta.dirty;
   const actions = [{ label: "취소", value: null }];
-  if (dirty) actions.push({ label: "JSON 내보내고 계속", value: "export" });
+  if (dirty) actions.push({ label: "백업 파일로 내보내고 계속", value: "export" });
   actions.push({ label: "계속", value: "go", primary: !dirty, danger: !!dirty });
   const c = await dialog({
     title: "다른 Google 계정으로 연결되었습니다",
     body: `이 기기에는 ${prefs.email} 계정의 기록이 있습니다. ${email} 계정으로 바꾸면 이 기기의 기록을 비우고 새 계정의 기록을 불러옵니다.` +
-      (dirty ? "\n아직 드라이브에 저장되지 않은 변경이 있습니다. 먼저 JSON으로 내보내 두는 것을 권합니다." : ""),
+      (dirty ? "\n아직 드라이브에 저장되지 않은 변경이 있습니다. 먼저 백업 파일로 내보내 두는 것을 권합니다." : ""),
     actions,
   });
   if (!c) { auth.clearToken(); ctl.engine._status("auth"); return; }
@@ -404,7 +404,7 @@ async function resetAll({ revoke }) {
 export async function disconnect() {
   const dirty = ctl.engine && ctl.engine.meta.dirty;
   const actions = [{ label: "취소", value: null }];
-  if (dirty) actions.push({ label: "JSON 내보내고 해제", value: "export" });
+  if (dirty) actions.push({ label: "백업 파일로 내보내고 해제", value: "export" });
   actions.push({ label: "연결 해제", value: "go", danger: true });
   const c = await dialog({
     title: "Google 연결을 해제할까요?",
@@ -421,12 +421,12 @@ export async function disconnect() {
 /** 설정 [데이터 완전 삭제]: 두 번 확인(7.4) */
 export async function wipeAll() {
   const drive = ctl.mode === "gdrive";
-  const first = await confirmDialog("데이터를 완전히 삭제할까요?",
+  const first = await confirmDialog("기록을 완전히 삭제할까요?",
     drive ? "Google 드라이브에 저장된 이 앱의 기록과 주간 백업, 이 기기의 기록을 모두 삭제합니다. 삭제한 기록은 되돌릴 수 없습니다."
       : "이 기기에 저장된 기록과 주간 백업을 모두 삭제합니다. 삭제한 기록은 되돌릴 수 없습니다.",
     "계속", { danger: true });
   if (!first) return;
-  const second = await confirmDialog("정말 삭제할까요?", "마지막 확인입니다. 필요한 기록은 먼저 JSON으로 내보내 두세요.", "영구 삭제", { danger: true });
+  const second = await confirmDialog("정말 삭제할까요?", "마지막 확인입니다. 필요한 기록은 먼저 백업 파일로 내보내 두세요.", "영구 삭제", { danger: true });
   if (!second) return;
   if (drive) {
     const engine = ctl.engine;
@@ -500,7 +500,7 @@ export function exportJson(data) {
   if (!data) return;
   downloadText(`worklog-${todayStr()}.json`, JSON.stringify(data, null, 2));
   if (ctl.mode !== "sample") savePrefs({ lastExportAt: new Date().toISOString(), snoozeUntil: null });
-  toast("JSON 파일로 내보냈습니다");
+  toast("백업 파일로 내보냈습니다");
 }
 
 export async function importJson() {
@@ -510,13 +510,13 @@ export async function importJson() {
   let incoming;
   try { incoming = validateBackup(JSON.parse(await file.text())); }
   catch (e) {
-    await dialog({ title: "가져올 수 없는 파일입니다", body: e && e.name === "NewerSchemaError" ? e.message : "이 앱에서 내보낸 JSON 파일인지 확인하세요." });
+    await dialog({ title: "가져올 수 없는 파일입니다", body: e && e.name === "NewerSchemaError" ? e.message : "이 앱에서 내보낸 백업 파일(JSON)인지 확인하세요." });
     return false;
   }
   const n = incoming.tasks.filter((t) => !t.deleted).length;
   const m = Object.values(incoming.notes).filter((x) => !x.deleted).length;
   const ok = await confirmDialog("이 파일로 바꿀까요?",
-    `${file.name}\n업무 ${n}개, 회의·연수 메모 ${m}개가 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
+    `${file.name}\n업무 ${n}건, 회의·연수 메모 ${m}건이 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
   if (!ok || !engine || engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
   try { await engine.adapter.saveBackup(snapshotId(thisWeek(), "import"), engine.data); }
   catch (_) {

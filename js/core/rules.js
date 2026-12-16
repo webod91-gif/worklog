@@ -1,7 +1,9 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=59";
+} from "./dates.js?v=68";
+import { timeMin } from "./due.js?v=68";
+import { readLeaves, workdayKeys } from "./leave.js?v=68";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -54,11 +56,15 @@ export function weekOrdinal(task, weekId) {
  *  tone: "seal"(지연) | "caution"(주의) | "muted"(보조)
  *  display: "badge" | "text"
  */
-export function dueStatus(dueDate, today, { done = false } = {}) {
+export function dueStatus(dueDate, today, { done = false, dueTime = null, now = null } = {}) {
   if (done || !dueDate) return null;
   const diff = diffDays(today, dueDate); // 마감 - 오늘
   if (diff < 0) return { kind: "overdue", label: `${-diff}일 초과`, tone: "seal", display: "badge" };
-  if (diff === 0) return { kind: "today", label: "금일 마감", tone: "seal", display: "badge" };
+  // 마감 시간(v4.14): 오늘 마감이고 그 시각이 지났으면 '시간 초과'. now = 자정부터 분
+  if (diff === 0 && dueTime && now != null && timeMin(dueTime) != null && now >= timeMin(dueTime)) {
+    return { kind: "late", label: "시간 초과", tone: "seal", display: "badge" };
+  }
+  if (diff === 0) return { kind: "today", label: "오늘 마감", tone: "seal", display: "badge" };
   if (diff === 1) return { kind: "tomorrow", label: "내일 마감", tone: "caution", display: "badge" };
   // 오늘이 금요일이고 마감이 다음 주 월요일(주말 사이)
   if (diff === 3 && toDate(today).getDay() === 5) {
@@ -92,12 +98,17 @@ export function entryKey(taskId, weekId) {
 
 /**
  * 마감 예정일 변경 기록을 추가한다. (CLAUDE.md 4.3) 순수 함수: 새 dueHistory 배열 반환.
- * from===to면 변화 없음으로 보고 그대로 반환.
+ * 날짜·시간이 모두 같으면 변화 없음으로 보고 그대로 반환.
+ * 마감 시간(v4.14)이 앞뒤 어느 쪽에라도 있으면 fromTime·toTime도 남긴다. 같은 날 안에서
+ * 시간만 바꾼 기록은 from === to라 연기 횟수(deferralCount)에 들지 않는다.
  */
-export function recordDueChange(dueHistory, from, to, changedAt) {
+export function recordDueChange(dueHistory, from, to, changedAt, fromTime = null, toTime = null) {
   const hist = Array.isArray(dueHistory) ? dueHistory.slice() : [];
-  if (from === to) return hist;
-  hist.push({ from: from ?? null, to: to ?? null, changedAt });
+  const ft = from ? fromTime || null : null, tt = to ? toTime || null : null;
+  if ((from ?? null) === (to ?? null) && ft === tt) return hist;
+  const rec = { from: from ?? null, to: to ?? null, changedAt };
+  if (ft || tt) Object.assign(rec, { fromTime: ft, toTime: tt });
+  hist.push(rec);
   return hist;
 }
 
@@ -191,10 +202,22 @@ export function prevCycleWeek(task, weeks, weekId) {
   return prior.find((w) => isVisible(task, w)) || null;
 }
 
-/** 직전 해당 주차에 수행하지 않았는지. 직전 해당 주차가 없으면 false. */
+/**
+ * 휴가를 뺀 수행 여부(18.12): 매일 주기는 그 주 근무일(종일 휴가가 아닌 평일)만 체크했으면 수행,
+ * 매주·격주·매월은 그 주 근무일이 하루도 없으면 수행 대상이 아니다(수행으로 본다).
+ */
+export function doneExceptLeave(task, entry, weekId, leaves) {
+  if (task.type !== "recurring" || !leaves || !leaves.length) return isStruck(task, entry);
+  const days = workdayKeys(leaves, weekId);
+  if (!days.length) return true;
+  if (task.cycle === "daily") { const c = (entry && entry.checks) || {}; return days.every((k) => c[k] === true); }
+  return isStruck(task, entry);
+}
+
+/** 직전 해당 주차에 수행하지 않았는지. 직전 해당 주차가 없으면 false. 휴가일은 수행 대상에서 뺀다. */
 export function missedPrev(task, data, weekId) {
   const w = prevCycleWeek(task, data.weeks || [], weekId);
   if (!w) return false;
   const e = (data.entries || {})[entryKey(task.id, w)];
-  return !isStruck(task, e && !e.deleted ? e : undefined);
+  return !doneExceptLeave(task, e && !e.deleted ? e : undefined, w, readLeaves(data.settings));
 }

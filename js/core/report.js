@@ -1,8 +1,10 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=59";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=68";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=59";
+} from "./rules.js?v=68";
+import { dueSortKey, dueText } from "./due.js?v=68";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=68";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -15,8 +17,8 @@ const NOTE_KIND = { meeting: "회의", training: "연수", etc: "기타" };
 
 export const REPORT_SCOPES = {
   all: "전체",
-  thisweek: "금주 실적만",
-  next: "차주 계획만",
+  thisweek: "이번 주 실적만",
+  next: "다음 주 계획만",
 };
 
 /**
@@ -49,7 +51,7 @@ function entryOf(data, taskId, weekId) {
  * opts.emoji: 신호등을 이모지로
  */
 export function buildReport(data, weekId, { scope = "all", includeNotes = false, emoji = false } = {}) {
-  const out = [`[${weekLabel(weekId)} 업무일지]`];
+  const out = [`[${weekLabel(weekId)} 업무일지]`, ...weekLeaveLines(readLeaves(data.settings), weekId)]; // 그 주 휴가 한 줄(v4.14)
   const visible = (type) => sortByOrder((data.tasks || []).filter((t) => t.type === type && isVisible(t, weekId)));
   const H = emoji ? HEALTH_EMOJI : HEALTH_TEXT;
 
@@ -61,7 +63,7 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
     const nextPlan = (e.nextPlan || "").trim();
     if (scope === "next" && !nextPlan) continue;
     let head = ` ○ ${t.title}`;
-    if (t.targetDate) head += ` (타겟 ${md(t.targetDate)})`;
+    if (t.targetDate) head += ` (목표 ${md(t.targetDate)})`;
     if (t.status === "done") head += " (완료)";
     else if (t.status === "hold") head += " (보류)";
     else {
@@ -98,11 +100,11 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
   adhoc.sort((a, b) => {
     const da = a.status === "done" ? 1 : 0, db = b.status === "done" ? 1 : 0;
     if (da !== db) return da - db;
-    const av = a.dueDate || "9999-99-99", bv = b.dueDate || "9999-99-99";
+    const av = dueSortKey(a), bv = dueSortKey(b);
     return av < bv ? -1 : av > bv ? 1 : 0;
   });
   const adLines = adhoc.map((t) => {
-    const parts = [t.dueDate ? `마감 ${md(t.dueDate)}` : "마감 미정"];
+    const parts = [t.dueDate ? `마감 ${dueText(t.dueDate, t.dueTime)}` : "마감 미정"];
     if (t.status === "waiting" && (t.waitingFor || "").trim()) parts.push(`회신 대기: ${t.waitingFor.trim()}`);
     else parts.push(ADHOC_STATUS[t.status] || "");
     const n = weekOrdinal(t, weekId);

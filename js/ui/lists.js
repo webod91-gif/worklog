@@ -1,20 +1,21 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=59";
-import { el, icon, toast } from "./dom.js?v=59";
-import { md, weekIdOf } from "../core/dates.js?v=59";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=59";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=59";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=59";
+import { app } from "./app.js?v=68";
+import { el, icon, toast } from "./dom.js?v=68";
+import { md, weekIdOf } from "../core/dates.js?v=68";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=68";
+import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=68";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=68";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=68";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
-    filters: [["open", "진행 중"], ["hold", "보류"], ["closed", "완료"], ["all", "전체"]], def: "open" },
+    filters: [["open", "미완료"], ["hold", "보류"], ["closed", "완료"], ["all", "전체"]], def: "open" },
   recurring: { type: "recurring", title: "반복 업무", icon: "i-rep", add: "+ 반복 업무 추가",
     filters: [["open", "활성"], ["closed", "중단"], ["all", "전체"]], def: "open" },
   adhoc: { type: "adhoc", title: "주간 업무", icon: "i-cbx", add: "+ 주간 업무 추가",
-    filters: [["open", "진행 중"], ["waiting", "회신 대기"], ["closed", "완료"], ["all", "전체"]], def: "open" },
+    filters: [["open", "미완료"], ["waiting", "회신 대기"], ["closed", "완료"], ["all", "전체"]], def: "open" },
   notes: { title: "회의·연수 메모", icon: "i-doc", filters: [["all", "전체"], ["meeting", "회의"], ["training", "연수"], ["etc", "기타"]], def: "all" },
   done: { title: "완료", icon: "i-cir" },
 };
@@ -83,7 +84,7 @@ function sortList(list, type) {
   const open = list.filter((t) => !isClosed(t));
   const closed = list.filter(isClosed).sort((a, b) => ((closedDate(a) || "") < (closedDate(b) || "") ? 1 : -1));
   const sortedOpen = type === "adhoc"
-    ? open.slice().sort((a, b) => ((a.dueDate || "9999") < (b.dueDate || "9999") ? -1 : (a.dueDate || "9999") > (b.dueDate || "9999") ? 1 : (a.createdAt < b.createdAt ? -1 : 1)))
+    ? open.slice().sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : (a.createdAt < b.createdAt ? -1 : 1)))
     : sortByOrder(open.filter((t) => t.status !== "hold")).concat(sortByOrder(open.filter((t) => t.status === "hold")));
   return sortedOpen.concat(closed);
 }
@@ -122,7 +123,7 @@ function taskRow(t) {
     add(el("span", { text: "시작 " + md(t.startDate) }));
   } else {
     if (t.department) add(el("span", { class: "ldept", text: t.department }));
-    add(...app.dueEls(t.dueDate, t.status === "done"));
+    add(...app.dueEls(t.dueDate, t.status === "done", t.dueTime));
     if (t.status === "waiting" && t.waitingFor) add(el("span", { text: "대기: " + t.waitingFor }));
   }
   add(el("span", { text: "등록 " + app.shortWeek(t.createdWeek || weekIdOf((t.createdAt || state.today).slice(0, 10))) }));

@@ -102,3 +102,38 @@ export function weekLabel(weekId) {
 export function todayStr(now = new Date()) {
   return fmt(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
 }
+
+// ── 날짜 글 읽기 (2026-12-16: 화면 코드에서 옮김 — 화면과 MCP가 같은 규칙으로 읽게) ──
+const pad2 = (n) => String(n).padStart(2, "0");
+
+/** "YYYY-MM-DD"이고 실제 있는 날짜면 그대로, 아니면 null */
+export function strictDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((v || "").trim());
+  if (!m) return null;
+  const dt = new Date(+m[1], +m[2] - 1, +m[3]);
+  return (dt.getMonth() + 1 === +m[2] && dt.getDate() === +m[3]) ? m[0] : null;
+}
+
+/** 연도 없이 쓴 날짜는 오늘에서 가까운 쪽으로: 반년 넘게 지난 날짜면 내년으로 본다(12월에 "1/5" → 다음 해 1월 5일) */
+function nearYear(mm, dd, today) {
+  const y = +today.slice(0, 4);
+  const d = strictDate(`${y}-${pad2(mm)}-${pad2(dd)}`);
+  if (!d) return null;
+  return addDays(d, 183) < today ? strictDate(`${y + 1}-${pad2(mm)}-${pad2(dd)}`) : d;
+}
+
+/** 9.25 · 9/25 · 0925 · 20260925 · 2026.9.25 → "YYYY-MM-DD"|null */
+export function parseLooseDate(x, today) {
+  const s = (x || "").trim();
+  const ymd = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+  if (ymd) return strictDate(`${ymd[1]}-${pad2(ymd[2])}-${pad2(ymd[3])}`);
+  const md2 = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
+  if (md2) return nearYear(+md2[1], +md2[2], today);
+  if (!/^\d+$/.test(s)) return null;
+  if (s.length === 8) return strictDate(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`);
+  if (s.length === 4) return nearYear(+s.slice(0, 2), +s.slice(2), today);
+  return null;
+}
+
+/** 날짜 칸 값 읽기: 정식 형식이 아니면 느슨하게 */
+export function normDate(v, today) { return strictDate(v) || parseLooseDate(v, today); }

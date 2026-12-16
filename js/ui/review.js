@@ -1,10 +1,11 @@
 // 새 주차를 만들기 전 확인 화면 (CLAUDE.md 5.5). 직전 주차에서 남은 업무를 그 자리에서 처리한다.
 // 여기서 고친 값은 모두 직전 주차 기준으로 저장된다(완료하면 doneWeek = 직전 주차).
-import { app } from "./app.js?v=68";
-import { el, toast } from "./dom.js?v=68";
-import { reviewItems } from "../core/review.js?v=68";
-import { applyStatus, isStruck } from "../core/rules.js?v=68";
-import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=68";
+import { app } from "./app.js?v=69";
+import { el, toast } from "./dom.js?v=69";
+import { reviewItems } from "../core/review.js?v=69";
+import { isStruck } from "../core/rules.js?v=69";
+import * as A from "../core/actions.js?v=69";
+import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=69";
 
 const CATS = [
   ["progressMissing", "진행을 적지 않은 프로젝트", "지난주 진행이 비어 있습니다."],
@@ -82,19 +83,17 @@ function mark(i, label) {
   app.state.review.done[key(i)] = label;
   app.render();
 }
-function touch(t) { t.updatedAt = new Date().toISOString(); }
 function setStatus(i, t, status, label) {
   const { state } = app;
   state.review.undo[key(i)] = Object.fromEntries(STATUS_FIELDS.map((f) => [f, t[f] ?? null]));
-  applyStatus(t, status, { weekId: state.review.prev, today: state.today });
-  touch(t);
+  A.setStatus(t, status, { weekId: state.review.prev, today: state.today }); // 점검 화면의 변경은 직전 주차 기준(5.5)
   if (status === "done") state.animateTaskId = t.id;
   mark(i, label);
 }
 function undoStatus(i, t) {
   const { state } = app;
   const snap = state.review.undo[key(i)];
-  if (snap) { Object.assign(t, snap); touch(t); }
+  if (snap) A.revertTask(t, { ...t, ...snap });
   delete state.review.undo[key(i)];
   delete state.review.done[key(i)];
   app.render();
@@ -117,7 +116,7 @@ function itemRow(i, t) {
       if (t.targetDate) meta.append(el("span", { text: "목표" }), ...app.dueEls(t.targetDate, false));
       body.append(app.makeEditable({
         get: () => (app.getEntryAt(t.id, prev) || {}).progress || "",
-        set: (v) => { const e = app.ensureEntry(t.id, prev); e.progress = v; e.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "진행 입력함"; },
+        set: (v) => { A.setEntry(app.state.data, t.id, prev, { progress: v }); if (v.trim()) state.review.done[key(i)] = "진행 입력함"; },
         placeholder: `${app.shortWeek(prev)} 진행을 입력하세요`, label: `${t.title} — ${app.shortWeek(prev)} 진행`, boxed: true,
       }));
       acts.append(btn("보류로 변경", () => setStatus(i, t, "hold", "보류로 변경함")), btn("완료 처리", () => setStatus(i, t, "done", "완료 처리함")));
@@ -128,7 +127,7 @@ function itemRow(i, t) {
       body.append(el("div", { class: "rv-line" }, el("span", { class: "lab", text: "신호등" }), healthSegs(i, t, e.health)));
       body.append(app.makeEditable({
         get: () => (app.getEntryAt(t.id, prev) || {}).nextPlan || "",
-        set: (v) => { const x = app.ensureEntry(t.id, prev); x.nextPlan = v; x.updatedAt = new Date().toISOString(); if (v.trim()) state.review.done[key(i)] = "다음 주 계획 입력함"; },
+        set: (v) => { A.setEntry(app.state.data, t.id, prev, { nextPlan: v }); if (v.trim()) state.review.done[key(i)] = "다음 주 계획 입력함"; },
         placeholder: "다음 주 계획을 입력하세요", label: `${t.title} — 다음 주 계획`, boxed: true,
       }));
       break;
@@ -181,8 +180,7 @@ function healthSegs(i, t, cur) {
   [["green", "정상"], ["yellow", "주의"], ["red", "지연"]].forEach(([v, l]) => {
     segs.append(el("button", { class: "seg" + (cur === v ? " on" : ""), text: l, attrs: { type: "button", role: "radio", "aria-checked": String(cur === v) },
       on: { click: () => {
-        const e = app.ensureEntry(t.id, app.state.review.prev);
-        e.health = v; e.updatedAt = new Date().toISOString();
+        A.setEntry(app.state.data, t.id, app.state.review.prev, { health: v });
         mark(i, `신호등 ${l}`);
       } } }));
   });
@@ -191,12 +189,7 @@ function healthSegs(i, t, cur) {
 
 function toggleDay(i, t, dk) {
   const prev = app.state.review.prev;
-  const e = app.ensureEntry(t.id, prev);
-  if (t.cycle === "daily") {
-    e.checks = e.checks || { mon: false, tue: false, wed: false, thu: false, fri: false };
-    e.checks[dk] = !e.checks[dk];
-  } else e.doneDay = e.doneDay === dk ? null : dk;
-  e.updatedAt = new Date().toISOString();
+  const e = A.toggleCheck(app.state.data, t, prev, dk);
   if (isStruck(t, e)) { app.state.animateTaskId = t.id; mark(i, "수행 체크함"); }
   else { delete app.state.review.done[key(i)]; app.render(); }
 }
@@ -205,6 +198,6 @@ function changeDue(i, t, value) {
   const nd = app.normDate(value);
   if (!nd) { toast("날짜를 읽지 못했습니다. 9.25 또는 2026-09-25처럼 입력하세요"); return; }
   if (nd === t.dueDate) return;
-  app.setDue(t, nd);
+  A.setDue(t, nd);
   mark(i, `마감 ${md(nd)}로 변경함`);
 }

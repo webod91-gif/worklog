@@ -3,16 +3,16 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=68";
-import { el, icon } from "./dom.js?v=68";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=68";
-import { todayAgenda } from "../core/today.js?v=68";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=68";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=68";
-import { applyStatus } from "../core/rules.js?v=68";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=68";
-import { lsKey } from "../config.js?v=68";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=68";
+import { app } from "./app.js?v=69";
+import { el, icon } from "./dom.js?v=69";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=69";
+import { todayAgenda } from "../core/today.js?v=69";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=69";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=69";
+import * as A from "../core/actions.js?v=69";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=69";
+import { lsKey } from "../config.js?v=69";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=69";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -162,13 +162,13 @@ export function renderTidy() {
   const move = (d) => {
     // 같은 날로는 옮긴 것이 아니므로 "옮겼다"고 하지 않는다(18.5 오해 방지)
     if (d === cur.dueDate) { T.said = tidyLine("same", { quiet, arg: md(d) }); T.lastKind = "same"; renderTidy(); return; }
-    done("move", tidyLine("move", { quiet, arg: md(d) }), () => { app.setDue(cur, d); app.render(); });
+    done("move", tidyLine("move", { quiet, arg: md(d) }), () => { A.setDue(cur, d); app.render(); });
   };
   if (pre) {
     // 휴가 전: 마감일 그대로 두기(다른 사람이 처리하거나 날짜를 따로 정해 둔 경우) — 이 휴가 동안 다시 묻지 않는다
     acts.append(el("button", { class: "tb tdy-big", text: "그대로 두기", attrs: { type: "button" },
       on: { click: () => done("keep", tidyLine("keep", { quiet }), () => {
-        saveLeaves(rawLeaves().map((x) => ((x.id || `${x.start}_${x.kind || "full"}`) === lv.id ? { ...x, keep: [...new Set([...(x.keep || []), cur.id])] } : x)));
+        A.keepThroughLeave(state.data.settings, lv.id, cur.id); app.changed(); app.render();
       }) } }));
   }
   if (lv) {
@@ -191,10 +191,7 @@ export function renderTidy() {
   if (cur.status !== "waiting" && T.open === "wait") {
     const inp = el("input", { class: "tdy-in", attrs: { type: "text", maxlength: "100", placeholder: "기다리는 회신이나 자료(선택)", "aria-label": "대기 대상", value: cur.waitingFor || "" } });
     const go = () => done("wait", tidyLine("wait", { quiet }), () => {
-      applyStatus(cur, "waiting", { weekId: state.weekId, today: state.today });
-      const w = inp.value.trim();
-      if (w) cur.waitingFor = w;
-      cur.updatedAt = new Date().toISOString();
+      A.setWaiting(cur, inp.value, { weekId: state.weekId, today: state.today });
       app.render();
     });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go(); } });
@@ -227,8 +224,7 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
   const p = managerPrefs(state.data.settings);
   const save = (patch, msg) => {
     const s = state.data.settings;
-    s.manager = { tone: p.tone, start: hm(p.start), end: hm(p.end), ...(s.manager || {}), ...patch };
-    s.updatedAt = new Date().toISOString();
+    A.setManager(s, patch, { tone: p.tone, start: hm(p.start), end: hm(p.end) });
     app.changed(); app.render(); app.toast(msg);
   };
   const tones = [["off", "끔"], ["quiet", "조용히"], ["normal", "보통"], ["thorough", "꼼꼼히"]];
@@ -259,8 +255,7 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
 const rawLeaves = () => (Array.isArray(app.state.data.settings.leaves) ? app.state.data.settings.leaves.slice() : []);
 function saveLeaves(list) {
   const s = app.state.data.settings;
-  s.leaves = readLeaves({ leaves: list }); // 바로잡고 시작일 순으로
-  s.updatedAt = new Date().toISOString();
+  A.setLeaves(s, list); // 바로잡고 시작일 순으로
   app.changed(); app.render();
 }
 const LEAVE_KIND = { full: "종일", am: "오전 반차", pm: "오후 반차" };

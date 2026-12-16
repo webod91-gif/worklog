@@ -1,13 +1,14 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=68";
-import { el, icon, toast } from "./dom.js?v=68";
-import { md, weekIdOf } from "../core/dates.js?v=68";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=68";
-import { sortByOrder, applyStatus, dueStatus, latestPriorEntry } from "../core/rules.js?v=68";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=68";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=68";
+import { app } from "./app.js?v=69";
+import { el, icon, toast } from "./dom.js?v=69";
+import { md, weekIdOf } from "../core/dates.js?v=69";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=69";
+import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=69";
+import * as A from "../core/actions.js?v=69";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=69";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=69";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -151,9 +152,7 @@ function rowMenu(btn, t) {
 
 function reopen(t) {
   const { state } = app;
-  const back = t.type === "project" ? "active" : t.type === "recurring" ? "active" : "todo";
-  applyStatus(t, back, { weekId: state.weekId, today: state.today });
-  t.updatedAt = new Date().toISOString();
+  A.setStatus(t, A.openStatus(t), { weekId: state.weekId, today: state.today });
   app.render();
   toast(t.type === "recurring" ? "중단을 취소했습니다" : "완료를 취소했습니다 · 등록한 주차부터 다시 표시됩니다");
 }

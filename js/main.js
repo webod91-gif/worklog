@@ -1,36 +1,38 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=68";
+import { SAMPLE_DATA } from "./sample-data.js?v=69";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=68";
+} from "./core/dates.js?v=69";
 import {
-  isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue, recordDueChange,
-  sortByOrder, orderKey, applyStatus, missedPrev,
-} from "./core/rules.js?v=68";
-import { search } from "./core/search.js?v=68";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=68";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=68";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=68";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=68";
-import * as C from "./controller.js?v=68";
-import { app } from "./ui/app.js?v=68";
-import { renderReview, startNewWeek } from "./ui/review.js?v=68";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=68";
-import { openHistory } from "./ui/history.js?v=68";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=68";
-import { renderSearch } from "./ui/search-view.js?v=68";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=68";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=68";
-import { openLinkPicker } from "./ui/link-picker.js?v=68";
-import { openGuide } from "./ui/guide.js?v=68";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=68";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=68";
-import { renderReportView } from "./ui/report-view.js?v=68";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=68";
-import { readLeaves, leaveOn } from "./core/leave.js?v=68";
-import { todayAgenda } from "./core/today.js?v=68";
-import { dueSortKey, dueText, timeOptions, timeMin, parseQuickAdd as parseQuickAddCore } from "./core/due.js?v=68";
-import { CHANNEL, lsKey } from "./config.js?v=68";
+  isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
+  sortByOrder, orderKey, missedPrev,
+} from "./core/rules.js?v=69";
+import { search } from "./core/search.js?v=69";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=69";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=69";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=69";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=69";
+import * as C from "./controller.js?v=69";
+import { app } from "./ui/app.js?v=69";
+import { renderReview, startNewWeek } from "./ui/review.js?v=69";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=69";
+import { openHistory } from "./ui/history.js?v=69";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=69";
+import { renderSearch } from "./ui/search-view.js?v=69";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=69";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=69";
+import { openLinkPicker } from "./ui/link-picker.js?v=69";
+import { openGuide } from "./ui/guide.js?v=69";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=69";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=69";
+import { renderReportView } from "./ui/report-view.js?v=69";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=69";
+import { readLeaves, leaveOn } from "./core/leave.js?v=69";
+import { todayAgenda } from "./core/today.js?v=69";
+import * as A from "./core/actions.js?v=69";
+import { normDate as normDateCore } from "./core/dates.js?v=69";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=69";
+import { CHANNEL, lsKey } from "./config.js?v=69";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -110,7 +112,7 @@ function healthPicker(task) {
     if (!v) return;
     const nv = v === "none" ? null : v;
     if (nv === cur) return;
-    const en = ensureEntry(task.id); en.health = nv; en.updatedAt = new Date().toISOString();
+    A.setEntry(state.data, task.id, state.weekId, { health: nv });
     render();
   });
   return b;
@@ -320,7 +322,7 @@ function makeEditable({ get, set, placeholder, label, boxed }) {
 function entryField(taskId, field) {
   return {
     get: () => (getEntry(taskId) || {})[field] || "",
-    set: (v) => { const e = ensureEntry(taskId); e[field] = v; e.updatedAt = new Date().toISOString(); },
+    set: (v) => { A.setEntry(state.data, taskId, state.weekId, { [field]: v }); },
   };
 }
 
@@ -389,8 +391,7 @@ function dueButton(task, parts) {
     e.stopPropagation();
     if (isProj) {
       openDatePicker(b, task.targetDate, (d) => {
-        if (d === task.targetDate) return;
-        task.targetDate = d; task.updatedAt = new Date().toISOString();
+        if (!A.setTarget(task, d)) return;
         render();
         toast(d ? `${label}을 ${md(d)}로 바꿨습니다` : `${label}을 지웠습니다`);
       });
@@ -454,8 +455,7 @@ function memoField(task, hint) {
   const ed = makeEditable({
     get: () => task.memo || "",
     set: (v) => {
-      if (v === (task.memo || "")) return;
-      task.memo = v; task.memoWeek = state.weekId; task.updatedAt = new Date().toISOString();
+      if (!A.setMemo(task, v, actx())) return;
       when.textContent = v ? `${shortWeek(state.weekId)}에 수정` : "";
     },
     placeholder: hint, label: task.title + " — 메모",
@@ -496,7 +496,7 @@ function healthSegs(task) {
   Object.entries(HEALTH).forEach(([k, [label]]) => box.append(el("button", {
     class: "seg h-" + k + (cur === k ? " on" : "") + (!cur && carried && val === k ? " carried" : ""),
     text: label, attrs: { type: "button", "aria-pressed": String(cur === k), title: !cur && carried && val === k ? "지난주 값" : "" },
-    on: { click: () => { const en = ensureEntry(task.id); en.health = cur === k ? null : k; en.updatedAt = new Date().toISOString(); render(); } },
+    on: { click: () => { A.setEntry(state.data, task.id, state.weekId, { health: cur === k ? null : k }); render(); } },
   })));
   return box;
 }
@@ -573,7 +573,7 @@ function recXp(task) {
   end.addEventListener("change", () => {
     const v = normDate(end.value);
     if (end.value && !v) { end.classList.add("bad"); return; }
-    const en = ensureEntry(task.id); en.endDate = v; en.updatedAt = new Date().toISOString(); render();
+    A.setEntry(state.data, task.id, state.weekId, { endDate: v }); render();
   });
   const left = el("div", { class: "xp-col" },
     fieldBlock(shortWeek(state.weekId) + " 코멘트",
@@ -727,8 +727,7 @@ function statusPicker(task) {
     const v = await pickMenu(b, items, task.status, { width: 160, label: "상태" });
     if (!v || v === task.status) return;
     const before = structuredClone(task);
-    applyStatus(task, v, { weekId: state.weekId, today: state.today });
-    task.updatedAt = new Date().toISOString();
+    A.setStatus(task, v, actx());
     showStatusChange(task, before.status === "done");
     if (v === "done") offerUndo(task, before, "완료 처리했습니다");
     else if (v === "waiting" && !task.waitingFor) { // 무엇을 기다리는지 바로 적게 한다
@@ -970,12 +969,12 @@ function openNoteEditor(n, pre) {
   return openNoteEditorRaw(n, pre);
 }
 
-// ── 조작(메모리 내 변경 → 재렌더). 저장은 Phase 4. ──
+// ── 조작: 기록을 바꾸는 일은 core/actions.js를 거치고, 여기서는 화면만 다시 그린다 ──
+/** actions에 넘길 지금 맥락(보고 있는 주차·오늘) */
+function actx() { return { weekId: state.weekId || weekIdOf(state.today), today: state.today }; }
 function toggleDone(task) {
   const before = structuredClone(task);
-  const next = task.status === "done" ? (task.type === "project" ? "active" : "todo") : "done";
-  applyStatus(task, next, { weekId: state.weekId, today: state.today });
-  task.updatedAt = new Date().toISOString();
+  A.toggleDone(task, actx());
   showStatusChange(task, before.status === "done");
   if (task.status === "done") offerUndo(task, before, "완료 처리했습니다");
 }
@@ -1035,36 +1034,21 @@ function markRecentDone(task) {
 /** 되돌리기 띠: 바뀌기 전 업무 값으로 돌려놓는다(시각만 새로 — 다른 기기에도 되돌린 값이 이긴다) */
 function offerUndo(task, before, msg) {
   toast(msg, { action: { label: "되돌리기", onClick: () => {
-    for (const k of Object.keys(task)) if (!(k in before)) delete task[k];
     const wasDone = task.status === "done";
-    Object.assign(task, before, { updatedAt: new Date().toISOString() });
+    A.revertTask(task, before);
     // 정리하기에서 완료한 뒤 되돌리면 "하나 끝" 같은 완료 반응을 남기지 않는다(18.5 오해 방지)
     if (state.tidy && wasDone && task.status !== "done") tidyUndone();
     showStatusChange(task, wasDone);
     toast("되돌렸습니다");
   } } });
 }
-function ensureEntry(taskId, weekId = state.weekId) {
-  const key = entryKey(taskId, weekId);
-  const cur = state.data.entries[key];
-  if (!cur || cur.deleted) state.data.entries[key] = { taskId, weekId }; // 묘비였으면 새로 시작
-  return state.data.entries[key];
-}
-function toggleDaily(task, dk) {
-  const e = ensureEntry(task.id);
-  e.checks = e.checks || { mon: false, tue: false, wed: false, thu: false, fri: false };
-  e.checks[dk] = !e.checks[dk];
-  e.updatedAt = new Date().toISOString();
+function ensureEntry(taskId, weekId = state.weekId) { return A.ensureEntry(state.data, taskId, weekId); }
+function toggleCheck(task, dk) {
+  const e = A.toggleCheck(state.data, task, state.weekId, dk);
   state.animateTaskId = isStruck(task, e) ? task.id : null;
   render();
 }
-function toggleDoneDay(task, dk) {
-  const e = ensureEntry(task.id);
-  e.doneDay = e.doneDay === dk ? null : dk;
-  e.updatedAt = new Date().toISOString();
-  state.animateTaskId = isStruck(task, e) ? task.id : null;
-  render();
-}
+const toggleDaily = toggleCheck, toggleDoneDay = toggleCheck;
 
 // ── 추가/편집 폼 ──
 function taskKind(t) { return t.type || "note"; }
@@ -1072,66 +1056,20 @@ function defaultNoteDate() {
   const mon = state.weekId, sun = addDays(state.weekId, 6);
   return (state.today >= mon && state.today <= sun) ? state.today : mon;
 }
-function rememberDept(d) {
-  if (d && !state.data.settings.departments.includes(d)) {
-    state.data.settings.departments.push(d);
-    state.data.settings.updatedAt = new Date().toISOString();
-  }
-}
+function rememberDept(d) { A.rememberDept(state.data.settings, d); }
 /**
  * 마감 예정일 변경 + 변경 이력 기록 (4.3)
  * nt(마감 시간, v4.14): 넘기지 않으면 지금 시간을 그대로 둔다(날짜만 옮기기). 마감일을 지우면 시간도 지운다.
  */
-function setDue(task, nd, nt) {
-  const now = new Date().toISOString();
-  const ot = task.dueTime || null;
-  const t = nd ? (nt === undefined ? ot : nt || null) : null;
-  if (nd === task.dueDate && t === ot) return;
-  task.dueHistory = recordDueChange(task.dueHistory, task.dueDate, nd, now, ot, t);
-  task.dueDate = nd;
-  task.dueTime = t;
-  task.updatedAt = now;
-}
-// 날짜 검증: "YYYY-MM-DD" 실제 날짜면 그대로, 아니면 null
-function strictDate(v) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((v || "").trim());
-  if (!m) return null;
-  const dt = new Date(+m[1], +m[2] - 1, +m[3]);
-  return (dt.getMonth() + 1 === +m[2] && dt.getDate() === +m[3]) ? m[0] : null;
-}
+function setDue(task, nd, nt) { return A.setDue(task, nd, nt); }
 /** 날짜 읽기: YYYY-MM-DD 외에 20260925, 0925, 9/25, 9.25, 2026.9.25 도 받는다. 아니면 null */
-function normDate(v) { return strictDate(v) || parseLooseDate(v); }
-const pad2 = (n) => String(n).padStart(2, "0");
-// 연도 없이 쓴 날짜는 오늘에서 가까운 쪽으로: 반년 넘게 지난 날짜면 내년으로 본다(12월에 "1/5" → 다음 해 1월 5일)
-function nearYear(mm, dd) {
-  const y = +state.today.slice(0, 4);
-  const d = strictDate(`${y}-${pad2(mm)}-${pad2(dd)}`);
-  if (!d) return null;
-  return addDays(d, 183) < state.today ? strictDate(`${y + 1}-${pad2(mm)}-${pad2(dd)}`) : d;
-}
-// 한 줄 빠른 추가: "[부서] 업무 내용 ~9/25" (16장 → 데스크톱에 먼저)
-function parseLooseDate(x) {
-  const s = (x || "").trim();
-  const ymd = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
-  if (ymd) return strictDate(`${ymd[1]}-${pad2(ymd[2])}-${pad2(ymd[3])}`);
-  const md2 = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
-  if (md2) return nearYear(+md2[1], +md2[2]);
-  if (!/^\d+$/.test(s)) return null;
-  if (s.length === 8) return strictDate(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`);
-  if (s.length === 4) return nearYear(+s.slice(0, 2), +s.slice(2));
-  return null;
-}
-// "~9/25 15시"처럼 날짜 뒤 시각도 읽는다(v4.14). 풀이는 core/due.js
-function parseQuickAdd(str) { return parseQuickAddCore(str, parseLooseDate); }
+function normDate(v) { return normDateCore(v, state.today); }
 // ── 순서 바꾸기 ──
 // 행 왼쪽의 손잡이(⠿)를 위아래로 끌면(마우스·트랙패드·터치 모두 pointer 이벤트) 같은 섹션 안에서 자리를 옮긴다.
 // 손잡이에 포커스가 있으면 ↑↓ 키로 한 칸씩. 옮긴 업무의 order만 바꿔 기기 간 병합에도 순서가 유지된다.
 // 주간 업무는 기본이 마감순 자동 정렬이고, 한 번 끌면 '직접 정한 순서'(settings.adhocOrder = "manual")로 바뀐다.
 const adhocManual = () => state.data.settings.adhocOrder === "manual";
-function setAdhocManual(on) {
-  state.data.settings.adhocOrder = on ? "manual" : "due";
-  touchSettings();
-}
+function setAdhocManual(on) { A.setSetting(state.data.settings, "adhocOrder", on ? "manual" : "due"); }
 function grip(task) {
   const b = el("button", { class: "grip", attrs: { type: "button", title: "끌어서 순서 바꾸기", "aria-label": `${task.title || "업무"} 순서 바꾸기 (위아래 화살표)` } }, icon("i-grip"));
   b.addEventListener("pointerdown", (e) => startDrag(e, task, b));
@@ -1212,19 +1150,15 @@ function startDrag(e, task, handle) {
 }
 /** ids: 옮긴 뒤 보이는 순서. 옮긴 업무 하나의 order만 이웃 사이 값으로 바꾸고, 그럴 수 없으면 보이는 업무를 다시 매긴다. */
 function applyOrder(task, ids) {
-  const now = new Date().toISOString();
   const list = ids.map(taskById).filter(Boolean);
-  const renumber = () => {
-    const base = Math.min(...list.map(orderKey));
-    list.forEach((t, i) => { t.order = base + i * 1000; t.updatedAt = now; });
-  };
+  const renumber = () => A.renumber(list, Math.min(...list.map(orderKey)));
   if (task.type === "adhoc" && !adhocManual()) { renumber(); setAdhocManual(true); } // 처음 끌면 지금 보이는 순서에서 출발
   else {
     const i = ids.indexOf(task.id);
     const prev = list[i - 1], next = list[i + 1];
     const v = prev && next ? (orderKey(prev) + orderKey(next)) / 2 : prev ? orderKey(prev) + 1000 : orderKey(next) - 1000;
     if ((prev && !(v > orderKey(prev))) || (next && !(v < orderKey(next)))) renumber();
-    else { task.order = v; task.updatedAt = now; }
+    else A.setOrder(task, v);
   }
   render();
 }
@@ -1539,21 +1473,7 @@ function focusAddBar(type) {
 }
 /** 새 업무 만들기(입력줄·후속 업무 창 공통). 주간 업무는 "[부서] 내용 ~마감"을 풀어 쓴다(내용에 쓴 쪽이 우선). */
 function createTask(type, v, extra = {}, { scroll = true } = {}) {
-  const now = new Date().toISOString();
-  const base = { id: crypto.randomUUID(), type, title: v.title, memo: "", createdWeek: state.weekId || weekIdOf(state.today), createdAt: now, updatedAt: now, deleted: false };
-  if (type === "project") Object.assign(base, { status: "active", targetDate: v.targetDate || null, doneWeek: null, doneDate: null });
-  if (type === "recurring") Object.assign(base, { status: "active", cycle: v.cycle, monthlyWeek: v.cycle === "monthly" ? (v.monthlyWeek || "1") : null,
-    weekday: v.cycle === "daily" ? null : (v.weekday || null), startDate: v.startDate || state.today, stoppedWeek: null, stoppedDate: null });
-  if (type === "adhoc") {
-    let dept = (v.department || "").trim(), due = v.dueDate || null, time = v.dueTime || null;
-    const q = parseQuickAdd(base.title);
-    if (q && (q.dept || q.due)) { base.title = q.title; dept = q.dept || dept; due = q.due || due; time = q.time || time; } // 내용에 쓴 쪽이 우선
-    if (!due) time = null;
-    if (dept) rememberDept(dept);
-    Object.assign(base, { status: "todo", department: dept, dueDate: due, dueTime: time, dueHistory: due ? recordDueChange([], null, due, now, null, time) : [], waitingFor: "", waitingSince: null, sourceNoteId: null, doneWeek: null, doneDate: null });
-  }
-  Object.assign(base, extra);
-  state.data.tasks.push(base);
+  const base = A.createTask(state.data, type, v, extra, actx()); // 내용에 쓴 [부서]·~마감이 칸보다 우선
   const shown = (state.view === "week" && isVisible(base, state.weekId)) || (LIST_VIEWS[state.view] && LIST_VIEWS[state.view].type === type);
   if (shown) { state.flashId = base.id; state.flashScroll = scroll; unfoldFor(type); } // 들어간 자리를 잠깐 보여 준다(접혀 있으면 펼친다)
   toast(`${FORM_NAME[type]}를 추가했습니다`);
@@ -1679,31 +1599,26 @@ function buildForm(type, task, onCancel, opts = {}) {
 }
 /** 편집 창의 값을 업무에 옮긴다(화면은 다시 그리지 않음 — 닫을 때 그린다) */
 function applyEdit(type, task, form) {
-  const f = form.elements, now = new Date().toISOString();
-  if (f.title && f.title.value.trim()) task.title = f.title.value.trim();
-  const stOpts = { weekId: state.weekId || weekIdOf(state.today), today: state.today };
-  if (type === "project") { task.targetDate = normDate(f.targetDate.value); if (f.status) applyStatus(task, f.status.value, stOpts); }
-  if (type === "recurring") { task.cycle = f.cycle.value; task.monthlyWeek = f.cycle.value === "monthly" ? f.monthlyWeek.value : null; task.weekday = f.cycle.value === "daily" ? null : (f.weekday.value || null); task.startDate = normDate(f.startDate.value) || task.startDate; if (f.status) applyStatus(task, f.status.value, stOpts); }
+  const f = form.elements;
+  const patch = { title: f.title ? f.title.value : undefined };
+  if (f.status) patch.status = f.status.value;
+  if (type === "project") patch.targetDate = normDate(f.targetDate.value);
+  if (type === "recurring") Object.assign(patch, { cycle: f.cycle.value, monthlyWeek: f.monthlyWeek.value, weekday: f.weekday.value, startDate: normDate(f.startDate.value) });
   if (type === "adhoc") {
-    task.department = f.department.value.trim(); rememberDept(task.department);
+    patch.department = f.department.value;
     const nd = normDate(f.dueDate.value);
-    if (!(f.dueDate.value.trim() && !nd)) setDue(task, nd, f.dueTime ? f.dueTime.value || null : undefined);
-    if (f.dueTime && !task.dueDate) f.dueTime.value = ""; // 마감일을 지우면 시간도 비운다
-    if (f.status) applyStatus(task, f.status.value, stOpts);
-    if (f.waitingFor) task.waitingFor = f.waitingFor.value.trim();
+    if (!(f.dueDate.value.trim() && !nd)) Object.assign(patch, { dueDate: nd, dueTime: f.dueTime ? f.dueTime.value || null : undefined }); // 읽지 못한 날짜는 그대로 둔다
+    if (f.waitingFor) patch.waitingFor = f.waitingFor.value;
   }
-  task.updatedAt = now;
+  A.updateTask(state.data, task, patch, actx());
+  if (type === "adhoc" && f.dueTime && !task.dueDate) f.dueTime.value = ""; // 마감일을 지우면 시간도 비운다
 }
 function submitForm(type, task, form, opts = {}) {
-  const f = form.elements, now = new Date().toISOString();
+  const f = form.elements;
   if (task && type !== "note") applyEdit(type, task, form);
-  else if (task) {
-    if (type === "note") { task.kind = f.kind.value; task.date = normDate(f.date.value) || task.date; task.title = f.title.value.trim(); task.body = f.body.value; }
-    task.updatedAt = now;
-  } else if (type === "note") {
-    const id = crypto.randomUUID();
-    state.data.notes[id] = { id, weekId: state.weekId, date: normDate(f.date.value) || defaultNoteDate(), kind: f.kind.value, title: f.title.value.trim(), body: f.body.value, relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
-  } else {
+  else if (task) A.updateNote(task, { kind: f.kind.value, date: normDate(f.date.value) || task.date, title: f.title.value.trim(), body: f.body.value });
+  else if (type === "note") A.createNote(state.data, { date: normDate(f.date.value) || defaultNoteDate(), kind: f.kind.value, title: f.title.value, body: f.body.value }, actx());
+  else {
     const v = { title: f.title.value.trim() };
     if (type === "project") v.targetDate = normDate(f.targetDate.value);
     if (type === "recurring") Object.assign(v, { cycle: f.cycle.value, monthlyWeek: f.monthlyWeek.value, weekday: f.weekday.value, startDate: normDate(f.startDate.value) });
@@ -1724,12 +1639,7 @@ function linkedNotes(taskId) {
 }
 function noteLabel(n) { return `${md(n.date)} ${n.title || KIND[n.kind] || "메모"}`; }
 const TYPE_KO = { project: "프로젝트", recurring: "반복", adhoc: "주간" };
-function toggleLinkData(note, taskId) {
-  note.relatedTaskIds = note.relatedTaskIds || [];
-  const i = note.relatedTaskIds.indexOf(taskId);
-  if (i >= 0) note.relatedTaskIds.splice(i, 1); else note.relatedTaskIds.push(taskId);
-  note.updatedAt = new Date().toISOString();
-}
+function toggleLinkData(note, taskId) { A.toggleNoteLink(note, taskId); }
 function openMemoPicker(task) {
   openLinkPicker({ kind: "note", title: "관련 메모 연결", sub: task.title,
     isLinked: (id) => (state.data.notes[id].relatedTaskIds || []).includes(task.id),
@@ -1798,19 +1708,18 @@ async function deleteTask(task) {
   });
   if (v === "finish") {
     const before = structuredClone(task);
-    applyStatus(task, task.type === "recurring" ? "stopped" : "done", { weekId: state.weekId, today: state.today });
-    task.updatedAt = new Date().toISOString();
+    A.setStatus(task, task.type === "recurring" ? "stopped" : "done", actx());
     state.animateTaskId = task.id;
     render();
     offerUndo(task, before, `${finishLabel}했습니다`);
     return;
   }
   if (v !== "delete") return;
-  task.deleted = true; task.updatedAt = new Date().toISOString();
+  if (isNote) A.deleteNote(task); else A.deleteTask(task);
   if (state.detailId === task.id) closePanel();
   render();
   toast(isNote ? "메모를 삭제했습니다" : "삭제했습니다", { action: { label: "되돌리기", onClick: () => {
-    task.deleted = false; task.updatedAt = new Date().toISOString(); render(); toast("되돌렸습니다");
+    A.restoreTask(task); render(); toast("되돌렸습니다");
   } } });
 }
 
@@ -2500,7 +2409,7 @@ function setRow(label, ...kids) {
   return el("div", { class: "setrow" }, el("div", { class: "setlab", text: label }), el("div", { class: "setval" }, ...kids));
 }
 const desc = (text) => el("p", { class: "setdesc", text });
-function touchSettings() { state.data.settings.updatedAt = new Date().toISOString(); }
+function touchSettings() { A.touchSettings(state.data.settings); }
 function fullWeek(weekId) { const { year, month, nth } = thursdayInfo(weekId); return `${year}년 ${month}월 ${nth}주차`; }
 
 function renderSettings() {
@@ -2667,12 +2576,13 @@ async function loadBackupList(box) {
   }
 }
 
-// ── 변경 내역 (7.4 앱 정보, 17.4) ──
+// ── 변경 내역 (7.4 앱 정보, 17.4): 이번 버전에서 바뀐 점만 보여 준다(2026-12-16, 창이 너무 길어져서) ──
 function openChangelog() {
-  const body = CHANGELOG.map((c) => el("div", { class: "chg" },
-    el("b", { text: `${c.version}` }), el("span", { class: "chg-d", text: ` · ${c.date}` }),
-    el("ul", { class: "dlg-list" }, ...c.items.map((t) => el("li", { text: t })))));
-  return dialog({ title: "변경 내역", body, actions: [{ label: "닫기", value: null, primary: true }] });
+  const c = CHANGELOG[0];
+  const body = el("div", { class: "chg" },
+    el("span", { class: "chg-d", text: `${c.date} 배포` }),
+    el("ul", { class: "dlg-list" }, ...c.items.map((t) => el("li", { text: t }))));
+  return dialog({ title: `${c.version} 변경 내역`, body, actions: [{ label: "닫기", value: null, primary: true }] });
 }
 // 업데이트로 버전이 바뀌었으면 한 번 알려 준다.
 const SEEN_VERSION_KEY = lsKey("worklog.seenVersion"); // 마지막으로 연 앱 버전(개인 정보 아님)
@@ -2713,7 +2623,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=68");
+  const m = await import("./ui/note-editor.js?v=69");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

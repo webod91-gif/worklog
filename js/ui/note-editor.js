@@ -5,12 +5,13 @@
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=68";
-import { el, icon, dialog, toast } from "./dom.js?v=68";
-import { weekIdOf } from "../core/dates.js?v=68";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=68";
-import { isStruck } from "../core/rules.js?v=68";
-import { openLinkPicker } from "./link-picker.js?v=68";
+import { app } from "./app.js?v=69";
+import { el, icon, dialog, toast } from "./dom.js?v=69";
+import { weekIdOf } from "../core/dates.js?v=69";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=69";
+import { isStruck } from "../core/rules.js?v=69";
+import * as A from "../core/actions.js?v=69";
+import { openLinkPicker } from "./link-picker.js?v=69";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -205,8 +206,7 @@ function typed() { cur.lastTypeAt = Date.now(); }
 function write(fields) {
   if (!cur) return;
   const n = note();
-  Object.assign(n, fields);
-  n.updatedAt = new Date().toISOString();
+  A.updateNote(n, fields);
   cur.lastWriteAt = n.updatedAt;
   if (!inserted() && !isEmptyNote(n)) app.state.data.notes[n.id] = n;
   setStatus("saving");
@@ -312,7 +312,7 @@ async function deleteNote() {
   const ok = await dialog({ title: "메모를 삭제할까요?", body: "후속 업무는 그대로 남고 출처 연결만 사라집니다.", dismissValue: false,
     actions: [{ label: "취소", value: false }, { label: "삭제", value: true, danger: true }] });
   if (!ok || !cur) return;
-  if (inserted()) { n.deleted = true; n.updatedAt = new Date().toISOString(); }
+  if (inserted()) A.deleteNote(n);
   teardown();
   app.render();
   toast("메모를 삭제했습니다");
@@ -346,8 +346,8 @@ export async function closeNoteEditor() {
   if (inserted()) {
     const n = note();
     if (!n.deleted) {
-      if (isEmptyNote(n)) { n.deleted = true; n.updatedAt = new Date().toISOString(); }
-      else if (!(n.title || "").trim()) { n.title = autoNoteTitle(n); n.updatedAt = new Date().toISOString(); }
+      if (isEmptyNote(n)) A.deleteNote(n);
+      else if (!(n.title || "").trim()) A.updateNote(n, { title: autoNoteTitle(n) });
     }
   }
   teardown();

@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=70";
-import { isVisible, entryKey } from "./rules.js?v=70";
-import { dueSortKey } from "./due.js?v=70";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=70";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=71";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=71";
+import { dueSortKey } from "./due.js?v=71";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=71";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -21,6 +21,8 @@ export function fridayOf(day) {
 /**
  * 오늘 기준 묶음.
  * - recurringDaily / recurringToday: 오늘 체크할 매일 업무, 수행 요일을 오늘로 정해 두고 이번 주 아직 안 한 업무
+ * - recurringEnd: 이번 주 종료 예정일이 오늘이거나 지났는데 아직 안 한 반복 업무(위 두 묶음에 이미 있으면 뺀다).
+ *   종료 예정일 이른 순. 휴가일은 수행 대상에서 뺀다(doneExceptLeave). 수행 요일을 정해 둔 날이 지나 종료 예정일로 미룬 업무를 놓치지 않게(1.15.2)
  * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감(마감 시간 순)·마감 초과(회신 대기 포함 — '오늘' 목록용)
  * - dueToday / overdue: 매니저가 챙길 업무 — 위와 같다. 마감이 온 업무는 회신 대기여도 내 마감이라 챙긴다(v4.14, 사용자 결정).
  *   overdue는 오래된 순. 마감이 아직인 회신 대기는 재촉하지 않는다(dueNext·weekLeft에서 뺀다)
@@ -44,6 +46,12 @@ export function todayAgenda(data, today) {
   const rec = weekend ? [] : visible("recurring");
   const recurringDaily = rec.filter((t) => t.cycle === "daily" && !(entryOf(t.id).checks || {})[dk]);
   const recurringToday = rec.filter((t) => t.cycle !== "daily" && t.weekday === dk && !entryOf(t.id).doneDay);
+  const leaves = readLeaves(data.settings);
+  const listed = new Set([...recurringDaily, ...recurringToday].map((t) => t.id));
+  const recurringEnd = rec.filter((t) => {
+    const e = entryOf(t.id);
+    return e.endDate && e.endDate <= today && !listed.has(t.id) && !doneExceptLeave(t, e, weekId, leaves);
+  }).sort((a, b) => (entryOf(a.id).endDate < entryOf(b.id).endDate ? -1 : 1));
 
   const open = visible("adhoc").filter((t) => t.status !== "done" && t.dueDate);
   const byDue = (a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0);
@@ -56,7 +64,6 @@ export function todayAgenda(data, today) {
 
   const adhocAll = data.tasks.filter((t) => t.type === "adhoc" && !t.deleted);
   const changedToday = (t) => (t.dueHistory || []).some((h) => h.changedAt && todayStr(new Date(h.changedAt)) === today);
-  const leaves = readLeaves(data.settings);
   const leave = leavePhase(leaves, today);
   let preLeave = [], backOverdue = 0, backWaiting = 0;
   if (leave && leave.phase === "before") {
@@ -72,7 +79,7 @@ export function todayAgenda(data, today) {
   return {
     leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting,
     today, weekId, dk, weekend,
-    recurringDaily, recurringToday,
+    recurringDaily, recurringToday, recurringEnd,
     dueTodayAll, overdueAll,
     dueToday: dueTodayAll,
     overdue: overdueAll,

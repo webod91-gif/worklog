@@ -1,9 +1,9 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=70";
-import { timeMin } from "./due.js?v=70";
-import { readLeaves, workdayKeys } from "./leave.js?v=70";
+} from "./dates.js?v=71";
+import { timeMin } from "./due.js?v=71";
+import { readLeaves, workdayKeys } from "./leave.js?v=71";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 

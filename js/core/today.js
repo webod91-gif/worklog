@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=72";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=72";
-import { dueSortKey } from "./due.js?v=72";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=72";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=73";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=73";
+import { dueSortKey } from "./due.js?v=73";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=73";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -35,6 +35,7 @@ export function fridayOf(day) {
  * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 전(휴가 중)인 미완료(회신 대기 포함).
  *   복귀 뒤 마감은 다녀와서 하면 되므로 묻지 않는다. [그대로 두기]를 고른 업무(leave.keep)도 뺀다(1.14.3, 사용자 결정)
  * - backOverdue / backWaiting: 복귀 첫날, 휴가 중 마감이 지난 업무 수 / 휴가 전부터 회신 대기였던 업무 수(앞에 센 것 제외)
+ * - backWaitingList: 위 회신 대기 업무(오래 기다린 순). 복귀 첫날 [살펴보기]에서 회신이 왔는지 하나씩 확인한다(1.16.0)
  */
 export function todayAgenda(data, today) {
   const weekId = weekIdOf(today);
@@ -65,7 +66,7 @@ export function todayAgenda(data, today) {
   const adhocAll = data.tasks.filter((t) => t.type === "adhoc" && !t.deleted);
   const changedToday = (t) => (t.dueHistory || []).some((h) => h.changedAt && todayStr(new Date(h.changedAt)) === today);
   const leave = leavePhase(leaves, today);
-  let preLeave = [], backOverdue = 0, backWaiting = 0;
+  let preLeave = [], backOverdue = 0, backWaitingList = [];
   if (leave && leave.phase === "before") {
     const keep = new Set(leave.keep || []);
     preLeave = open.filter((t) => t.dueDate > leave.lastDay && t.dueDate < leave.returnDay && !keep.has(t.id))
@@ -74,10 +75,11 @@ export function todayAgenda(data, today) {
   if (leave && leave.phase === "return") {
     const back = overdueAll.filter((t) => t.dueDate >= leave.start);
     backOverdue = back.length;
-    backWaiting = visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && t.waitingSince < leave.start && !back.includes(t)).length;
+    backWaitingList = visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && t.waitingSince < leave.start && !back.includes(t))
+      .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : a.waitingSince > b.waitingSince ? 1 : 0));
   }
   return {
-    leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting,
+    leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting: backWaitingList.length, backWaitingList,
     today, weekId, dk, weekend,
     recurringDaily, recurringToday, recurringEnd,
     dueTodayAll, overdueAll,

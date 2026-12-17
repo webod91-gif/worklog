@@ -1,28 +1,29 @@
 // 앱 안 업무 매니저 화면 (CLAUDE.md 18장).
-//  · '오늘' 블록 제목 아래 한 줄: 시간대·상태에 맞는 말 + [정리하기]
-//  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
+//  · '오늘' 블록 제목 아래 한 줄: 시간대·상태에 맞는 말 + [살펴보기](1.16.0에 '정리하기'에서 이름을 바꿈)
+//  · [살펴보기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩.
+//    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=72";
-import { el, icon } from "./dom.js?v=72";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=72";
-import { todayAgenda } from "../core/today.js?v=72";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=72";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=72";
-import * as A from "../core/actions.js?v=72";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=72";
-import { lsKey } from "../config.js?v=72";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=72";
+import { app } from "./app.js?v=73";
+import { el, icon } from "./dom.js?v=73";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=73";
+import { todayAgenda } from "../core/today.js?v=73";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=73";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=73";
+import * as A from "../core/actions.js?v=73";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=73";
+import { lsKey } from "../config.js?v=73";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=73";
 
-// ── 이 기기에만 두는 값: 이따 다시(업무 id → 분). 날짜가 바뀌면 비운다 ──
+// ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
 const LOCAL_KEY = lsKey("worklog.manager");
 function readLocal(today) {
   try {
     const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
-    if (v && v.date === today) return { date: today, snooze: v.snooze || {}, dayOff: !!v.dayOff };
+    if (v && v.date === today) return { date: today, snooze: v.snooze || {}, checked: v.checked || [], dayOff: !!v.dayOff };
   } catch (_) { /* 저장소를 못 쓰면 비어 있는 것으로 */ }
-  return { date: today, snooze: {}, dayOff: false };
+  return { date: today, snooze: {}, checked: [], dayOff: false };
 }
 function writeLocal(v) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(v)); } catch (_) {} }
 
@@ -34,7 +35,7 @@ function current() {
   if (!state.data || state.weekId !== weekIdOf(state.today)) return null;
   const ag = todayAgenda(state.data, state.today);
   const l = readLocal(state.today);
-  return { ag, say: managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze }) };
+  return { ag, say: managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze, checked: l.checked }) };
 }
 
 /** 1분마다 비교할 열쇠: 바뀌면 화면을 다시 그린다(main.js checkToday). */
@@ -49,7 +50,7 @@ function bubble() { return el("span", { class: "mav", attrs: { "aria-hidden": "t
 export function managerLine(ag) {
   const { state } = app;
   const l = readLocal(state.today);
-  const say = managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze });
+  const say = managerSays(ag, { now: nowMin(), prefs: managerPrefs(state.data.settings), snooze: l.snooze, checked: l.checked });
   if (!say) return null;
   // '오늘 휴가로'(18.12): 오늘 하루만 잡은 종일 휴가면 되돌리기, 여러 날 휴가 안이면 설정으로
   const lvToday = leaveOn(readLeaves(state.data.settings), state.today);
@@ -81,14 +82,14 @@ export function managerLine(ag) {
     bubble(),
     el("div", { class: "mtx" }, el("p", { text: say.text }), say.extra ? el("p", { class: "mx", text: say.extra }) : null),
     el("div", { class: "macts" },
-      say.action ? el("button", { class: "tb sm pri", text: "정리하기", attrs: { type: "button" }, on: { click: () => openTidy() } }) : null,
+      say.action ? el("button", { class: "tb sm pri", text: "살펴보기", attrs: { type: "button" }, on: { click: () => openTidy() } }) : null,
       more));
 }
 
-// ── 정리하기 ──
+// ── 살펴보기 ──
 const isQuiet = () => managerPrefs(app.state.data.settings).tone === "quiet";
 
-/** main.js 되돌리기: 정리하기에서 완료한 업무를 되돌리면 완료 반응을 지운다(18.5 오해 방지) */
+/** main.js 되돌리기: 살펴보기에서 완료한 업무를 되돌리면 완료 반응을 지운다(18.5 오해 방지) */
 export function tidyUndone() {
   const T = app.state.tidy;
   if (!T) return;
@@ -102,12 +103,12 @@ export function openTidy(focusId = null) {
   const c = current();
   if (!c || !c.say) return;
   state.detailId = null; state.detailEdit = false;
-  state.tidy = { skipped: new Set(), handled: new Set(), focus: focusId, said: null, lastKind: null, open: null, total: c.say.decide.length, acted: 0, doneN: 0 };
-  openPanel({ label: "정리하기", onClose: () => { state.tidy = null; app.render(); } });
+  state.tidy = { skipped: new Set(), handled: new Set(), focus: focusId, said: null, lastKind: null, open: null, total: c.say.decide.length, acted: 0, checked: 0, doneN: 0 };
+  openPanel({ label: "살펴보기", onClose: () => { state.tidy = null; app.render(); } });
   renderTidy();
 }
 
-/** main.js render()에서 매번 부른다. 정리하기가 열려 있으면 내용을 새로 채운다. */
+/** main.js render()에서 매번 부른다. 살펴보기가 열려 있으면 내용을 새로 채운다. */
 export function renderTidy() {
   const { state } = app;
   const T = state.tidy;
@@ -118,7 +119,7 @@ export function renderTidy() {
   // 이번 정리에서 이미 정한 업무(오늘로 당김·회신 대기 등으로 아직 목록에 남은 것)는 다시 보이지 않는다
   const queue = c.say.decide.filter((t) => !T.skipped.has(t.id) && !T.handled.has(t.id));
   const cur = queue.find((t) => t.id === T.focus) || queue[0];
-  const head = [el("div", { class: "dp-kind" }, el("span", { text: "업무 매니저" })), el("h2", { class: "dp-title", text: "정리하기" })];
+  const head = [el("div", { class: "dp-kind" }, el("span", { text: "업무 매니저" })), el("h2", { class: "dp-title", text: "살펴보기" })];
   const quiet = isQuiet();
   const say = (text) => text ? el("div", { class: "tdy-say" }, bubble(), el("p", { text, attrs: { role: "status" } })) : null;
 
@@ -128,21 +129,52 @@ export function renderTidy() {
     const end = tidyEnd({
       snoozedAt: c.say.snoozed.map((t) => snz[t.id]),
       skipped: c.say.decide.filter((t) => T.skipped.has(t.id)).length,
-      acted: T.acted, pending: c.say.decide.filter((t) => T.handled.has(t.id)).length, quiet,
+      skippedWait: c.say.decide.filter((t) => T.skipped.has(t.id) && isBackCheck(c.ag, t)).length,
+      acted: T.acted, checked: T.checked, pending: c.say.decide.filter((t) => T.handled.has(t.id)).length, quiet,
     });
     // 마지막 동작 반응은 실제로 정리한 동작(완료·날짜·회신 대기)일 때만. 미룸·건너뜀은 끝 화면 문구와 겹친다
-    const last = ["done", "move", "wait", "keep"].includes(T.lastKind) ? T.said : null;
+    const last = ["done", "move", "wait", "keep", "got", "keepWait"].includes(T.lastKind) ? T.said : null;
     fillPanel(head, [say(last),
       el("div", { class: "tdy-fin" }, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
       el("div", { class: "tdy-acts" }, el("button", { class: "tb pri tdy-big", text: "닫기", attrs: { type: "button" }, on: { click: () => closePanel() } }))]);
     return;
   }
   T.focus = cur.id;
+  const idx = Math.min(T.total, Math.max(1, T.total - queue.length + 1));
+  const toggleOpen = (k) => { T.open = T.open === k ? null : k; renderTidy(); if (T.open) expandPanel(); };
+  // kind: done·move·wait는 정리(acted)로 센다. later는 미룸이라 세지 않는다
+  const done = (kind, said, fn) => { T.said = said; T.lastKind = kind; if (kind !== "later") T.acted += 1; T.handled.add(cur.id); T.open = null; T.focus = null; fn(); };
+  const skipBtn = () => el("button", { class: "tdy-skip", text: "건너뛰기", attrs: { type: "button" },
+    on: { click: () => { T.skipped.add(cur.id); T.open = null; T.focus = null; T.said = tidyLine("skip", { quiet }); T.lastKind = "skip"; renderTidy(); } } });
+  const opening = () => say(T.said || (c.ag.leave && c.ag.leave.phase === "before" ? tidyLine("startLeave", { quiet, arg: T.total }) : tidyLine("start", { quiet })));
+
+  if (isBackCheck(c.ag, cur)) {
+    // 복귀 첫날 회신 확인(1.16.0): 휴가 중에 회신이 왔는지 — 받았으면 진행중으로, 아니면 계속 기다리기
+    const card = el("div", { class: "tdy-card" },
+      el("div", { class: "tdy-top" },
+        el("span", { class: "td-tag ct", text: "회신 확인" }),
+        el("span", { class: "tdy-n", text: `${idx} / ${Math.max(T.total, idx)}` })),
+      el("button", { class: "tdy-ttl", text: cur.title, attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => app.openDetail(cur.id) } }),
+      el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · ${cur.dueDate ? "마감 " + dueText(cur.dueDate, cur.dueTime) : "마감 미정"}` }),
+      el("p", { class: "tdy-meta", text: ["휴가 전부터 회신 대기", cur.waitingFor, `대기 ${diffDays(cur.waitingSince, state.today)}일`].filter(Boolean).join(" · ") }));
+    const check = (kind) => { T.checked += 1; done(kind, tidyLine(kind, { quiet }), () => {
+      if (kind === "got") A.setStatus(cur, "doing", { weekId: state.weekId, today: state.today });
+      else { const l = readLocal(state.today); l.checked = [...new Set([...l.checked, cur.id])]; writeLocal(l); }
+      app.changed(); app.render();
+    }); };
+    const acts = el("div", { class: "tdy-acts" },
+      el("button", { class: "tb pri tdy-big", text: "회신 받음", attrs: { type: "button", title: "상태를 진행중으로 바꿉니다" }, on: { click: () => check("got") } }),
+      el("button", { class: "tb tdy-big", text: "완료 처리", attrs: { type: "button" },
+        on: { click: () => { T.checked += 1; done("done", tidyLine("done", { quiet, arg: T.doneN++ }), () => app.toggleDone(cur)); } } }),
+      el("button", { class: "tb tdy-big", text: "계속 기다리기", attrs: { type: "button", title: "상태·마감일은 그대로 두고 오늘은 다시 묻지 않습니다" }, on: { click: () => check("keepWait") } }),
+      skipBtn());
+    fillPanel(head, [opening(), card, acts]);
+    return;
+  }
   const lv = c.ag.leave && c.ag.leave.phase === "before" ? c.ag.leave : null; // 휴가 전(18.12)
   const pre = lv && cur.dueDate > state.today;
   const over = cur.dueDate < state.today;
   const late = cur.dueDate === state.today && cur.dueTime && timeMin(cur.dueTime) <= nowMin(); // 오늘 마감 시간이 지남(v4.14). 내일 이후 마감엔 해당 없음
-  const idx = Math.min(T.total, Math.max(1, T.total - queue.length + 1));
   const card = el("div", { class: "tdy-card" },
     el("div", { class: "tdy-top" },
       el("span", { class: "td-tag " + (over || late ? "seal" : "ct"), text: over ? `${diffDays(cur.dueDate, state.today)}일 초과` : late ? "시간 초과"
@@ -152,9 +184,6 @@ export function renderTidy() {
     el("p", { class: "tdy-meta", text: `${cur.department || "부서 미정"} · 마감 ${dueText(cur.dueDate, cur.dueTime)}` }),
     cur.status === "waiting" ? el("p", { class: "tdy-meta", text: ["회신 대기", cur.waitingFor].filter(Boolean).join(" · ") }) : null);
 
-  const toggleOpen = (k) => { T.open = T.open === k ? null : k; renderTidy(); if (T.open) expandPanel(); };
-  // kind: done·move·wait는 정리(acted)로 센다. later는 미룸이라 세지 않는다
-  const done = (kind, said, fn) => { T.said = said; T.lastKind = kind; if (kind !== "later") T.acted += 1; T.handled.add(cur.id); T.open = null; T.focus = null; fn(); };
   const acts = el("div", { class: "tdy-acts" });
   acts.append(el("button", { class: "tb pri tdy-big", text: "완료 처리", attrs: { type: "button" },
     on: { click: () => done("done", tidyLine("done", { quiet, arg: T.doneN++ }), () => app.toggleDone(cur)) } }));
@@ -211,10 +240,9 @@ export function renderTidy() {
     if (!box.children.length) box.append(el("span", { class: "tdy-meta", text: tidyLine("noLater", { quiet }) }));
     acts.append(box);
   }
-  acts.append(el("button", { class: "tdy-skip", text: "건너뛰기", attrs: { type: "button" },
-    on: { click: () => { T.skipped.add(cur.id); T.open = null; T.focus = null; T.said = tidyLine("skip", { quiet }); T.lastKind = "skip"; renderTidy(); } } }));
+  acts.append(skipBtn());
 
-  fillPanel(head, [say(T.said || (lv ? tidyLine("startLeave", { quiet, arg: T.total }) : tidyLine("start", { quiet }))), card, acts]);
+  fillPanel(head, [opening(), card, acts]);
   if (T.open) requestAnimationFrame(() => document.querySelector(".tdy-in")?.focus({ preventScroll: true }));
 }
 

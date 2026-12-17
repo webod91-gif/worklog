@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readLeaves, leaveOn, isWorkday, nextWork, prevWork, leaveBlocks, leavePhase, halfDayPrefs, weekLeaveLines, workdayKeys, mdw } from "../js/core/leave.js";
 import { todayAgenda } from "../js/core/today.js";
-import { managerSays, managerPrefs, decideList } from "../js/core/manager.js";
+import { managerSays, managerPrefs, decideList, isBackCheck } from "../js/core/manager.js";
 import { missedPrev } from "../js/core/rules.js";
 import { reviewItems } from "../js/core/review.js";
 import { buildReport } from "../js/core/report.js";
@@ -129,8 +129,32 @@ test("시나리오 51: 복귀 첫날 — 휴가 중 마감이 지난 업무와 �
   const say = managerSays(ag, { now: at(10), prefs: P });
   assert.equal(say.text, "다녀오셨어요! 휴가 중 마감이 지난 업무 2건, 회신 대기 1건이 있어요.");
   assert.equal(say.action, true);
-  assert.deepEqual(say.decide.map((t) => t.id).sort(), ["o17", "o22", "o23"]);
+  // 말한 회신 대기도 [살펴보기]에서 확인한다(1.16.0) — 마감이 온 업무 다음, 맨 뒤
+  assert.deepEqual(say.decide.map((t) => t.id), ["o17", "o22", "o23", "w1"]);
   assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "복귀 첫날 · 기한이 지난 업무 2건 · 회신 대기 1건");
+});
+
+test("복귀 첫날 회신 확인(1.16.0): 마감이 온 회신 대기는 한 번만, '계속 기다리기'하면 건수·목록에서 빠짐", () => {
+  const d = data([
+    adhoc("wToday", "2026-12-24", { status: "waiting", waitingSince: "2026-12-10" }), // 오늘 마감 회신 대기 → 평소 카드
+    adhoc("wLater", "2026-12-30", { status: "waiting", waitingSince: "2026-12-12" }),
+    adhoc("wNone", null, { status: "waiting", waitingSince: "2026-12-11" }),
+  ]);
+  const ag = todayAgenda(d, "2026-12-24");
+  assert.deepEqual(ag.backWaitingList.map((t) => t.id), ["wToday", "wNone", "wLater"]); // 오래 기다린 순
+  const say = managerSays(ag, { now: at(10), prefs: P });
+  assert.equal(say.text, "다녀오셨어요! 회신 대기 3건이 있어요.");
+  assert.deepEqual(say.decide.map((t) => t.id), ["wToday", "wNone", "wLater"]);
+  assert.equal(isBackCheck(ag, d.tasks[0]), false); // 마감이 왔으면 내 마감 — 평소 카드
+  assert.equal(isBackCheck(ag, d.tasks[1]), true);
+  assert.equal(isBackCheck(ag, d.tasks[2]), true);
+  const s2 = managerSays(ag, { now: at(10), prefs: P, checked: ["wNone", "wLater"] });
+  assert.equal(s2.text, "다녀오셨어요! 회신 대기 1건이 있어요.");
+  assert.deepEqual(s2.decide.map((t) => t.id), ["wToday"]);
+  // 복귀 첫날이 아니면 회신 대기를 살펴보기에 넣지 않는다
+  const ag2 = todayAgenda(d, "2026-12-28");
+  assert.equal(decideList(ag2, at(10)).decide.some((t) => t.id === "wNone"), false);
+  assert.equal(isBackCheck(ag2, d.tasks[2]), false);
 });
 
 test("오늘 휴가로(하루 종일) — 재촉 없음", () => {

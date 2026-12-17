@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=72";
-import { timeMin } from "./due.js?v=72";
-import { halfDayPrefs, mdw } from "./leave.js?v=72";
+import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=73";
+import { timeMin } from "./due.js?v=73";
+import { halfDayPrefs, mdw } from "./leave.js?v=73";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -46,12 +46,28 @@ const pressing = (t, now) => t.dueTime != null && timeMin(t.dueTime) != null && 
  * → 나머지 오늘 마감(마감 시간 순, 시간 없음 마지막). 회신 대기는 이미 빠져 있다.
  * '이따 다시'로 미룬 업무(snooze[id] > now)는 decide에서 빼고 snoozed로.
  */
-export function decideList(agenda, now, snooze = {}) {
+export function decideList(agenda, now, snooze = {}, checked = []) {
   const urgent = agenda.dueToday.filter((t) => pressing(t, now));
   // 휴가 전(18.12): 휴가 중·복귀 직후 마감인 업무를 뒤에 더한다
   const all = [...urgent, ...agenda.overdue, ...agenda.dueToday.filter((t) => !pressing(t, now)), ...(agenda.preLeave || [])];
+  // 복귀 첫날: 휴가 전부터 회신 대기인 업무를 맨 뒤에 — 회신이 왔는지 확인하게(1.16.0). 이미 앞에 있거나 '계속 기다리기'한 것은 뺀다
+  const ids = new Set(all.map((t) => t.id));
+  backChecks(agenda, checked).forEach((t) => { if (!ids.has(t.id)) all.push(t); });
   const later = (t) => (snooze[t.id] ?? -1) > now;
   return { decide: all.filter((t) => !later(t)), snoozed: all.filter(later) };
+}
+
+/** 복귀 첫날 확인할 회신 대기 업무('계속 기다리기'한 것 제외). 복귀 첫날이 아니면 빈 배열 */
+function backChecks(agenda, checked = []) {
+  if (!agenda.leave || agenda.leave.phase !== "return") return [];
+  const skip = new Set(checked);
+  return (agenda.backWaitingList || []).filter((t) => !skip.has(t.id));
+}
+
+/** [살펴보기]에서 이 업무를 '회신 확인' 카드로 보일지 — 복귀 첫날의 회신 대기이면서 마감이 아직 오지 않은 업무 */
+export function isBackCheck(agenda, t) {
+  return !!(agenda.leave && agenda.leave.phase === "return" && t.status === "waiting"
+    && (agenda.backWaitingList || []).some((x) => x.id === t.id) && !(t.dueDate && t.dueDate <= agenda.today));
 }
 
 function countPhrase(decide, today, sep) {
@@ -97,22 +113,22 @@ function extraLine(agenda) {
 /**
  * → null(말투 끔) 또는 { kind, text, extra, action, decide, snoozed }
  *   kind: leave | weekend | dayoff | before | return | snoozed | done | none | count(조용히) | pre | morning | noon | afternoon | wrap | after
- *   action: [정리하기]를 보일지
- * opts: { now(분), prefs(managerPrefs 결과), dayOff, snooze }
+ *   action: [살펴보기]를 보일지
+ * opts: { now(분), prefs(managerPrefs 결과), dayOff, snooze, checked(복귀 첫날 '계속 기다리기'한 업무 id) }
  */
-export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, snooze = {} }) {
+export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, snooze = {}, checked = [] }) {
   if (!basePrefs || basePrefs.tone === "off") return null;
   const q = basePrefs.tone === "quiet";
   const prefs = halfDayPrefs(basePrefs, agenda.leaveToday); // 반차면 시간대를 반나절로(18.12)
   const lv = agenda.leave;
-  const { decide, snoozed } = decideList(agenda, now, snooze);
+  const { decide, snoozed } = decideList(agenda, now, snooze, checked);
   const out = (kind, text, action = false) => ({
     kind, text, action, decide, snoozed,
     // 휴가 전에는 덧붙임을 쓰지 않는다('내일 마감'이 이미 휴가 중 마감으로 들어 있어 겹친다)
     extra: prefs.tone === "thorough" && !["weekend", "dayoff", "leave", "before"].includes(kind) ? extraLine(agenda) : "",
   });
   const n = decide.length;
-  // 휴가 중: 재촉도 [정리하기]도 없다(18.12)
+  // 휴가 중: 재촉도 [살펴보기]도 없다(18.12)
   if (lv && lv.phase === "during") {
     return { kind: "leave", text: q ? `휴가 중 · ${md(lv.returnDay)} 복귀` : `휴가 중이에요. ${mdw(lv.returnDay)}에 봬요.`, action: false, decide: [], snoozed: [], extra: "" };
   }
@@ -132,8 +148,10 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
         : "오늘 챙길 마감은 모두 정리됐어요. 한결 가볍네요!");
   }
   // 복귀 첫날: 휴가 중 마감이 지난 업무·휴가 전부터 회신 대기인 업무 수(재촉 없이 건수만)
-  if (lv && lv.phase === "return" && (agenda.backOverdue || agenda.backWaiting)) {
-    const a = agenda.backOverdue, w = agenda.backWaiting;
+  // 회신 대기 수는 [살펴보기]에서 확인할 업무와 같은 범위('계속 기다리기'한 것 제외, 1.16.0)
+  const bw = backChecks(agenda, checked).length;
+  if (lv && lv.phase === "return" && (agenda.backOverdue || bw)) {
+    const a = agenda.backOverdue, w = bw;
     const parts = [a && `휴가 중 마감이 지난 업무 ${a}건`, w && `회신 대기 ${w}건`].filter(Boolean);
     const qp = [a && `기한이 지난 업무 ${a}건`, w && `회신 대기 ${w}건`].filter(Boolean);
     return out("return", q ? ["복귀 첫날", ...qp].join(" · ") : `다녀오셨어요! ${parts.join(", ")}이 있어요.`, n > 0);
@@ -173,11 +191,11 @@ export function managerKey(said) {
   return `${said.kind}|${said.decide.length}|${said.snoozed.length}|${said.text}|${said.extra}`;
 }
 
-// ── 정리하기 패널의 말 (18.6). 동작을 실제로 한 뒤에만 쓴다. 조용히는 사실만 ──
+// ── 살펴보기 패널의 말 (18.6, 1.16.0에 '정리하기'에서 이름을 바꿈). 동작을 실제로 한 뒤에만 쓴다. 조용히는 사실만 ──
 const DONE_LINES = ["와, 하나 끝났다!", "휴, 하나 줄었어요.", "하나 마무리했네요."];
 
 /**
- * kind: start | done | move | same | wait | later | noLater | skip | undo
+ * kind: start | done | move | same | wait | later | noLater | skip | undo | got | keepWait
  * arg: done → 이번 정리에서 몇 번째 완료인지(0부터, 같은 반응이 연달아 나오지 않게 돌아가며),
  *      move·same → "12/16", later → "15:30"
  */
@@ -194,17 +212,21 @@ export function tidyLine(kind, { quiet = false, arg = "" } = {}) {
     noLater: ["오늘은 더 미룰 시간이 없어요. 필요하면 날짜를 옮겨 보세요.", "오늘은 미룰 시간 없음"],
     skip: ["다음 업무를 볼게요.", "건너뜀"],
     undo: ["완료를 되돌렸어요. 다시 볼게요.", "완료 취소함"],
+    // 복귀 첫날 회신 확인(1.16.0)
+    got: ["회신이 왔군요. 진행중으로 바꿔 뒀어요.", "진행중으로 바꿈"],
+    keepWait: ["계속 기다릴게요. 오늘은 다시 묻지 않을게요.", "계속 기다림"],
   }[kind];
   return L ? L[quiet ? 1 : 0] : "";
 }
 
 /**
- * 정리하기 마지막 화면. 미루거나 건너뛴 업무가 남아 있으면 '모두 정리'라 하지 않는다.
+ * 살펴보기 마지막 화면. 미루거나 건너뛴 업무가 남아 있으면 '모두 정리'라 하지 않는다.
  * snoozedAt: 미룬 업무들의 다시 볼 시각(분), skipped: 건너뛰어 아직 남은 건수,
- * acted: 이번 정리에서 완료·날짜 옮기기·회신 대기로 처리한 건수
+ * acted: 이번 정리에서 완료·날짜 옮기기·회신 대기로 처리한 건수(회신 확인 포함), checked: 그중 복귀 첫날 회신 확인(회신 받음·계속 기다리기)
+ * skippedWait: skipped 중 회신 확인 카드(주간 업무에 있고 '오늘' 목록에는 없다)
  * pending: 이번에 정했지만 아직 끝나지 않고 마감이 온 업무(오늘로 당김·회신 대기) — '모두 정리'라 하지 않는다
  */
-export function tidyEnd({ snoozedAt = [], skipped = 0, acted = 0, pending = 0, quiet = false }) {
+export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, acted = 0, checked = 0, pending = 0, quiet = false }) {
   const s = snoozedAt.length;
   if (!s && !skipped && pending) {
     return { title: quiet ? "이번 정리 끝" : "이번에 볼 업무는 다 봤어요.",
@@ -212,6 +234,8 @@ export function tidyEnd({ snoozedAt = [], skipped = 0, acted = 0, pending = 0, q
   }
   if (!s && !skipped) {
     if (!acted) return { title: quiet ? "챙길 마감 없음" : "지금 챙길 마감은 없어요.", notes: [] };
+    // 회신 대기를 확인만 한 경우가 섞이면 '마감 모두 정리'라 하지 않는다(1.16.0)
+    if (checked) return { title: quiet ? "이번 확인 끝" : "이번에 볼 업무는 다 봤어요.", notes: quiet ? [] : ["고생 많았어요!"] };
     return { title: quiet ? "오늘 마감 모두 정리" : "오늘 챙길 마감은 모두 정리됐어요.", notes: quiet ? [] : ["고생 많았어요!"] };
   }
   const notes = [];
@@ -220,7 +244,9 @@ export function tidyEnd({ snoozedAt = [], skipped = 0, acted = 0, pending = 0, q
     notes.push(new Set(snoozedAt).size > 1 ? `가장 빠른 확인 ${at} · 미룬 업무 ${s}건`
       : quiet ? `${at}에 ${s}건 다시 확인` : `${at}에 ${s}건 다시 볼게요.`);
   }
-  if (skipped) notes.push(quiet ? `건너뛴 ${skipped}건은 '오늘' 목록에 남음` : `건너뛴 업무 ${skipped}건은 '오늘' 목록에 남아 있어요.`);
+  const sk = skipped - skippedWait; // 회신 확인 카드는 '오늘' 목록이 아니라 주간 업무에 있다
+  if (sk) notes.push(quiet ? `건너뛴 ${sk}건은 '오늘' 목록에 남음` : `건너뛴 업무 ${sk}건은 '오늘' 목록에 남아 있어요.`);
+  if (skippedWait) notes.push(quiet ? `건너뛴 회신 대기 ${skippedWait}건은 주간 업무에 있음` : `건너뛴 회신 대기 ${skippedWait}건은 주간 업무에 있어요.`);
   return { title: quiet ? "이번 정리 끝" : "이번 확인은 여기까지예요.", notes };
 }
 

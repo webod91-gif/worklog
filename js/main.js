@@ -1,38 +1,38 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=72";
+import { SAMPLE_DATA } from "./sample-data.js?v=73";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt,
-} from "./core/dates.js?v=72";
+} from "./core/dates.js?v=73";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev,
-} from "./core/rules.js?v=72";
-import { search } from "./core/search.js?v=72";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=72";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=72";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=72";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=72";
-import * as C from "./controller.js?v=72";
-import { app } from "./ui/app.js?v=72";
-import { renderReview, startNewWeek } from "./ui/review.js?v=72";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=72";
-import { openHistory } from "./ui/history.js?v=72";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=72";
-import { renderSearch } from "./ui/search-view.js?v=72";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=72";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=72";
-import { openLinkPicker } from "./ui/link-picker.js?v=72";
-import { openGuide } from "./ui/guide.js?v=72";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=72";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=72";
-import { renderReportView } from "./ui/report-view.js?v=72";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=72";
-import { readLeaves, leaveOn } from "./core/leave.js?v=72";
-import { todayAgenda } from "./core/today.js?v=72";
-import * as A from "./core/actions.js?v=72";
-import { normDate as normDateCore } from "./core/dates.js?v=72";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=72";
-import { CHANNEL, lsKey } from "./config.js?v=72";
+} from "./core/rules.js?v=73";
+import { search } from "./core/search.js?v=73";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=73";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=73";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=73";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=73";
+import * as C from "./controller.js?v=73";
+import { app } from "./ui/app.js?v=73";
+import { renderReview, startNewWeek } from "./ui/review.js?v=73";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=73";
+import { openHistory } from "./ui/history.js?v=73";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=73";
+import { renderSearch } from "./ui/search-view.js?v=73";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=73";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=73";
+import { openLinkPicker } from "./ui/link-picker.js?v=73";
+import { openGuide } from "./ui/guide.js?v=73";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=73";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=73";
+import { renderReportView } from "./ui/report-view.js?v=73";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=73";
+import { readLeaves, leaveOn } from "./core/leave.js?v=73";
+import { todayAgenda } from "./core/today.js?v=73";
+import * as A from "./core/actions.js?v=73";
+import { normDate as normDateCore } from "./core/dates.js?v=73";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=73";
+import { CHANNEL, lsKey } from "./config.js?v=73";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -882,7 +882,7 @@ function openDetail(id, { edit = false } = {}) {
   const t = taskById(id);
   if (!t || t.deleted) return;
   const go = () => {
-    state.tidy = null; // 정리하기가 열려 있었으면 상세로 바꾼다
+    state.tidy = null; // 살펴보기가 열려 있었으면 상세로 바꾼다
     state.detailId = id;
     state.detailEdit = edit;
     openPanel({ label: "업무 상세", onClose: () => { state.detailId = null; state.detailEdit = false; markSelected(); } });
@@ -1033,7 +1033,7 @@ function offerUndo(task, before, msg) {
   toast(msg, { action: { label: "되돌리기", onClick: () => {
     const wasDone = task.status === "done";
     A.revertTask(task, before);
-    // 정리하기에서 완료한 뒤 되돌리면 "하나 끝" 같은 완료 반응을 남기지 않는다(18.5 오해 방지)
+    // 살펴보기에서 완료한 뒤 되돌리면 "하나 끝" 같은 완료 반응을 남기지 않는다(18.5 오해 방지)
     if (state.tidy && wasDone && task.status !== "done") tidyUndone();
     showStatusChange(task, wasDone);
     toast("되돌렸습니다");
@@ -1823,7 +1823,7 @@ function render() {
   updateSideMenu();
   renderSideSync();
   renderFab();
-  renderTidy(); // 업무 매니저 [정리하기]가 열려 있으면 새 상태로 다시 채운다(이번 주 화면이 아니면 닫는다)
+  renderTidy(); // 업무 매니저 [살펴보기]가 열려 있으면 새 상태로 다시 채운다(이번 주 화면이 아니면 닫는다)
   const swap = (...nodes) => {
     stopGuard();
     const qaFocus = qa && qa.el.contains(document.activeElement) ? document.activeElement : null;
@@ -2629,7 +2629,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=72");
+  const m = await import("./ui/note-editor.js?v=73");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

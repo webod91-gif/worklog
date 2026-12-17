@@ -626,8 +626,10 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
 .hd{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;padding:16px 0 8px;
   background:linear-gradient(180deg,var(--top-glow) 0,var(--paper) 320px) fixed var(--paper)}
 .hd-wrap{display:contents}
-/* 붙어 있는 상단 바에 가려지지 않게: 검색 결과로 이동·편집 칸으로 스크롤할 때 그 높이만큼 띄운다 */
-html{scroll-padding-top:96px}
+/* 붙어 있는 상단 바에 가려지지 않게: 검색 결과로 이동·편집 칸으로 스크롤할 때 그 높이만큼 띄운다.
+   html의 scroll-padding으로 두면 상단 바 안의 입력칸(입력줄·검색창)도 '가려진 칸'으로 보여
+   글자를 칠 때마다 브라우저가 화면을 조금씩 끌어올렸다(1.15.3) → 띄우는 값은 본문(상단 바 밖) 요소에만 준다. 상세 패널·메모 편집기 안 스크롤에는 영향 없음 */
+#main > :not(.hd-wrap),#main > :not(.hd-wrap) *{scroll-margin-top:96px}
 .menu-btn{display:none}
 .ttl{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
 .ttl h1{margin:0;font-size:var(--t-week);font-weight:700;letter-spacing:-.6px;line-height:1.25;white-space:nowrap}
@@ -1158,7 +1160,7 @@ body{background-color:var(--top-glow)}
     background:linear-gradient(180deg,var(--top-glow) 0,var(--paper) 70vh) fixed var(--paper)}
   .hd-wrap > .hd{position:static;background:none;border-image:none}
   .hd-wrap > .qadd{margin-top:14px}
-  html{scroll-padding-top:240px}
+  #main > :not(.hd-wrap),#main > :not(.hd-wrap) *{scroll-margin-top:240px}
   .fab{display:none!important}
 }
 @media (min-width:1024px) and (hover:none) and (pointer:coarse){

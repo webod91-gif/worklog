@@ -1,9 +1,9 @@
 // Google 드라이브 저장 어댑터 (appDataFolder). CLAUDE.md 8.2~8.4, 8.7, 8.8장.
-import { getTokenForAccount, clearToken } from "./auth.js?v=71";
-import { StorageError } from "./sync.js?v=71";
-import { mergeData } from "../core/merge.js?v=71";
-import { migrate } from "../core/schema.js?v=71";
-import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=71";
+import { getTokenForAccount, clearToken } from "./auth.js?v=72";
+import { StorageError } from "./sync.js?v=72";
+import { mergeData } from "../core/merge.js?v=72";
+import { migrate } from "../core/schema.js?v=72";
+import { snapshotName, snapshotInfo, pruneSnapshots } from "../core/backup.js?v=72";
 
 const API = "https://www.googleapis.com";
 const DATA_FILE = "worklog.json";

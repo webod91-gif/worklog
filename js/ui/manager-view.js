@@ -3,16 +3,16 @@
 //  · [정리하기]: 상세 보기와 같은 틀(PC 오른쪽 패널 / 아이폰 하단 시트)에서 정할 업무를 한 건씩
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=71";
-import { el, icon } from "./dom.js?v=71";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=71";
-import { todayAgenda } from "../core/today.js?v=71";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=71";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=71";
-import * as A from "../core/actions.js?v=71";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=71";
-import { lsKey } from "../config.js?v=71";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=71";
+import { app } from "./app.js?v=72";
+import { el, icon } from "./dom.js?v=72";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=72";
+import { todayAgenda } from "../core/today.js?v=72";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd } from "../core/manager.js?v=72";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=72";
+import * as A from "../core/actions.js?v=72";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=72";
+import { lsKey } from "../config.js?v=72";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=72";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)

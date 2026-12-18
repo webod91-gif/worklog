@@ -112,7 +112,7 @@ test("말투: 조용히는 사실만, 꼼꼼히는 한 문장만 덧붙인다", 
   const ag = todayAgenda(sample(), "2026-12-10");
   assert.equal(managerSays(ag, { now: at(18, 30), prefs: { ...P, tone: "quiet" } }).text, "오늘 마감 2건 · 기한이 지난 업무 1건");
   const th = managerSays(ag, { now: at(17, 15), prefs: { ...P, tone: "thorough" } });
-  assert.equal(th.text, "슬슬 퇴근 준비할 시간이네요. 남은 마감 3건, 같이 살펴봐요.");
+  assert.equal(th.text, "슬슬 퇴근 준비할 시간이네요. 오늘 마감 2건, 기한이 지난 업무 1건이 남았어요.");
   assert.equal(th.extra, "회신을 기다린 지 9일 된 업무가 있어요.");
   assert.equal(managerSays(ag, { now: at(17, 15), prefs: P }).extra, "");
 });
@@ -137,7 +137,7 @@ test("시간대 문구: 점심·퇴근 후는 시각을 단정하지 않고, 건
   const say = (h, m = 0, prefs = P) => managerSays(ag, { now: at(h, m), prefs }).text;
   assert.equal(say(8, 30), "근무 시작 전이에요. 오늘 마감 2건, 기한이 지난 업무 1건이 있어요.");
   for (const [h, m] of [[11, 0], [13, 20]]) assert.equal(say(h, m), "아직 오늘 마감 2건, 기한이 지난 업무 1건이 남아 있어요.");
-  assert.equal(say(14), "오늘 마감 2건, 기한이 지난 업무 1건이 남았어요. 일정에 맞춰 한번 살펴볼까요?");
+  assert.equal(say(14), "오늘 마감 2건, 기한이 지난 업무 1건이 남았어요. 한번 살펴볼까요?");
   assert.equal(say(18, 30), "근무 시간이 지났네요. 오늘 마감 2건, 기한이 지난 업무 1건이 남아 있어요.");
   assert.equal(say(15, 30, { ...P, end: 900 }), "근무 시간이 지났네요. 오늘 마감 2건, 기한이 지난 업무 1건이 남아 있어요."); // 15시 퇴근
   const all = [say(8, 30), say(10), say(12), say(14), say(17, 15), say(18, 30)].join(" ");
@@ -149,8 +149,11 @@ test("시간대 문구: 점심·퇴근 후는 시각을 단정하지 않고, 건
 
 test("정리하기 반응: 완료는 돌아가며, 조용히는 사실만, 알림 약속 없음", () => {
   assert.deepEqual([0, 1, 2, 3].map((i) => tidyLine("done", { arg: i })), ["와, 하나 끝났다!", "휴, 하나 줄었어요.", "하나 마무리했네요.", "와, 하나 끝났다!"]);
-  assert.equal(tidyLine("move", { arg: "12/16" }), "12/16로 옮겨 뒀어요.");
-  assert.equal(tidyLine("same", { arg: "12/16" }), "마감일이 이미 12/16예요. 다른 날을 골라 볼까요?");
+  assert.equal(tidyLine("move", { arg: "12/16" }), "12/16으로 옮겨 뒀어요.");
+  assert.equal(tidyLine("move", { arg: "12/18" }), "12/18로 옮겨 뒀어요.");
+  assert.equal(tidyLine("move", { arg: "12/30" }), "12/30으로 옮겨 뒀어요.");
+  assert.equal(tidyLine("same", { arg: "12/16" }), "마감일이 이미 12/16이에요. 다른 날을 골라 볼까요?");
+  assert.equal(tidyLine("same", { arg: "12/22" }), "마감일이 이미 12/22예요. 다른 날을 골라 볼까요?");
   assert.equal(tidyLine("later", { arg: "15:30" }), "15:30에 다시 볼게요. 마감일은 그대로예요.");
   assert.equal(tidyLine("later", { quiet: true, arg: "15:30" }), "15:30에 다시 확인 · 마감일 그대로");
   assert.equal(tidyLine("done", { quiet: true }), "완료 처리함");
@@ -179,4 +182,32 @@ test("정리하기 끝 화면: 미루거나 건너뛰면 '모두 정리'라 하�
 
 test("정리하기 끝: 정했지만 마감이 온 업무가 남으면 '모두 정리'라 하지 않는다", () => {
   assert.deepEqual(tidyEnd({ acted: 2, pending: 1 }), { title: "이번에 볼 업무는 다 봤어요.", notes: ["마감이 온 업무 1건은 '오늘' 목록에 남아 있어요."] });
+});
+
+test("문구 원칙(1.16.1): 말하는 건수 = [살펴보기]에서 볼 업무, 급한 마감 시각이 먼저, 반차·복귀 인사는 하루 앞쪽에만", () => {
+  const T = "2026-12-17";
+  const t = (id, due, o = {}) => ({ id, dueDate: due, status: "todo", ...o });
+  const base = { today: T, dueToday: [], overdue: [], preLeave: [], leave: null, leaveToday: null, weekend: false, resolvedToday: false,
+    weekLeft: 0, dueNext: [], waitingOld: [], recurringDaily: [], recurringToday: [], recurringEnd: [], backOverdue: 0, backWaitingList: [] };
+  const ret = { phase: "return", start: "2026-12-14", returnDay: T };
+  const w1 = t("w1", null, { status: "waiting", waitingSince: "2026-12-01" });
+  const say = (o, now, tone = "normal") => managerSays({ ...base, ...o }, { now, prefs: { tone, start: 540, end: 1080 } });
+  // 복귀 첫날에도 오늘 마감을 빠뜨리지 않는다
+  const back = { leave: ret, dueToday: [t("a", T), t("b", T)], backWaitingList: [w1] };
+  assert.equal(say(back, 570).text, "다녀오셨어요! 오늘 마감 2건, 회신을 확인할 업무 1건이 있어요.");
+  assert.equal(say(back, 900).text, "오늘 마감 2건, 회신을 확인할 업무 1건이 남았어요. 한번 살펴볼까요?");
+  // 곧 다가오는 마감 시각은 인사보다 먼저
+  assert.equal(say({ ...back, dueToday: [t("a", T, { dueTime: "10:00" })] }, 570).text, "곧 10:00 마감이에요. 오늘 마감 1건, 회신을 확인할 업무 1건이 있어요.");
+  // 정할 업무가 없어도 복귀 인사는 오전에만
+  assert.equal(say({ leave: ret }, 570).text, "다녀오셨어요! 지금 챙길 마감은 없어요.");
+  assert.equal(say({ leave: ret }, 900).text, "지금 챙길 마감은 없어요.");
+  // 꼼꼼히: 회신 확인으로 이미 말한 업무를 '오래 기다린 회신'으로 또 말하지 않는다
+  assert.equal(say({ ...back, waitingOld: [w1] }, 570, "thorough").extra, "");
+  // 반차
+  const two = { dueToday: [t("a", T), t("b", T)] };
+  assert.equal(say({ ...two, leaveToday: { kind: "am" } }, 600).text, "오전 반차예요. 오늘 마감 2건이 있어요.");
+  assert.equal(say({ ...two, leaveToday: { kind: "pm" } }, 900).text, "오후 반차예요. 오늘 마감 2건이 남아 있어요.");
+  // 회신 대기 표시: 전부면 '모두', 한 건이면 그냥
+  assert.equal(say({ dueToday: [t("a", T, { status: "waiting" })] }, 570).text, "좋은 아침이에요! 오늘 마감 1건(회신 대기)이 있어요.");
+  assert.equal(say({ dueToday: [t("a", T, { status: "waiting" }), t("b", T, { status: "waiting" })] }, 570).text, "좋은 아침이에요! 오늘 마감 2건(모두 회신 대기)이 있어요.");
 });

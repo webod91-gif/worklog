@@ -4,16 +4,16 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=73";
-import { el, icon } from "./dom.js?v=73";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=73";
-import { todayAgenda } from "../core/today.js?v=73";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=73";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=73";
-import * as A from "../core/actions.js?v=73";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=73";
-import { lsKey } from "../config.js?v=73";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=73";
+import { app } from "./app.js?v=74";
+import { el, icon } from "./dom.js?v=74";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=74";
+import { todayAgenda } from "../core/today.js?v=74";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=74";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=74";
+import * as A from "../core/actions.js?v=74";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=74";
+import { lsKey } from "../config.js?v=74";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=74";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -273,7 +273,7 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
   const card = setCard("업무 매니저",
     setRow("말투", segs),
     setRow("근무 시간", el("div", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { class: "tilde", text: "~", attrs: { "aria-hidden": "true" } }), sel("근무 끝", hours(15, 22), p.end, "end"))),
-    desc("'오늘' 블록에서 오늘 마감·마감 초과인 주간 업무를 챙기고, 완료 처리·날짜 옮기기·회신 대기 중에서 고르게 돕습니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
+    desc("'오늘' 블록에서 오늘 마감·마감 초과인 주간 업무를 챙기고, 완료 처리·날짜 옮기기·회신 대기·이따 다시 중에서 고르게 돕습니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 마감이 아직인 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
     desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'는 이 기기에만 기억합니다."));
   card.id = "mgr-set";
   return card;

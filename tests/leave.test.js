@@ -127,11 +127,12 @@ test("시나리오 51: 복귀 첫날 — 휴가 중 마감이 지난 업무와 �
   assert.equal(ag.backOverdue, 2);
   assert.equal(ag.backWaiting, 1);
   const say = managerSays(ag, { now: at(10), prefs: P });
-  assert.equal(say.text, "다녀오셨어요! 휴가 중 마감이 지난 업무 2건, 회신 대기 1건이 있어요.");
+  // 휴가 전부터 밀린 o17도 함께 센다(1.16.1: 말하는 건수 = [살펴보기]에서 볼 업무). 휴가 중 것만이 아니라 '기한이 지난 업무'
+  assert.equal(say.text, "다녀오셨어요! 기한이 지난 업무 3건, 회신을 확인할 업무 1건이 있어요.");
   assert.equal(say.action, true);
   // 말한 회신 대기도 [살펴보기]에서 확인한다(1.16.0) — 마감이 온 업무 다음, 맨 뒤
   assert.deepEqual(say.decide.map((t) => t.id), ["o17", "o22", "o23", "w1"]);
-  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "복귀 첫날 · 기한이 지난 업무 2건 · 회신 대기 1건");
+  assert.equal(managerSays(ag, { now: at(10), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "복귀 첫날 · 기한이 지난 업무 3건 · 회신 확인 1건");
 });
 
 test("복귀 첫날 회신 확인(1.16.0): 마감이 온 회신 대기는 한 번만, '계속 기다리기'하면 건수·목록에서 빠짐", () => {
@@ -143,13 +144,21 @@ test("복귀 첫날 회신 확인(1.16.0): 마감이 온 회신 대기는 한 �
   const ag = todayAgenda(d, "2026-12-24");
   assert.deepEqual(ag.backWaitingList.map((t) => t.id), ["wToday", "wNone", "wLater"]); // 오래 기다린 순
   const say = managerSays(ag, { now: at(10), prefs: P });
-  assert.equal(say.text, "다녀오셨어요! 회신 대기 3건이 있어요.");
+  // 오늘 마감인 회신 대기는 내 마감(오늘 마감)으로, 나머지는 회신 확인으로(1.16.1)
+  assert.equal(say.text, "다녀오셨어요! 오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 있어요.");
   assert.deepEqual(say.decide.map((t) => t.id), ["wToday", "wNone", "wLater"]);
   assert.equal(isBackCheck(ag, d.tasks[0]), false); // 마감이 왔으면 내 마감 — 평소 카드
   assert.equal(isBackCheck(ag, d.tasks[1]), true);
   assert.equal(isBackCheck(ag, d.tasks[2]), true);
   const s2 = managerSays(ag, { now: at(10), prefs: P, checked: ["wNone", "wLater"] });
-  assert.equal(s2.text, "다녀오셨어요! 회신 대기 1건이 있어요.");
+  assert.equal(s2.text, "다녀오셨어요! 오늘 마감 1건(회신 대기)이 있어요.");
+  // 시간대(1.16.1): 인사는 하루 앞쪽에만, 퇴근 뒤에는 '다녀오셨어요' 없이
+  assert.equal(managerSays(ag, { now: at(8), prefs: P }).text, "다녀오셨어요! 오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 있어요.");
+  assert.equal(managerSays(ag, { now: at(12), prefs: P }).text, "다녀오셨어요! 오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 있어요.");
+  assert.equal(managerSays(ag, { now: at(15), prefs: P }).text, "오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 남았어요. 한번 살펴볼까요?");
+  assert.equal(managerSays(ag, { now: at(17, 30), prefs: P }).text, "슬슬 퇴근 준비할 시간이네요. 오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 남았어요.");
+  assert.equal(managerSays(ag, { now: at(18, 45), prefs: P }).text, "근무 시간이 지났네요. 오늘 마감 1건(회신 대기), 회신을 확인할 업무 2건이 남아 있어요.");
+  assert.equal(managerSays(ag, { now: at(18, 45), prefs: managerPrefs({ manager: { tone: "quiet" } }) }).text, "복귀 첫날 · 오늘 마감 1건 · 그중 회신 대기 1건 · 회신 확인 2건");
   assert.deepEqual(s2.decide.map((t) => t.id), ["wToday"]);
   // 복귀 첫날이 아니면 회신 대기를 살펴보기에 넣지 않는다
   const ag2 = todayAgenda(d, "2026-12-28");
@@ -218,7 +227,7 @@ test("마감이 온 회신 대기도 챙긴다 — 회신 대기로 바꾼 것�
   // 회신 대기만 남아도 '모두 정리'라 하지 않는다
   d.tasks.find((t) => t.id === "t1").status = "waiting";
   const s2 = managerSays(todayAgenda(d, "2026-12-15"), { now: at(10), prefs: P });
-  assert.equal(s2.text, "좋은 아침이에요! 오늘 마감 2건, 기한이 지난 업무 1건(회신 대기 3건 포함)이 있어요.");
+  assert.equal(s2.text, "좋은 아침이에요! 오늘 마감 2건, 기한이 지난 업무 1건(3건 모두 회신 대기)이 있어요.");
   assert.equal(s2.action, true);
 });
 

@@ -9,7 +9,8 @@ import { dueSortKey, dueText, timeMin } from "../core/due.js?v=77";
 import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=77";
 import * as A from "../core/actions.js?v=77";
 import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=77";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=77";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=77";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteSectionName } from "../core/modules.js?v=77";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -163,6 +164,8 @@ function renderDone() {
   const { state } = app;
   const f = lf("done");
   const { from, to } = quickRange(f.period, state.today);
+  const kindFilters = KIND_FILTERS.filter(([v]) => v === "all" || isOn(state.data, v)); // 끈 구분은 고르지 않는다(1.18.0)
+  if (!kindFilters.some(([v]) => v === f.kind)) f.kind = "all";
   const list = closedTasks(state.data, { kinds: f.kind === "all" ? null : [f.kind], from, to });
   const sec = el("section", { class: "card listcard" },
     el("div", { class: "st" }, icon("i-cir"), el("h2", { text: `${list.length}건` }), el("span", { class: "sm", text: "완료일 최신순" })));
@@ -186,7 +189,7 @@ function renderDone() {
   return el("div", { class: "listpage" },
     pageHead("완료", "완료·중단한 업무"),
     el("div", { class: "filters" },
-      segs(KIND_FILTERS, f.kind, (v) => { f.kind = v; app.render(); }, "구분"),
+      kindFilters.length > 2 ? segs(kindFilters, f.kind, (v) => { f.kind = v; app.render(); }, "구분") : null,
       segs(PERIODS, f.period, (v) => { f.period = v; app.render(); }, "기간")),
     sec);
 }
@@ -196,25 +199,28 @@ function renderNoteList() {
   const { state } = app;
   const f = lf("notes");
   const all = Object.values(state.data.notes).filter((n) => n && !n.deleted);
+  // 종류 필터는 쓰는 종류만(바꾼 이름으로). 하나만 쓰면 필터 없음(1.18.0)
+  const kindFilters = [["all", "전체"], ...noteKinds(state.data).map((k) => [k.value, k.label])];
+  if (!noteKindsShown(state.data) || !kindFilters.some(([v]) => v === f.status)) f.status = "all";
   const list = all.filter((n) => f.status === "all" || n.kind === f.status)
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.createdAt < b.createdAt ? 1 : -1)));
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": "note" } },
     el("div", { class: "st" }, icon("i-doc"), el("h2", { text: `${list.length}건` })));
-  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("memo"), el("p", { text: "작성한 메모가 없습니다. 위 입력줄에서 회의·연수 메모를 추가하세요." })));
+  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("memo"), el("p", { text: `작성한 메모가 없습니다. 위 입력줄에서 ${noteSectionName(state.data)}를 추가하세요.` })));
   let lastWeek = null;
   list.forEach((n) => {
     if (n.weekId !== lastWeek) { sec.append(el("div", { class: "ldate", text: app.fullWeek(n.weekId) })); lastWeek = n.weekId; }
-    const rel = (n.relatedTaskIds || []).filter((id) => state.data.tasks.some((t) => t.id === id && !t.deleted)).length;
+    const rel = (n.relatedTaskIds || []).filter((id) => state.data.tasks.some((t) => t.id === id && !t.deleted && isOn(state.data, t.type))).length;
     const fol = state.data.tasks.filter((t) => !t.deleted && t.sourceNoteId === n.id).length;
     const first = (n.body || "").split("\n").map((l) => l.replace(/^\s*-\s+/, "")).find((l) => l.trim()) || "";
     sec.append(el("div", { class: "lrow note", attrs: { "data-nid": n.id, tabindex: "0", role: "button" },
       on: { click: (e) => { if (!e.target.closest(".lmore")) app.openNoteEditor(n); }, keydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) app.openNoteEditor(n); } } },
       el("div", { class: "lmain" },
-        el("div", { class: "ltitle as-text" }, el("span", { class: "lkind", text: `${dayLabel(n.date)} ${NOTE_KIND[n.kind] || ""}` }), el("span", { text: n.title || autoNoteTitle(n) })),
+        el("div", { class: "ltitle as-text" }, el("span", { class: "lkind", text: `${dayLabel(n.date)} ${noteKindTag(state.data, n.kind)}`.trim() }), el("span", { text: n.title || autoNoteTitle(n, state.data.settings) })),
         first ? el("div", { class: "lmeta lfirst", text: first }) : null),
       el("div", { class: "lright" },
         el("span", { class: "lcount", text: [rel ? `관련 업무 ${rel}` : "", fol ? `후속 업무 ${fol}` : ""].filter(Boolean).join(" · ") }),
-        el("button", { class: "b lmore", attrs: { type: "button", "aria-label": `${n.title || autoNoteTitle(n)} 메뉴`, "aria-haspopup": "menu" }, on: { click: (e) => {
+        el("button", { class: "b lmore", attrs: { type: "button", "aria-label": `${n.title || autoNoteTitle(n, state.data.settings)} 메뉴`, "aria-haspopup": "menu" }, on: { click: (e) => {
           e.stopPropagation();
           const menu = el("div", { class: "rowmenu" },
             el("button", { class: "mi2", text: "열기", attrs: { type: "button" }, on: { click: () => { app.closeMenu(); app.openNoteEditor(n); } } }),
@@ -223,7 +229,7 @@ function renderNoteList() {
         } } }, icon("i-dots")))));
   });
   return el("div", { class: "listpage" },
-    el("div", { class: "hd-wrap" }, pageHead("회의·연수 메모", `전체 ${all.length}건`), app.addBar("note")),
-    el("div", { class: "filters" }, segs(LIST_VIEWS.notes.filters, f.status, (v) => { f.status = v; app.render(); }, "종류")),
+    el("div", { class: "hd-wrap" }, pageHead(noteSectionName(state.data), `전체 ${all.length}건`), app.addBar("note")),
+    noteKindsShown(state.data) ? el("div", { class: "filters" }, segs(kindFilters, f.status, (v) => { f.status = v; app.render(); }, "종류")) : null,
     sec);
 }

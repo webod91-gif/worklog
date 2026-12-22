@@ -260,6 +260,13 @@ section.card.folded .st{margin-bottom:0}
 .bakname{flex:1;min-width:0;font-weight:500}.bakat{color:var(--pencil);font-size:13px;white-space:nowrap}
 .deptlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .deptrow{display:flex;gap:8px;align-items:center}
+/* 설정 > 쓰는 기능(1.18.0): 메모 종류 이름 칸 + 씀 */
+.setfix{color:var(--pencil);font-size:15px}
+.nk-list{display:flex;flex-direction:column;gap:8px}
+.nk-row{display:flex;gap:12px;align-items:center}
+.nk-row .setinput{width:160px}
+.nk-row .chk{margin:0}
+.nk-row .chk input:disabled{opacity:.5}
 /* 요청부서 미리 추가 칸: 목록 맨 위, 아래 목록과 옅은 선으로 나눈다 */
 .deptrow.dept-add{padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--rule)}
 .deptrow .tb.sm{height:40px;padding:0 16px;flex:none}

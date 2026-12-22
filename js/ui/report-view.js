@@ -7,6 +7,7 @@ import { buildReport, REPORT_SCOPES } from "../core/report.js?v=77";
 import { weekLabel } from "../core/dates.js?v=77";
 import * as A from "../core/actions.js?v=77";
 import { pageHead } from "./lists.js?v=77";
+import { isOn, noteShortName } from "../core/modules.js?v=77";
 
 const opt = { weekId: null, scope: "all", notes: false };
 
@@ -56,8 +57,8 @@ export function renderReportView() {
       el("div", { class: "rp-row" }, el("span", { class: "rp-lab", text: "범위" }), scopes),
       el("div", { class: "rp-row" }, el("span", { class: "rp-lab", text: "포함" }),
         el("div", { class: "rp-opts" },
-          el("label", { class: "chk" }, nb, "회의·연수 (날짜와 제목만)"),
-          el("label", { class: "chk" }, eb, "신호등을 이모지로 🟢🟡🔴"))),
+          isOn(state.data, "note") ? el("label", { class: "chk" }, nb, `${noteShortName(state.data)} (날짜와 제목만)`) : null,
+          isOn(state.data, "project") ? el("label", { class: "chk" }, eb, "신호등을 이모지로 🟢🟡🔴") : null)),
       el("div", { class: "rp-prehd" }, el("span", { class: "rp-lab", text: "미리보기" }), copy),
       pre));
 }

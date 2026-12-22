@@ -3,6 +3,7 @@
 import { addWeeks, addDays } from "./dates.js?v=77";
 import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=77";
 import { readLeaves } from "./leave.js?v=77";
+import { scoped } from "./modules.js?v=77";
 
 /**
  * 점검 항목 목록.
@@ -12,6 +13,7 @@ import { readLeaves } from "./leave.js?v=77";
  *   category: "progressMissing" | "delayed" | "recurringMissed" | "dueImminent" | "waiting"
  */
 export function reviewItems(data, prevWeekId) {
+  data = scoped(data); // 끈 구분은 점검하지 않는다(1.18.0)
   const tasks = data.tasks || [];
   const entries = data.entries || {};
   const items = [];

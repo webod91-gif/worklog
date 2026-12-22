@@ -14,10 +14,10 @@ const v = (f) => `${f}?v=${VERSION}`;
 const JS = [
   "js/color-boot.js", "js/config.js", "js/controller.js", "js/main.js", "js/sample-data.js", "js/changelog.js",
   "js/core/backup.js", "js/core/dates.js", "js/core/history.js", "js/core/lists.js", "js/core/merge.js",
-  "js/core/manager.js", "js/core/notes.js", "js/core/report.js", "js/core/review.js", "js/core/rules.js", "js/core/schema.js",
+  "js/core/manager.js", "js/core/modules.js", "js/core/notes.js", "js/core/report.js", "js/core/review.js", "js/core/rules.js", "js/core/schema.js",
   "js/core/search.js", "js/core/today.js", "js/core/due.js", "js/core/leave.js", "js/core/weeks.js", "js/core/actions.js",
   "js/storage/auth.js", "js/storage/gdrive.js", "js/storage/idb.js", "js/storage/local.js", "js/storage/sync.js",
-  "js/ui/app.js", "js/ui/dom.js", "js/ui/guide.js", "js/ui/history.js", "js/ui/illust.js", "js/ui/illust-data.js", "js/ui/link-picker.js", "js/ui/lists.js", "js/ui/manager-view.js",
+  "js/ui/app.js", "js/ui/dom.js", "js/ui/guide.js", "js/ui/history.js", "js/ui/illust.js", "js/ui/illust-data.js", "js/ui/link-picker.js", "js/ui/lists.js", "js/ui/manager-view.js", "js/ui/modules-view.js",
   "js/ui/note-editor.js", "js/ui/panel.js", "js/ui/report-view.js", "js/ui/review.js", "js/ui/search-view.js", "js/ui/weeks.js",
 ];
 const SHELL = [

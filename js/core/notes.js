@@ -1,5 +1,6 @@
 // 회의·연수 메모 (순수 함수). CLAUDE.md 4.5장, 8.6장 예외.
 import { toDate, md, addDays, weekDaysMonToSun } from "./dates.js?v=77";
+import { noteFallbackName } from "./modules.js?v=77";
 
 export const NOTE_KIND = { meeting: "회의", training: "연수", etc: "기타" };
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
@@ -9,9 +10,9 @@ export function dayLabel(dateStr) {
   return `${md(dateStr)}(${WD[toDate(dateStr).getDay()]})`;
 }
 
-/** 제목을 비워두면 쓰는 자동 제목: "9/15(화) 회의" */
-export function autoNoteTitle(note) {
-  return `${dayLabel(note.date)} ${NOTE_KIND[note.kind] || "메모"}`;
+/** 제목을 비워두면 쓰는 자동 제목: "9/15(화) 회의". settings를 주면 바꾼 종류 이름을 쓰고, 종류를 하나만 쓰면 "9/15(화) 메모"(1.18.0) */
+export function autoNoteTitle(note, settings) {
+  return `${dayLabel(note.date)} ${settings ? noteFallbackName(settings, note.kind) : NOTE_KIND[note.kind] || "메모"}`;
 }
 
 /** 보고 있는 주차의 기본 날짜: 오늘이 그 주(월~일) 안이면 오늘, 아니면 그 주 월요일 */

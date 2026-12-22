@@ -9,6 +9,7 @@ import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=77";
 import { parseQuickAdd } from "./due.js?v=77";
 import { readLeaves } from "./leave.js?v=77";
 import { parseLooseDate } from "./dates.js?v=77";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=77";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -203,6 +204,22 @@ export function rememberDept(settings, dept, ctx = {}) {
 /** 설정 값 하나 바꾸기(color·reportEmoji·adhocOrder 등) */
 export function setSetting(settings, key, value, ctx = {}) {
   settings[key] = value;
+  return stamp(settings, ctx);
+}
+
+/** 쓰는 기능 켜고 끄기(1.18.0). 주간 업무는 끌 수 없다. 끄면 숨길 뿐 기록은 그대로 둔다 */
+export function setModule(settings, m, on, ctx = {}) {
+  if (!MODULES.includes(m)) return false;
+  const mods = { ...(settings.modules || {}) };
+  if (on) delete mods[m]; else mods[m] = false;
+  if (Object.keys(mods).length) settings.modules = mods; else delete settings.modules;
+  return stamp(settings, ctx);
+}
+
+/** 메모 종류 이름·숨김(1.18.0). 저장 값 meeting·training·etc는 그대로, 화면 이름만 */
+export function setNoteKinds(settings, nk, ctx = {}) {
+  const v = normalizeNoteKinds(nk);
+  if (v) settings.noteKinds = v; else delete settings.noteKinds;
   return stamp(settings, ctx);
 }
 

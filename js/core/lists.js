@@ -1,5 +1,6 @@
 // 구분별 목록·완료 화면·검색 화면용 순수 함수. CLAUDE.md 6장, 7.3장.
 import { toDate, fmt, addDays } from "./dates.js?v=77";
+import { scoped } from "./modules.js?v=77";
 
 /** 완료·중단 날짜 */
 export function closedDate(task) {
@@ -16,6 +17,7 @@ export function isClosed(task) {
  * opts: { kinds: ["project","recurring","adhoc"], from, to }  (날짜는 YYYY-MM-DD, 비우면 제한 없음)
  */
 export function closedTasks(data, { kinds, from = null, to = null } = {}) {
+  data = scoped(data); // 끈 구분은 완료 화면에서 뺀다(1.18.0)
   const ks = kinds && kinds.length ? kinds : ["project", "recurring", "adhoc"];
   return (data.tasks || [])
     .filter((t) => !t.deleted && ks.includes(t.type) && isClosed(t))

@@ -87,3 +87,21 @@ test("금요일에는 다음 주 월요일 마감을 미리 보여 준다(토요
   const d = data([adhoc("mon", "2026-12-21"), adhoc("sat", "2026-12-19")]);
   assert.deepEqual(todayAgenda(d, "2026-12-18").dueNextAll.map((x) => x.id), ["mon"]);
 });
+
+// 내일 종료 예정 반복 업무 미리 보기 (1.17.2)
+test("종료 예정일이 내일인데 안 한 반복 업무가 recurringNext에 나온다(이미 했거나 오늘 목록에 있으면 빼고)", () => {
+  const d = data([rec("next", "weekly", "mon"), rec("done", "weekly", "mon"), rec("todayW", "weekly", "thu"), rec("later", "biweekly", "tue")], {
+    [`next|${W}`]: entry("next", { endDate: "2026-12-18" }),
+    [`done|${W}`]: entry("done", { endDate: "2026-12-18", doneDay: "wed" }),
+    [`todayW|${W}`]: entry("todayW", { endDate: "2026-12-18" }),
+    [`later|${W}`]: entry("later", { endDate: "2026-12-21" }),
+  });
+  const ag = todayAgenda(d, THU);
+  assert.deepEqual(ag.recurringNext.map((x) => x.id), ["next"]);
+  assert.deepEqual(ag.recurringToday.map((x) => x.id), ["todayW"]);
+});
+
+test("금요일에는 종료 예정일이 다음 주 월요일인 반복 업무를 미리 보여 준다", () => {
+  const d = data([rec("m", "weekly", "tue")], { [`m|${W}`]: entry("m", { endDate: "2026-12-21" }) });
+  assert.deepEqual(todayAgenda(d, "2026-12-18").recurringNext.map((x) => x.id), ["m"]);
+});

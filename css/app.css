@@ -77,6 +77,16 @@ section.card.folded .st{margin-bottom:0}
 .st .add{margin-left:auto;color:var(--fp-t);font-size:15px;font-weight:600;background:var(--select);border:0;border-radius:999px;padding:7px 14px}
 .st .add:hover{filter:brightness(.97)}
 .empty{color:var(--pencil);font-size:15px;padding:10px 0 16px}
+/* 빈 자리 그림(docs/ILLUSTRATION-PLAN.md): 보여 줄 업무가 없는 화면에만. 높이를 정하고 너비는 그림 비율대로,
+   너무 넓은 그림은 최대 너비에서 멈춘다(그림은 틀 안 가운데). 색 셋을 앱 색 변수로 — 다크 모드·테마를 따라감 */
+.ill{display:block;margin:0 auto;height:var(--ill-h);max-width:min(100%,var(--ill-w))}
+.ill svg{display:block;width:100%;height:100%}
+.ill-lg{--ill-h:184px;--ill-w:300px}.ill-md{--ill-h:132px;--ill-w:280px}.ill-sm{--ill-h:80px;--ill-w:120px}
+.ill-accent{fill:var(--fp)}.ill-line{fill:var(--ink)}.ill-inner{fill:var(--sheet)}
+.empty-ill{text-align:center;padding:20px 0 24px}.empty-ill .ill{margin-bottom:12px}.empty-ill p{margin:0}
+.week-empty{text-align:center;color:var(--pencil);font-size:15px;padding:28px 12px 4px}.week-empty .ill{margin-bottom:12px}.week-empty p{margin:0}
+.td-leave{display:flex;align-items:center;gap:16px}.td-leave>:first-child{flex:1 1 auto;min-width:0}.td-leave .ill{margin:0 0 6px;flex:none}
+@media (max-width:599px){.ill-lg{--ill-h:150px}.ill-md{--ill-h:112px;--ill-w:240px}.ill-sm{--ill-h:68px}}
 
 /* 배지: 알약형 태그(점 없이 굵은 글씨) */
 .badge{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
@@ -216,7 +226,7 @@ section.card.folded .st{margin-bottom:0}
 
 /* 첫 화면 */
 .start{max-width:560px;margin:8vh auto 40px;text-align:center;padding:0 8px}
-.start-logo{width:64px;height:64px;border-radius:15px;display:block;margin:0 auto 14px}
+.start .ill{margin-bottom:18px}
 .start h1{font-size:30px;margin:0 0 8px}
 .start .lead{color:var(--pencil);margin:0 0 24px}
 .start-choices{display:flex;flex-direction:column;gap:12px;text-align:left}
@@ -854,7 +864,7 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
   .d+.d::before{display:none}
   .st{flex-wrap:wrap;row-gap:4px}
   .st h2{white-space:nowrap}
-  .st > h2 + :not(.add){order:3;flex-basis:100%;padding-left:42px}
+  .st > h2 + :not(.add):not(.fold){order:3;flex-basis:100%;padding-left:42px}
 }
 @media (max-width:600px){
   main{padding:0 12px 48px}
@@ -1373,7 +1383,7 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 .tdy-in{flex:1;min-width:160px;height:40px;border:1px solid var(--line-in);border-radius:10px;padding:0 10px;font:inherit;font-size:var(--t-input);background:var(--sheet);color:var(--ink)}
 .tdy-in:focus{outline:none;border-color:var(--fp)}
 .tdy-skip{align-self:center;border:0;background:none;color:var(--pencil);font:inherit;font-size:13px;text-decoration:underline;padding:10px;cursor:pointer}
-.tdy-fin{text-align:center;padding:24px 0 8px}
+.tdy-fin{text-align:center;padding:24px 0 8px}.tdy-fin .ill{margin-bottom:16px}
 .tdy-fin p{font-size:17px;font-weight:600;margin:0 0 6px}
 .tdy-fin small{display:block;color:var(--pencil);font-size:13px;line-height:1.6}
 .beta-tag{display:inline-block;margin-left:8px;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:0;border-radius:999px;padding:2px 8px;background:var(--cb);color:var(--ct)}

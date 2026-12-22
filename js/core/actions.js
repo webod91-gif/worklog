@@ -5,10 +5,10 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=74";
-import { parseQuickAdd } from "./due.js?v=74";
-import { readLeaves } from "./leave.js?v=74";
-import { parseLooseDate } from "./dates.js?v=74";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=75";
+import { parseQuickAdd } from "./due.js?v=75";
+import { readLeaves } from "./leave.js?v=75";
+import { parseLooseDate } from "./dates.js?v=75";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();

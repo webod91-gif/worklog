@@ -1,10 +1,10 @@
 // 프로젝트 이력 패널 (CLAUDE.md 4.1 [이력 보기], 4.5 이력 표시)
 // 위: 주차별 신호등 추이 한 줄. 아래: 주차별 신호등·진행·다음 주 계획·코멘트·연결 메모 타임라인(최신순).
-import { app } from "./app.js?v=74";
-import { el } from "./dom.js?v=74";
-import { projectHistory } from "../core/history.js?v=74";
-import { thursdayInfo, md } from "../core/dates.js?v=74";
-import { dueStatus } from "../core/rules.js?v=74";
+import { app } from "./app.js?v=75";
+import { el } from "./dom.js?v=75";
+import { projectHistory } from "../core/history.js?v=75";
+import { thursdayInfo, md } from "../core/dates.js?v=75";
+import { dueStatus } from "../core/rules.js?v=75";
 
 const HL = { green: ["정상", "bo", "g"], yellow: ["주의", "bc", "a"], red: ["지연", "bs", "r"] };
 

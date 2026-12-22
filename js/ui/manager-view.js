@@ -4,16 +4,17 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=74";
-import { el, icon } from "./dom.js?v=74";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=74";
-import { todayAgenda } from "../core/today.js?v=74";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=74";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=74";
-import * as A from "../core/actions.js?v=74";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=74";
-import { lsKey } from "../config.js?v=74";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=74";
+import { app } from "./app.js?v=75";
+import { el, icon } from "./dom.js?v=75";
+import { illust } from "./illust.js?v=75";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=75";
+import { todayAgenda } from "../core/today.js?v=75";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=75";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=75";
+import * as A from "../core/actions.js?v=75";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=75";
+import { lsKey } from "../config.js?v=75";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=75";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -135,7 +136,7 @@ export function renderTidy() {
     // 마지막 동작 반응은 실제로 정리한 동작(완료·날짜·회신 대기)일 때만. 미룸·건너뜀은 끝 화면 문구와 겹친다
     const last = ["done", "move", "wait", "keep", "got", "keepWait"].includes(T.lastKind) ? T.said : null;
     fillPanel(head, [say(last),
-      el("div", { class: "tdy-fin" }, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
+      el("div", { class: "tdy-fin" }, end.clear ? illust("clear") : null, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
       el("div", { class: "tdy-acts" }, el("button", { class: "tb pri tdy-big", text: "닫기", attrs: { type: "button" }, on: { click: () => closePanel() } }))]);
     return;
   }

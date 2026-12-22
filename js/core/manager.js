@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=74";
-import { timeMin } from "./due.js?v=74";
-import { halfDayPrefs, mdw } from "./leave.js?v=74";
+import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=75";
+import { timeMin } from "./due.js?v=75";
+import { halfDayPrefs, mdw } from "./leave.js?v=75";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -251,7 +251,8 @@ export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, acted = 
     if (!acted) return { title: quiet ? "챙길 마감 없음" : "지금 챙길 마감은 없어요.", notes: [] };
     // 회신 대기를 확인만 한 경우가 섞이면 '마감 모두 정리'라 하지 않는다(1.16.0)
     if (checked) return { title: quiet ? "이번 확인 끝" : "이번에 볼 업무는 다 봤어요.", notes: quiet ? [] : ["고생 많았어요!"] };
-    return { title: quiet ? "오늘 마감 모두 정리" : "오늘 챙길 마감은 모두 정리됐어요.", notes: quiet ? [] : ["고생 많았어요!"] };
+    // clear: 이번에 정한 업무로 남은 것 없이 끝남 — 끝 화면에 그림을 둔다(빈 자리 그림)
+    return { title: quiet ? "오늘 마감 모두 정리" : "오늘 챙길 마감은 모두 정리됐어요.", notes: quiet ? [] : ["고생 많았어요!"], clear: true };
   }
   const notes = [];
   if (s) {

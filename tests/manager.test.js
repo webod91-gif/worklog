@@ -164,13 +164,15 @@ test("정리하기 반응: 완료는 돌아가며, 조용히는 사실만, 알�
 });
 
 test("정리하기 끝 화면: 미루거나 건너뛰면 '모두 정리'라 하지 않는다", () => {
-  assert.deepEqual(tidyEnd({ acted: 3 }), { title: "오늘 챙길 마감은 모두 정리됐어요.", notes: ["고생 많았어요!"] });
+  assert.deepEqual(tidyEnd({ acted: 3 }), { title: "오늘 챙길 마감은 모두 정리됐어요.", notes: ["고생 많았어요!"], clear: true });
+  // 끝 화면 그림(clear)은 남은 것 없이 끝났을 때만
+  for (const a of [{ acted: 0 }, { acted: 2, checked: 1 }, { skipped: 1, acted: 1 }, { snoozedAt: [930], acted: 1 }, { pending: 1, acted: 1 }]) assert.equal(tidyEnd(a).clear, undefined);
   assert.deepEqual(tidyEnd({ acted: 0 }), { title: "지금 챙길 마감은 없어요.", notes: [] }); // 다른 기기에서 정리된 경우
   assert.deepEqual(tidyEnd({ snoozedAt: [930, 930], acted: 1 }), { title: "이번 확인은 여기까지예요.", notes: ["15:30에 2건 다시 볼게요."] });
   assert.deepEqual(tidyEnd({ snoozedAt: [990, 930] }).notes, ["가장 빠른 확인 15:30 · 미룬 업무 2건"]);
   assert.deepEqual(tidyEnd({ skipped: 2 }), { title: "이번 확인은 여기까지예요.", notes: ["건너뛴 업무 2건은 '오늘' 목록에 남아 있어요."] });
   assert.deepEqual(tidyEnd({ snoozedAt: [930], skipped: 1 }).notes, ["15:30에 1건 다시 볼게요.", "건너뛴 업무 1건은 '오늘' 목록에 남아 있어요."]);
-  assert.deepEqual(tidyEnd({ acted: 2, quiet: true }), { title: "오늘 마감 모두 정리", notes: [] });
+  assert.deepEqual(tidyEnd({ acted: 2, quiet: true }), { title: "오늘 마감 모두 정리", notes: [], clear: true });
   assert.equal(tidyEnd({ skipped: 1, quiet: true }).title, "이번 정리 끝");
   // 복귀 첫날 회신 확인(1.16.0): 확인이 섞이면 '마감 모두 정리'라 하지 않고, 건너뛴 회신 대기는 주간 업무에 있다고
   assert.deepEqual(tidyEnd({ acted: 2, checked: 1 }), { title: "이번에 볼 업무는 다 봤어요.", notes: ["고생 많았어요!"] });

@@ -1,14 +1,15 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=74";
-import { el, icon, toast } from "./dom.js?v=74";
-import { md, weekIdOf } from "../core/dates.js?v=74";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=74";
-import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=74";
-import * as A from "../core/actions.js?v=74";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=74";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=74";
+import { app } from "./app.js?v=75";
+import { el, icon, toast } from "./dom.js?v=75";
+import { illust } from "./illust.js?v=75";
+import { md, weekIdOf } from "../core/dates.js?v=75";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=75";
+import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=75";
+import * as A from "../core/actions.js?v=75";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=75";
+import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=75";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -165,7 +166,7 @@ function renderDone() {
   const list = closedTasks(state.data, { kinds: f.kind === "all" ? null : [f.kind], from, to });
   const sec = el("section", { class: "card listcard" },
     el("div", { class: "st" }, icon("i-cir"), el("h2", { text: `${list.length}건` }), el("span", { class: "sm", text: "완료일 최신순" })));
-  if (!list.length) sec.append(el("div", { class: "empty", text: f.period === "all" ? "완료하거나 중단한 업무가 없습니다." : "이 기간에 완료한 업무가 없습니다. 기간을 넓혀 보세요." }));
+  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("archive"), el("p", { text: f.period === "all" ? "완료하거나 중단한 업무가 없습니다." : "이 기간에 완료한 업무가 없습니다. 기간을 넓혀 보세요." })));
   let lastDate = null;
   list.forEach((t) => {
     const d = closedDate(t);
@@ -199,7 +200,7 @@ function renderNoteList() {
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.createdAt < b.createdAt ? 1 : -1)));
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": "note" } },
     el("div", { class: "st" }, icon("i-doc"), el("h2", { text: `${list.length}건` })));
-  if (!list.length) sec.append(el("div", { class: "empty", text: "작성한 메모가 없습니다. 위 입력줄에서 회의·연수 메모를 추가하세요." }));
+  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("memo"), el("p", { text: "작성한 메모가 없습니다. 위 입력줄에서 회의·연수 메모를 추가하세요." })));
   let lastWeek = null;
   list.forEach((n) => {
     if (n.weekId !== lastWeek) { sec.append(el("div", { class: "ldate", text: app.fullWeek(n.weekId) })); lastWeek = n.weekId; }

@@ -1,9 +1,9 @@
 // 표시·이월·마감 규칙 (순수 함수). CLAUDE.md 3장·4장·5.3~5.4장 기준.
 import {
   weekIdOf, weeksBetween, addWeeks, thursdayInfo, diffDays, toDate,
-} from "./dates.js?v=79";
-import { timeMin } from "./due.js?v=79";
-import { readLeaves, workdayKeys } from "./leave.js?v=79";
+} from "./dates.js?v=80";
+import { timeMin } from "./due.js?v=80";
+import { readLeaves, workdayKeys } from "./leave.js?v=80";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -43,6 +43,21 @@ export function isVisible(task, weekId) {
   if (weekId < task.createdWeek) return false;
   if (task.doneWeek && weekId > task.doneWeek) return false;
   return true;
+}
+
+/**
+ * 이번 주 주기에 해당하지 않아 주간 화면 본 목록에 없는 반복 업무의 다음 차례 주차(1.18.1).
+ * 등록한 주(createdWeek)부터 보이고, 중단했거나 삭제했으면 null. 그 주에 보이는 업무도 null.
+ * 다음 차례가 2년 안에 없으면 null.
+ */
+export function nextCycleWeek(task, weekId) {
+  if (task.type !== "recurring" || task.deleted || task.status === "stopped" || task.stoppedWeek) return null;
+  if (task.createdWeek && weekId < task.createdWeek) return null;
+  if (isVisible(task, weekId)) return null;
+  const startWk = weekIdOf(task.startDate);
+  let w = startWk > weekId ? startWk : addWeeks(weekId, 1);
+  for (let i = 0; i < 110; i++, w = addWeeks(w, 1)) if (isVisible(task, w)) return w;
+  return null;
 }
 
 /** N주째 배지 값. (CLAUDE.md 5.4) 등록 주차=1주째. */

@@ -105,3 +105,23 @@ test("금요일에는 종료 예정일이 다음 주 월요일인 반복 업무�
   const d = data([rec("m", "weekly", "tue")], { [`m|${W}`]: entry("m", { endDate: "2026-12-21" }) });
   assert.deepEqual(todayAgenda(d, "2026-12-18").recurringNext.map((x) => x.id), ["m"]);
 });
+
+// 수행 요일이 내일인 반복 업무 미리 보기 (1.18.1)
+test("수행 요일이 내일인데 이번 주에 안 한 반복 업무가 recurringNextPlan에 나온다(매일·이미 함·종료 예정으로 이미 나온 업무 제외)", () => {
+  const d = data([rec("fri", "weekly", "fri"), rec("friDone", "weekly", "fri"), rec("daily", "daily"), rec("friEnd", "weekly", "fri"), rec("wed", "weekly", "wed")], {
+    [`friDone|${W}`]: entry("friDone", { doneDay: "tue" }),
+    [`friEnd|${W}`]: entry("friEnd", { endDate: "2026-12-18" }),
+  });
+  const ag = todayAgenda(d, THU);
+  assert.deepEqual(ag.recurringNextPlan.map((x) => x.id), ["fri"]);
+  assert.deepEqual(ag.recurringNext.map((x) => x.id), ["friEnd"]);
+  assert.equal(ag.nextSameWeek, true);
+});
+
+test("금요일에는 다음 주 월요일 수행 업무 중 다음 주 주기에 해당하는 것만", () => {
+  // 격주 시작 12/14 주 → 12/21 주는 쉬는 주, 매주는 해당
+  const d = data([rec("wk", "weekly", "mon"), { ...rec("bi", "biweekly", "mon"), startDate: "2026-12-14" }]);
+  const ag = todayAgenda(d, "2026-12-18");
+  assert.deepEqual(ag.recurringNextPlan.map((x) => x.id), ["wk"]);
+  assert.equal(ag.nextSameWeek, false);
+});

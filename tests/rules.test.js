@@ -128,3 +128,22 @@ test("시나리오 1·17: 가장 최근 이전 주차의 진척/차주계획 ent
     (e) => (e.progress || "").trim() !== "");
   assert.equal(none, null);
 });
+
+// 이번 주 해당 없는 반복 업무의 다음 차례 (1.18.1)
+import { nextCycleWeek as ncw } from "../js/core/rules.js";
+const recT = (extra) => ({ id: "x", type: "recurring", title: "x", cycle: "biweekly", weekday: null, monthlyWeek: null,
+  startDate: "2026-12-14", status: "active", createdWeek: "2026-12-14", stoppedWeek: null, ...extra });
+
+test("격주 쉬는 주에는 다음 차례 주를, 해당 주에는 null", () => {
+  assert.equal(ncw(recT({}), "2026-12-21"), "2026-12-28");
+  assert.equal(ncw(recT({}), "2026-12-14"), null);
+});
+test("매월 마지막 주: 12/21 주(12월 4주차)는 해당 아님 → 12/28 주가 12월 마지막 주", () => {
+  assert.equal(ncw(recT({ cycle: "monthly", monthlyWeek: "last", startDate: "2026-12-01", createdWeek: "2026-11-30" }), "2026-12-21"), "2026-12-28");
+});
+test("시작일이 다음 달이면 그 주를, 등록 전 주·중단·삭제는 null", () => {
+  assert.equal(ncw(recT({ cycle: "weekly", startDate: "2027-01-06", createdWeek: "2026-12-21" }), "2026-12-21"), "2027-01-04");
+  assert.equal(ncw(recT({ createdWeek: "2026-12-21" }), "2026-12-14"), null);
+  assert.equal(ncw(recT({ status: "stopped", stoppedWeek: "2026-12-14" }), "2026-12-21"), null);
+  assert.equal(ncw(recT({ deleted: true }), "2026-12-21"), null);
+});

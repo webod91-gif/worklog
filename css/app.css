@@ -706,6 +706,10 @@ main{container-type:inline-size;container-name:wk;padding-top:0}
 .row::before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:1px solid var(--rule);pointer-events:none}
 .r-recurring{grid-template-columns:32px minmax(0,1fr) 280px 104px 60px}
 .r-recurring > .rd{display:none} /* 종료 예정은 보조 줄로 */
+/* 이번 주 해당 없는 반복 업무(1.18.1): 섹션 맨 아래 흐린 행, 체크칸 없음 */
+.off-hd{font-size:13px;font-weight:600;color:var(--pencil);padding:16px 0 4px;border-top:1px solid var(--rule);margin-top:4px}
+.row.off .rt{color:var(--pencil)}
+.row.off + .row.off::before,.off-hd + .row::before{display:none}
 .row[data-tid],.row[data-nid]{cursor:pointer}
 .row.open{background:var(--hover)}
 /* 마우스: 올리면 옅은 배경. 터치: 손이 닿은 동안 켜졌다가 떼면 스르륵 꺼진다(.touch, v4.10) — 아이폰은 :hover가 눌린 채 남아서 */

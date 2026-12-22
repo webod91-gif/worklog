@@ -1,10 +1,10 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=79";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=79";
-import { dueSortKey } from "./due.js?v=79";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=79";
-import { scoped } from "./modules.js?v=79";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=80";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=80";
+import { dueSortKey } from "./due.js?v=80";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=80";
+import { scoped } from "./modules.js?v=80";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -25,6 +25,7 @@ export function fridayOf(day) {
  * - recurringEnd: 이번 주 종료 예정일이 오늘이거나 지났는데 아직 안 한 반복 업무(위 두 묶음에 이미 있으면 뺀다).
  *   종료 예정일 이른 순. 휴가일은 수행 대상에서 뺀다(doneExceptLeave). 수행 요일을 정해 둔 날이 지나 종료 예정일로 미룬 업무를 놓치지 않게(1.15.2)
  * - recurringNext: 이번 주 종료 예정일이 다음 근무일(금요일이면 월요일)인데 아직 안 한 반복 업무 — '오늘' 목록 내일 미리 보기(1.17.2)
+ * - recurringNextPlan: 수행 요일이 다음 근무일인데 그 주에 아직 안 한 매주·격주·매월 업무(1.18.1). nextSameWeek: 다음 근무일이 이번 주인지
  * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감(마감 시간 순)·마감 초과(회신 대기 포함 — '오늘' 목록용)
  * - dueToday / overdue: 매니저가 챙길 업무 — 위와 같다. 마감이 온 업무는 회신 대기여도 내 마감이라 챙긴다(v4.14, 사용자 결정).
  *   overdue는 오래된 순. 마감이 아직인 회신 대기는 재촉하지 않는다(dueNext·weekLeft에서 뺀다)
@@ -63,6 +64,16 @@ export function todayAgenda(data, today) {
     const e = entryOf(t.id);
     return e.endDate === nextDay && !listed.has(t.id) && !doneExceptLeave(t, e, weekId, leaves);
   });
+  // 내일 미리 보기(1.18.1): 수행 요일이 다음 근무일인 매주·격주·매월 업무 중 그 주에 아직 안 한 것.
+  // 금요일이면 다음 주 월요일 — 다음 주 주기에 해당하는 업무만(nextSameWeek=false면 오늘 체크칸을 두지 않는다)
+  const nextWk = weekIdOf(nextDay), nextDk = weekdayKey(nextDay), nextSameWeek = nextWk === weekId;
+  const nextShown = new Set([...listed, ...recurringNext.map((t) => t.id)]);
+  const recurringNextPlan = weekend ? [] : data.tasks.filter((t) => {
+    if (t.type !== "recurring" || t.deleted || t.cycle === "daily" || t.weekday !== nextDk || nextShown.has(t.id)) return false;
+    if (!isVisible(t, nextWk)) return false;
+    const e = data.entries[entryKey(t.id, nextWk)];
+    return !(e && !e.deleted && e.doneDay);
+  });
 
   const open = visible("adhoc").filter((t) => t.status !== "done" && t.dueDate);
   const byDue = (a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0);
@@ -91,7 +102,7 @@ export function todayAgenda(data, today) {
   return {
     leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting: backWaitingList.length, backWaitingList,
     today, weekId, dk, weekend,
-    recurringDaily, recurringToday, recurringEnd, recurringNext,
+    recurringDaily, recurringToday, recurringEnd, recurringNext, recurringNextPlan, nextSameWeek,
     dueTodayAll, overdueAll,
     dueToday: dueTodayAll,
     overdue: overdueAll,

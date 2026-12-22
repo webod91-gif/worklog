@@ -1036,6 +1036,7 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .td-tag{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
 .td-tag.ct{background:var(--cb);color:var(--ct)}
 .td-tag.seal{background:var(--sb);color:var(--seal)}
+.td-tag.lt{background:var(--paper);color:var(--pencil)}
 .td-more{border:0;background:none;color:var(--fp-t);font:inherit;font-size:13px;font-weight:600;padding:10px 0;cursor:pointer}
 @container wk (max-width:860px){
   .p3 .col.current{padding-left:0;padding-right:0}

@@ -1,9 +1,9 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=75";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=75";
-import { dueSortKey } from "./due.js?v=75";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=75";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=76";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=76";
+import { dueSortKey } from "./due.js?v=76";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=76";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -27,7 +27,8 @@ export function fridayOf(day) {
  * - dueToday / overdue: 매니저가 챙길 업무 — 위와 같다. 마감이 온 업무는 회신 대기여도 내 마감이라 챙긴다(v4.14, 사용자 결정).
  *   overdue는 오래된 순. 마감이 아직인 회신 대기는 재촉하지 않는다(dueNext·weekLeft에서 뺀다)
  * - waitingOld: 회신 대기 7일 이상
- * - dueNext: 다음 근무일 마감(회신 대기 제외)
+ * - dueNext: 다음 근무일 마감(회신 대기 제외 — 매니저용)
+ * - dueNextAll: 다음 근무일(금요일이면 월요일) 마감인 미완료 주간 업무, 회신 대기 포함, 마감 시간 순 — '오늘' 목록 미리 보기용(1.17.1)
  * - weekLeft: 오늘 다음부터 이번 주 금요일까지 마감인 업무 수(회신 대기 제외)
  * - resolvedToday: 오늘 완료했거나 오늘 마감을 옮긴 주간 업무가 있는지(회신 대기로 바꾼 것은 정리가 아니다)
  * 휴가(18.12, v4.14):
@@ -88,6 +89,7 @@ export function todayAgenda(data, today) {
     waitingOld: visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && diffDays(t.waitingSince, today) >= 7)
       .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : 1)),
     dueNext: open.filter((t) => active(t) && t.dueDate === next),
+    dueNextAll: open.filter((t) => t.dueDate === next).sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : 0)),
     weekLeft: open.filter((t) => active(t) && t.dueDate > today && t.dueDate <= fri).length,
     resolvedToday: adhocAll.some((t) => t.doneDate === today || changedToday(t)),
   };

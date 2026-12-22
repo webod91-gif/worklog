@@ -5,13 +5,13 @@
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=75";
-import { el, icon, dialog, toast } from "./dom.js?v=75";
-import { weekIdOf } from "../core/dates.js?v=75";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=75";
-import { isStruck } from "../core/rules.js?v=75";
-import * as A from "../core/actions.js?v=75";
-import { openLinkPicker } from "./link-picker.js?v=75";
+import { app } from "./app.js?v=76";
+import { el, icon, dialog, toast } from "./dom.js?v=76";
+import { weekIdOf } from "../core/dates.js?v=76";
+import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=76";
+import { isStruck } from "../core/rules.js?v=76";
+import * as A from "../core/actions.js?v=76";
+import { openLinkPicker } from "./link-picker.js?v=76";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)

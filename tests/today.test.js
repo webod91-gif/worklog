@@ -65,3 +65,25 @@ test("꼼꼼히: 종료 예정일이 온 반복 업무도 '오늘 확인할 반�
   const say = managerSays(todayAgenda(d, THU), { now: 10 * 60, prefs: managerPrefs({ manager: { tone: "thorough" } }) });
   assert.equal(say.extra, "오늘 확인할 반복 업무는 1개예요.");
 });
+
+// '오늘' 목록 내일 마감 미리 보기 (1.17.1)
+const adhoc = (id, dueDate, extra = {}) =>
+  ({ id, type: "adhoc", title: id, department: "", status: "todo", dueDate, dueTime: null, createdWeek: W, dueHistory: [], ...extra });
+
+test("내일 마감인 미완료 주간 업무가 dueNextAll에 마감 시간 순으로 나온다(회신 대기 포함, 완료 제외)", () => {
+  const d = data([
+    adhoc("late", "2026-12-18"),
+    adhoc("early", "2026-12-18", { dueTime: "10:00" }),
+    adhoc("wait", "2026-12-18", { status: "waiting", dueTime: "15:00" }),
+    adhoc("done", "2026-12-18", { status: "done", doneWeek: W }),
+    adhoc("today", THU), adhoc("after", "2026-12-21"),
+  ]);
+  const ag = todayAgenda(d, THU);
+  assert.deepEqual(ag.dueNextAll.map((x) => x.id), ["early", "wait", "late"]);
+  assert.deepEqual(ag.dueNext.map((x) => x.id).sort(), ["early", "late"]); // 매니저용은 그대로 회신 대기 제외
+});
+
+test("금요일에는 다음 주 월요일 마감을 미리 보여 준다(토요일 마감은 없음)", () => {
+  const d = data([adhoc("mon", "2026-12-21"), adhoc("sat", "2026-12-19")]);
+  assert.deepEqual(todayAgenda(d, "2026-12-18").dueNextAll.map((x) => x.id), ["mon"]);
+});

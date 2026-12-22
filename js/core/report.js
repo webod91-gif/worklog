@@ -1,10 +1,11 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=77";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=78";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=77";
-import { dueSortKey, dueText } from "./due.js?v=77";
-import { readLeaves, weekLeaveLines } from "./leave.js?v=77";
+} from "./rules.js?v=78";
+import { dueSortKey, dueText } from "./due.js?v=78";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=78";
+import { noteFallbackName, noteShortName, scoped } from "./modules.js?v=78";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -13,7 +14,6 @@ const HEALTH_TEXT = { green: "(정상)", yellow: "(주의)", red: "(지연)" };
 const HEALTH_EMOJI = { green: "🟢", yellow: "🟡", red: "🔴" };
 const CYCLE = { daily: "매일", weekly: "매주", biweekly: "격주", monthly: "매월" };
 const ADHOC_STATUS = { todo: "미착수", doing: "진행중", waiting: "회신 대기", done: "완료" };
-const NOTE_KIND = { meeting: "회의", training: "연수", etc: "기타" };
 
 export const REPORT_SCOPES = {
   all: "전체",
@@ -51,6 +51,7 @@ function entryOf(data, taskId, weekId) {
  * opts.emoji: 신호등을 이모지로
  */
 export function buildReport(data, weekId, { scope = "all", includeNotes = false, emoji = false } = {}) {
+  data = scoped(data); // 끈 구분은 보고서에서 뺀다(1.18.0)
   const out = [`[${weekLabel(weekId)} 업무일지]`, ...weekLeaveLines(readLeaves(data.settings), weekId)]; // 그 주 휴가 한 줄(v4.14)
   const visible = (type) => sortByOrder((data.tasks || []).filter((t) => t.type === type && isVisible(t, weekId)));
   const H = emoji ? HEALTH_EMOJI : HEALTH_TEXT;
@@ -124,9 +125,9 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     const nLines = notes.map((n) => {
       const wd = WD_KO[new Date(n.date + "T00:00:00").getDay()];
-      return ` - ${md(n.date)}(${wd}) ${(n.title || "").trim() || NOTE_KIND[n.kind] || "메모"}`;
+      return ` - ${md(n.date)}(${wd}) ${(n.title || "").trim() || noteFallbackName(data, n.kind)}`;
     });
-    if (nLines.length) out.push("", "■ 회의·연수", ...nLines);
+    if (nLines.length) out.push("", "■ " + noteShortName(data), ...nLines);
   }
 
   return out.join("\n");

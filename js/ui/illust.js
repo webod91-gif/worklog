@@ -14,7 +14,7 @@ const SIZE = {
 let data = null;
 let loading = null;
 function load() {
-  if (!loading) loading = import("./illust-data.js?v=77").then((m) => (data = m.ILLUST)).catch(() => { loading = null; });
+  if (!loading) loading = import("./illust-data.js?v=78").then((m) => (data = m.ILLUST)).catch(() => { loading = null; });
   return loading;
 }
 

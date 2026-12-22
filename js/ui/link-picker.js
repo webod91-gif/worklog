@@ -1,11 +1,12 @@
 // 업무↔메모 연결 창 (CLAUDE.md 4.5 "관련 업무 연결").
 // 데스크톱은 가운데 창, 아이폰은 아래에서 올라오는 시트. 검색, 구분별 묶음, 완료·중단 업무는 접어 둔다.
 // 체크하는 즉시 연결·해제되고(저장 위치는 note.relatedTaskIds 하나), 닫을 때 화면을 다시 그린다.
-import { app } from "./app.js?v=77";
-import { el, icon } from "./dom.js?v=77";
-import { md, weekIdOf } from "../core/dates.js?v=77";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=77";
-import { NOTE_KIND, dayLabel } from "../core/notes.js?v=77";
+import { app } from "./app.js?v=78";
+import { el, icon } from "./dom.js?v=78";
+import { md, weekIdOf } from "../core/dates.js?v=78";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=78";
+import { dayLabel } from "../core/notes.js?v=78";
+import { isOn, noteKindTag, noteFallbackName } from "../core/modules.js?v=78";
 
 const TASK_GROUPS = [["project", "프로젝트", "i-fold"], ["recurring", "반복 업무", "i-rep"], ["adhoc", "주간 업무", "i-list"]];
 const TASK_ST = {
@@ -84,8 +85,8 @@ export function openLinkPicker(o) {
     const on = o.isLinked(n.id);
     const first = (n.body || "").split("\n").map((l) => l.replace(/^\s*-\s+/, "").trim()).find(Boolean) || "";
     return rowBtn(n.id, on, [
-      el("span", { class: "lp-name", text: n.title || `${dayLabel(n.date)} ${NOTE_KIND[n.kind] || "메모"}` }),
-      el("span", { class: "lp-meta", text: [`${dayLabel(n.date)} · ${NOTE_KIND[n.kind] || "메모"}`, first].filter(Boolean).join(" · ") }),
+      el("span", { class: "lp-name", text: n.title || `${dayLabel(n.date)} ${noteFallbackName(state.data, n.kind)}` }),
+      el("span", { class: "lp-meta", text: [[dayLabel(n.date), noteKindTag(state.data, n.kind)].filter(Boolean).join(" · "), first].filter(Boolean).join(" · ") }),
     ], "");
   }
   function rowBtn(id, on, texts, side) {
@@ -104,7 +105,7 @@ export function openLinkPicker(o) {
     const vis = rows.filter(matches);
     if (o.kind === "task") {
       const open = vis.filter((r) => !r.closed), closed = vis.filter((r) => r.closed);
-      for (const [type, label, ic] of TASK_GROUPS) {
+      for (const [type, label, ic] of TASK_GROUPS.filter(([t]) => isOn(state.data, t))) { // 끈 구분은 고르지 않는다(1.18.0)
         const g = open.filter((r) => r.t.type === type);
         if (!g.length) continue;
         list.append(groupHd(label, g.length, ic), ...g.map((r) => taskRow(r.t)));

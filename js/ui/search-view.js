@@ -1,13 +1,14 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=77";
-import { el, icon } from "./dom.js?v=77";
-import { illust } from "./illust.js?v=77";
-import { search } from "../core/search.js?v=77";
-import { md } from "../core/dates.js?v=77";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=77";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=77";
-import { NOTE_KIND, dayLabel, autoNoteTitle } from "../core/notes.js?v=77";
+import { app } from "./app.js?v=78";
+import { el, icon } from "./dom.js?v=78";
+import { illust } from "./illust.js?v=78";
+import { search } from "../core/search.js?v=78";
+import { md } from "../core/dates.js?v=78";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=78";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=78";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=78";
+import { isOn, noteKindTag, noteSectionName } from "../core/modules.js?v=78";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "미완료"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];
@@ -35,12 +36,17 @@ export function renderSearch() {
   kw.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { clearTimeout(t); s.keyword = kw.value; update(); } });
 
   const kinds = el("div", { class: "chips", attrs: { role: "group", "aria-label": "구분" } });
-  KINDS.forEach(([v, l]) => {
+  // 끈 구분은 고르지 않는다(1.18.0). 고른 것이 모두 꺼졌으면 켠 구분 전부로
+  const on = (m) => isOn(app.state.data, m);
+  const kindsOn = KINDS.filter(([v]) => on(v)).map(([v, l]) => [v, v === "note" ? noteSectionName(app.state.data) : l]);
+  if (!s.kinds.some((v) => on(v))) s.kinds = kindsOn.map((k) => k[0]);
+  if (kindsOn.length < 2) kinds.hidden = true;
+  kindsOn.forEach(([v, l]) => {
     const on = s.kinds.includes(v);
     kinds.append(el("button", { class: "fchip" + (on ? " on" : ""), text: l, attrs: { type: "button", "aria-pressed": String(on) },
       on: { click: (e) => {
         const i = s.kinds.indexOf(v);
-        if (i >= 0) { if (s.kinds.length === 1) return; s.kinds.splice(i, 1); } else s.kinds.push(v);
+        if (i >= 0) { if (s.kinds.filter(on).length === 1) return; s.kinds.splice(i, 1); } else s.kinds.push(v);
         e.currentTarget.classList.toggle("on", s.kinds.includes(v));
         e.currentTarget.setAttribute("aria-pressed", String(s.kinds.includes(v)));
         update();
@@ -50,7 +56,9 @@ export function renderSearch() {
   const status = segs(STATUSES, s.status, (v) => { s.status = v; update(); }, "상태");
 
   const basis = el("select", { class: "ssel", attrs: { "aria-label": "날짜 기준" } });
-  BASES.forEach(([v, l]) => { const o = el("option", { attrs: { value: v }, text: l }); if (v === s.basis) o.selected = true; basis.append(o); });
+  const basisOff = { endDate: "recurring", noteDate: "note" };
+  if (basisOff[s.basis] && !on(basisOff[s.basis])) s.basis = "created";
+  BASES.filter(([v]) => !basisOff[v] || on(basisOff[v])).forEach(([v, l]) => { const o = el("option", { attrs: { value: v }, text: l }); if (v === s.basis) o.selected = true; basis.append(o); });
   basis.addEventListener("change", () => { s.basis = basis.value; update(); });
 
   const fromF = app.dateField("from", s.from, { label: "시작일 고르기" }), toF = app.dateField("to", s.to, { label: "종료일 고르기" });
@@ -96,7 +104,7 @@ export function renderSearch() {
     frow("구분", kinds),
     frow("상태", status),
     frow("기간", el("div", { class: "speriod" }, basis, periodSegs, el("span", { class: "srange" }, fromF, el("span", { text: "~" }), toF))),
-    frow("추가 조건", el("div", { class: "sextra" }, chk("지연 신호 이력이 있는 프로젝트", "delayedOnly"), chk("마감 연기 1회 이상", "deferredOnly"))),
+    frow("추가 조건", el("div", { class: "sextra" }, on("project") ? chk("지연 신호 이력이 있는 프로젝트", "delayedOnly") : null, chk("마감 연기 1회 이상", "deferredOnly"))),
     el("div", { class: "sfoot" }, reset));
 
   const head = el("div", { class: "hd" },
@@ -161,8 +169,8 @@ function resultItem(r, keyword) {
     const item = el("div", { class: "sitem" },
       el("div", { class: "sline" },
         el("span", { class: "lkind", text: "메모" }),
-        el("button", { class: "stitle", attrs: { type: "button" }, on: { click: open } }, marked(n.title || autoNoteTitle(n), keyword)),
-        el("span", { class: "smeta", text: `${dayLabel(n.date)} ${NOTE_KIND[n.kind] || ""} · ${app.shortWeek(n.weekId)}` })));
+        el("button", { class: "stitle", attrs: { type: "button" }, on: { click: open } }, marked(n.title || autoNoteTitle(n, app.state.data.settings), keyword)),
+        el("span", { class: "smeta", text: `${dayLabel(n.date)} ${noteKindTag(app.state.data, n.kind)} · ${app.shortWeek(n.weekId)}`.replace("  ·", " ·") })));
     r.matches.filter((m) => m.field !== "noteTitle").slice(0, 3).forEach((m) => item.append(el("button", { class: "ssnip", attrs: { type: "button" }, on: { click: open } },
       el("span", { class: "swhere", text: `${m.fieldLabel}: ` }), marked(m.snippet, keyword))));
     return item;

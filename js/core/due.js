@@ -1,6 +1,6 @@
 // 주간 업무 마감 시간 (순수 함수). CLAUDE.md 3장·4.3·7.2 (v4.14)
 // dueTime: "HH:MM" 또는 null. 마감일(dueDate)이 있을 때만 의미가 있다.
-import { md } from "./dates.js?v=77";
+import { md } from "./dates.js?v=78";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 

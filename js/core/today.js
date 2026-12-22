@@ -1,9 +1,10 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=77";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=77";
-import { dueSortKey } from "./due.js?v=77";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=77";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=78";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=78";
+import { dueSortKey } from "./due.js?v=78";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=78";
+import { scoped } from "./modules.js?v=78";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -40,6 +41,7 @@ export function fridayOf(day) {
  * - backWaitingList: 위 회신 대기 업무(오래 기다린 순). 복귀 첫날 [살펴보기]에서 회신이 왔는지 하나씩 확인한다(1.16.0)
  */
 export function todayAgenda(data, today) {
+  data = scoped(data); // 끈 구분(반복 업무 등)은 오늘 묶음·매니저에서 뺀다(1.18.0)
   const weekId = weekIdOf(today);
   const dk = weekdayKey(today);
   const weekend = !WORKDAYS.includes(dk);

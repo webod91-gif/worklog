@@ -1,6 +1,7 @@
 // 업무 이력 검색 (순수 함수). CLAUDE.md 6장.
-import { thursdayInfo, weekIdOf } from "./dates.js?v=77";
-import { deferralCount } from "./rules.js?v=77";
+import { thursdayInfo, weekIdOf } from "./dates.js?v=78";
+import { deferralCount } from "./rules.js?v=78";
+import { scoped } from "./modules.js?v=78";
 
 const FIELD_LABEL = {
   title: "제목",
@@ -148,6 +149,7 @@ function hasDelayHistory(task, entriesByKey) {
  * 반환: [{ kind, id, item, matches:[...] }]  (등록/작성 최신순 기본)
  */
 export function search(data, query = {}) {
+  data = scoped(data); // 끈 구분은 검색 결과에 나오지 않는다(1.18.0)
   const words = parseWords(query.keyword);
   const kinds = query.kinds && query.kinds.length ? query.kinds : ["project", "recurring", "adhoc", "note"];
   const entries = data.entries || {};

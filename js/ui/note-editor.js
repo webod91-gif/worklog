@@ -5,13 +5,14 @@
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=77";
-import { el, icon, dialog, toast } from "./dom.js?v=77";
-import { weekIdOf } from "../core/dates.js?v=77";
-import { NOTE_KIND, autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=77";
-import { isStruck } from "../core/rules.js?v=77";
-import * as A from "../core/actions.js?v=77";
-import { openLinkPicker } from "./link-picker.js?v=77";
+import { app } from "./app.js?v=78";
+import { el, icon, dialog, toast } from "./dom.js?v=78";
+import { weekIdOf } from "../core/dates.js?v=78";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=78";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, noteKindsDefault, defaultNoteKind } from "../core/modules.js?v=78";
+import { isStruck } from "../core/rules.js?v=78";
+import * as A from "../core/actions.js?v=78";
+import { openLinkPicker } from "./link-picker.js?v=78";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -51,7 +52,7 @@ export function openNoteEditor(n, pre = null) {
   let draft = null;
   if (!n) {
     const weekId = state.weekId || weekIdOf(state.today);
-    draft = { id: crypto.randomUUID(), weekId, date: (pre && pre.date) || defaultNoteDate(weekId, state.today), kind: (pre && pre.kind) || "meeting",
+    draft = { id: crypto.randomUUID(), weekId, date: (pre && pre.date) || defaultNoteDate(weekId, state.today), kind: (pre && pre.kind) || defaultNoteKind(state.data),
       title: (pre && pre.title) || "", body: "", relatedTaskIds: [], createdAt: now, updatedAt: now, deleted: false };
   }
   const nn = n || draft;
@@ -94,7 +95,9 @@ function build(n) {
   els.week.hidden = n.weekId === tw;
   const day = el("div", { class: "ne-day" }, els.date, el("i", { class: "ne-dot", attrs: { "aria-hidden": "true" } }), els.kind, els.week);
 
-  els.title = el("textarea", { class: "ne-title", attrs: { rows: "1", "aria-label": "제목", maxlength: "200", placeholder: "무슨 자리였나요?" } });
+  // 빈칸 안내: 회의·연수 그대로면 회의용, 종류를 바꿨으면 일반 메모용(1.18.0)
+  const meetingCopy = noteKindsDefault(state.data);
+  els.title = el("textarea", { class: "ne-title", attrs: { rows: "1", "aria-label": "제목", maxlength: "200", placeholder: meetingCopy ? "무슨 자리였나요?" : "제목" } });
   els.title.value = n.title || "";
   els.title.addEventListener("input", () => {
     if (/\n/.test(els.title.value)) els.title.value = els.title.value.replace(/\n+/g, " ");
@@ -112,7 +115,7 @@ function build(n) {
   els.follow = el("div", { class: "ne-follow" });
   els.metaBox = el("div", { class: "ne-metabox" }, els.rel, els.follow);
 
-  els.body = el("textarea", { class: "ne-body", attrs: { "aria-label": "본문", placeholder: "들은 것, 정한 것, 할 일을 적어 두세요." } });
+  els.body = el("textarea", { class: "ne-body", attrs: { "aria-label": "본문", placeholder: meetingCopy ? "들은 것, 정한 것, 할 일을 적어 두세요." : "생각나는 것을 적어 두세요." } });
   els.body.value = n.body || "";
   els.body.addEventListener("input", () => { typed(); write({ body: els.body.value }); grow(); });
   els.body.addEventListener("keydown", (e) => {
@@ -155,8 +158,14 @@ function build(n) {
 function paintHead() {
   cur.els.date.textContent = longDay(cur.date);
   cur.els.date.setAttribute("aria-label", `날짜: ${longDay(cur.date)}. 바꾸기`);
-  cur.els.kind.textContent = NOTE_KIND[cur.kind] || "기타";
-  cur.els.kind.setAttribute("aria-label", `종류: ${NOTE_KIND[cur.kind] || "기타"}. 바꾸기`);
+  const d = app.state.data;
+  const label = noteKindLabel(d, cur.kind);
+  cur.els.kind.textContent = label;
+  cur.els.kind.setAttribute("aria-label", `종류: ${label}. 바꾸기`);
+  // 종류를 하나만 쓰면(자유 메모) 날짜 머리에 종류를 두지 않는다. 숨긴 종류의 옛 메모는 그 이름을 보인다
+  const solo = !noteKindsShown(d) && noteKinds(d)[0].value === cur.kind;
+  cur.els.kind.hidden = solo;
+  if (cur.els.kind.previousSibling) cur.els.kind.previousSibling.hidden = solo;
 }
 
 async function pickDate() {
@@ -168,7 +177,7 @@ async function pickDate() {
 }
 
 async function pickKind() {
-  const items = Object.entries(NOTE_KIND).map(([value, label]) => ({ value, label }));
+  const items = noteKinds(app.state.data);
   const v = await app.pickMenu(cur.els.kind, items, cur.kind, { width: 140, label: "종류", plain: true });
   if (!v || !cur || v === cur.kind) return;
   cur.kind = v; paintHead(); write({ kind: v });
@@ -236,7 +245,8 @@ export function refreshNoteEditor() {
   const n = note();
   if (inserted() && state.data.notes[cur.id].deleted && !cur.remote) { teardown(); toast("다른 기기에서 삭제된 메모라 편집기를 닫았습니다"); return; }
   const tasks = state.data.tasks;
-  const linked = (n.relatedTaskIds || []).map((id) => tasks.find((t) => t.id === id)).filter((t) => t && !t.deleted);
+  // 끈 구분의 업무는 관련 업무에서 보이지 않는다(연결은 그대로 둔다, 1.18.0)
+  const linked = (n.relatedTaskIds || []).map((id) => tasks.find((t) => t.id === id)).filter((t) => t && !t.deleted && isOn(state.data, t.type));
   const follows = tasks.filter((t) => !t.deleted && t.sourceNoteId === cur.id);
 
   // 접힌 한 줄
@@ -287,7 +297,7 @@ function gotoTask(t) {
 
 function pickTasks() {
   const n = persist();
-  openLinkPicker({ kind: "task", title: "관련 업무 연결", sub: n.title || autoNoteTitle(n),
+  openLinkPicker({ kind: "task", title: "관련 업무 연결", sub: n.title || autoNoteTitle(n, app.state.data.settings),
     isLinked: (id) => (n.relatedTaskIds || []).includes(id),
     toggle: (id) => { app.toggleLinkData(n, id); cur.lastWriteAt = n.updatedAt; },
     onClose: () => { app.changed(); } });
@@ -299,7 +309,7 @@ function openFollowUp(prefill) {
   app.changed();
   app.openFormSheet("adhoc", null, {
     heading: "후속 업무 추가",
-    sub: `출처: ${n.title || autoNoteTitle(n)} · ${app.shortWeek(app.state.weekId)} 주간 업무로 등록됩니다`,
+    sub: `출처: ${n.title || autoNoteTitle(n, app.state.data.settings)} · ${app.shortWeek(app.state.weekId)} 주간 업무로 등록됩니다`,
     prefill: { title: prefill },
     extra: { sourceNoteId: n.id },
     focus: prefill ? "input[name=department]" : ".tf-title",
@@ -347,7 +357,7 @@ export async function closeNoteEditor() {
     const n = note();
     if (!n.deleted) {
       if (isEmptyNote(n)) A.deleteNote(n);
-      else if (!(n.title || "").trim()) A.updateNote(n, { title: autoNoteTitle(n) });
+      else if (!(n.title || "").trim()) A.updateNote(n, { title: autoNoteTitle(n, app.state.data.settings) });
     }
   }
   teardown();

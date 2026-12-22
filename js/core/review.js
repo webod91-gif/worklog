@@ -1,8 +1,9 @@
 // 주간 마감 점검 대상 판정 (순수 함수). CLAUDE.md 5.5장.
 // [새 주차 생성] 시 직전 주차(prevWeekId)를 점검해 빠진 업무를 모은다.
-import { addWeeks, addDays } from "./dates.js?v=77";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=77";
-import { readLeaves } from "./leave.js?v=77";
+import { addWeeks, addDays } from "./dates.js?v=78";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=78";
+import { readLeaves } from "./leave.js?v=78";
+import { scoped } from "./modules.js?v=78";
 
 /**
  * 점검 항목 목록.
@@ -12,6 +13,7 @@ import { readLeaves } from "./leave.js?v=77";
  *   category: "progressMissing" | "delayed" | "recurringMissed" | "dueImminent" | "waiting"
  */
 export function reviewItems(data, prevWeekId) {
+  data = scoped(data); // 끈 구분은 점검하지 않는다(1.18.0)
   const tasks = data.tasks || [];
   const entries = data.entries || {};
   const items = [];

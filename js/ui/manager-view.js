@@ -4,17 +4,17 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=77";
-import { el, icon } from "./dom.js?v=77";
-import { illust } from "./illust.js?v=77";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=77";
-import { todayAgenda } from "../core/today.js?v=77";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=77";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=77";
-import * as A from "../core/actions.js?v=77";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=77";
-import { lsKey } from "../config.js?v=77";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=77";
+import { app } from "./app.js?v=78";
+import { el, icon } from "./dom.js?v=78";
+import { illust } from "./illust.js?v=78";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=78";
+import { todayAgenda } from "../core/today.js?v=78";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=78";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=78";
+import * as A from "../core/actions.js?v=78";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=78";
+import { lsKey } from "../config.js?v=78";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=78";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)

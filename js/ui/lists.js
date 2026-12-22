@@ -1,16 +1,17 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=78";
-import { el, icon, toast } from "./dom.js?v=78";
-import { illust } from "./illust.js?v=78";
-import { md, weekIdOf } from "../core/dates.js?v=78";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=78";
-import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=78";
-import * as A from "../core/actions.js?v=78";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=78";
-import { dayLabel, autoNoteTitle } from "../core/notes.js?v=78";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteSectionName } from "../core/modules.js?v=78";
+import { app } from "./app.js?v=79";
+import { el, icon, toast } from "./dom.js?v=79";
+import { illust } from "./illust.js?v=79";
+import { md, weekIdOf } from "../core/dates.js?v=79";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=79";
+import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=79";
+import * as A from "../core/actions.js?v=79";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=79";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=79";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteSectionName } from "../core/modules.js?v=79";
+import { projectOf } from "../core/projects.js?v=79";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -124,8 +125,12 @@ function taskRow(t) {
   } else if (t.type === "recurring") {
     add(el("span", { text: app.cycleLabel(t) }));
     add(el("span", { text: "시작 " + md(t.startDate) }));
+    const pr = projectOf(app.state.data, t);
+    if (pr) add(el("span", { class: "lproj", text: pr.title }));
   } else {
     if (t.department) add(el("span", { class: "ldept", text: t.department }));
+    const pr = projectOf(app.state.data, t);
+    if (pr) add(el("span", { class: "lproj", text: pr.title }));
     add(...app.dueEls(t.dueDate, t.status === "done", t.dueTime));
     if (t.status === "waiting" && t.waitingFor) add(el("span", { text: "대기: " + t.waitingFor }));
   }

@@ -1,6 +1,6 @@
 // 회의·연수 메모 (순수 함수). CLAUDE.md 4.5장, 8.6장 예외.
-import { toDate, md, addDays, weekDaysMonToSun } from "./dates.js?v=78";
-import { noteFallbackName } from "./modules.js?v=78";
+import { toDate, md, addDays, weekDaysMonToSun } from "./dates.js?v=79";
+import { noteFallbackName } from "./modules.js?v=79";
 
 export const NOTE_KIND = { meeting: "회의", training: "연수", etc: "기타" };
 const WD = ["일", "월", "화", "수", "목", "금", "토"];

@@ -5,14 +5,15 @@
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=78";
-import { el, icon, dialog, toast } from "./dom.js?v=78";
-import { weekIdOf } from "../core/dates.js?v=78";
-import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=78";
-import { isOn, noteKinds, noteKindLabel, noteKindsShown, noteKindsDefault, defaultNoteKind } from "../core/modules.js?v=78";
-import { isStruck } from "../core/rules.js?v=78";
-import * as A from "../core/actions.js?v=78";
-import { openLinkPicker } from "./link-picker.js?v=78";
+import { app } from "./app.js?v=79";
+import { el, icon, dialog, toast } from "./dom.js?v=79";
+import { weekIdOf } from "../core/dates.js?v=79";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=79";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, noteKindsDefault, defaultNoteKind } from "../core/modules.js?v=79";
+import { isStruck } from "../core/rules.js?v=79";
+import * as A from "../core/actions.js?v=79";
+import { soleNoteProject } from "../core/projects.js?v=79";
+import { openLinkPicker } from "./link-picker.js?v=79";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -312,6 +313,7 @@ function openFollowUp(prefill) {
     sub: `출처: ${n.title || autoNoteTitle(n, app.state.data.settings)} · ${app.shortWeek(app.state.weekId)} 주간 업무로 등록됩니다`,
     prefill: { title: prefill },
     extra: { sourceNoteId: n.id },
+    projectId: soleNoteProject(app.state.data, n), // 관련 업무에 프로젝트가 하나면 미리 고른다(PROJECT-CONCEPT ①)
     focus: prefill ? "input[name=department]" : ".tf-title",
     onDone: () => { toast("후속 업무를 추가했습니다"); if (cur) { cur.metaOpen = true; refreshNoteEditor(); cur.els.body.focus(); } },
   });

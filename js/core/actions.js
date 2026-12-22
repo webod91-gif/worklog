@@ -5,11 +5,11 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=78";
-import { parseQuickAdd } from "./due.js?v=78";
-import { readLeaves } from "./leave.js?v=78";
-import { parseLooseDate } from "./dates.js?v=78";
-import { MODULES, normalizeNoteKinds } from "./modules.js?v=78";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=79";
+import { parseQuickAdd } from "./due.js?v=79";
+import { readLeaves } from "./leave.js?v=79";
+import { parseLooseDate } from "./dates.js?v=79";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=79";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -36,7 +36,9 @@ export function createTask(data, type, v, extra = {}, ctx = {}) {
     Object.assign(t, { status: "todo", department: dept, dueDate: due, dueTime: time, dueHistory: due ? recordDueChange([], null, due, now, null, time) : [],
       waitingFor: "", waitingSince: null, sourceNoteId: null, doneWeek: null, doneDate: null });
   }
+  if (type !== "project" && v.projectId) t.projectId = v.projectId; // 딸린 프로젝트(PROJECT-CONCEPT ①)
   Object.assign(t, extra);
+  if (!t.projectId) delete t.projectId;
   data.tasks.push(t);
   return t;
 }
@@ -115,6 +117,7 @@ export function updateTask(data, task, patch, ctx = {}) {
     if ("dueDate" in patch) setDue(task, patch.dueDate, patch.dueTime, ctx);
     if (patch.waitingFor !== undefined) task.waitingFor = patch.waitingFor.trim();
   }
+  if ("projectId" in patch) setProject(data, task, patch.projectId, ctx);
   if (patch.status && patch.status !== task.status) applyStatus(task, patch.status, { weekId: ctx.weekId, today: ctx.today });
   return stamp(task, ctx);
 }
@@ -128,6 +131,23 @@ export function revertTask(task, before, ctx = {}) {
   for (const k of Object.keys(task)) if (!(k in before)) delete task[k];
   Object.assign(task, before);
   return stamp(task, ctx);
+}
+
+/**
+ * 딸린 프로젝트 정하기·풀기(주간 업무·반복 업무, docs/PROJECT-CONCEPT.md ①). 바뀐 것이 있으면 true.
+ * 프로젝트 자신이나 다른 종류의 id는 받지 않는다.
+ */
+export function setProject(data, task, projectId, ctx = {}) {
+  if (!task || task.type === "project") return false;
+  const pid = projectId || null;
+  if (pid) {
+    const p = data.tasks.find((t) => t.id === pid);
+    if (!p || p.type !== "project" || p.deleted) return false;
+  }
+  if (pid === (task.projectId || null)) return false;
+  if (pid) task.projectId = pid; else delete task.projectId;
+  stamp(task, ctx);
+  return true;
 }
 
 /** 표시 순서(작을수록 위) */

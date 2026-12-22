@@ -1,9 +1,9 @@
 // 주간 마감 점검 대상 판정 (순수 함수). CLAUDE.md 5.5장.
 // [새 주차 생성] 시 직전 주차(prevWeekId)를 점검해 빠진 업무를 모은다.
-import { addWeeks, addDays } from "./dates.js?v=78";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=78";
-import { readLeaves } from "./leave.js?v=78";
-import { scoped } from "./modules.js?v=78";
+import { addWeeks, addDays } from "./dates.js?v=79";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=79";
+import { readLeaves } from "./leave.js?v=79";
+import { scoped } from "./modules.js?v=79";
 
 /**
  * 점검 항목 목록.

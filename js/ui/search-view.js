@@ -1,14 +1,14 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=78";
-import { el, icon } from "./dom.js?v=78";
-import { illust } from "./illust.js?v=78";
-import { search } from "../core/search.js?v=78";
-import { md } from "../core/dates.js?v=78";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=78";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=78";
-import { dayLabel, autoNoteTitle } from "../core/notes.js?v=78";
-import { isOn, noteKindTag, noteSectionName } from "../core/modules.js?v=78";
+import { app } from "./app.js?v=79";
+import { el, icon } from "./dom.js?v=79";
+import { illust } from "./illust.js?v=79";
+import { search } from "../core/search.js?v=79";
+import { md } from "../core/dates.js?v=79";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=79";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=79";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=79";
+import { isOn, noteKindTag, noteSectionName } from "../core/modules.js?v=79";
 
 const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
 const STATUSES = [["all", "전체"], ["active", "미완료"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];

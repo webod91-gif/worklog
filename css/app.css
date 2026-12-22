@@ -1447,3 +1447,26 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 .lv-form .fsegs{align-self:flex-start}
 .lv-memo{width:100%}
 .lv-acts{display:flex;justify-content:flex-end;gap:8px}
+/* 딸린 업무 (docs/PROJECT-CONCEPT.md ①) */
+.qa-f > .qa-in.qa-proj{width:170px;cursor:pointer;text-overflow:ellipsis}
+.qa-proj.empty{color:var(--pencil)}
+.rmeta .mt.proj{max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmeta .mt.seal{color:var(--seal)}
+.xp-in > .fb.lnk-fb{margin:4px 0 16px}
+.lnk-list{display:flex;flex-direction:column}
+.lnk{display:flex;align-items:baseline;gap:10px;width:calc(100% + 16px);text-align:left;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);padding:7px 8px;margin:0 -8px;border-radius:10px;cursor:pointer}
+.lnk:hover{background:var(--hover)}
+.lnk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk-m{flex:none;font-size:13px;color:var(--pencil);font-variant-numeric:tabular-nums}
+.lnk-m.seal{color:var(--seal)}.lnk-m.ct{color:var(--ct)}
+.lnk.done .lnk-t{text-decoration:line-through;color:var(--pencil)}
+.lnk-list > .ref{padding:4px 0}
+.lnk-add{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dp-facts .dp-proj{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1023px){
+  .lnk{min-height:44px;align-items:center}
+  .qa-f:has(.qa-proj){flex-basis:100%}
+  .qa-f > .qa-in.qa-proj{width:100%}
+  .lnk-add .xb{height:40px}
+}
+.lmeta .lproj{max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

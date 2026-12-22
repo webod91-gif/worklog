@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=80";
-import { timeMin } from "./due.js?v=80";
-import { halfDayPrefs, mdw } from "./leave.js?v=80";
+import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=81";
+import { timeMin } from "./due.js?v=81";
+import { halfDayPrefs, mdw } from "./leave.js?v=81";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -123,8 +123,29 @@ function extraLine(agenda) {
 }
 
 /**
+ * ② 멈춘 프로젝트 한 줄(앱 1.20.0, docs/PROJECT-CONCEPT.md 4.2). 한 건만 이름으로 말하고 나머지는 건수만.
+ * 이름 뒤 조사는 이름 끝 글자에 따라 틀리기 쉬워 "프로젝트는/가/의"로 받는다.
+ */
+export function projectLine(list, q = false) {
+  const s = list[0], name = s.task.title, more = list.length - 1;
+  const weeks = Math.floor(s.days / 7);
+  if (q) {
+    const what = s.reason === "target" ? `목표일 ${md(s.task.targetDate)} 지남` : s.reason === "hold" ? `보류 ${weeks}주째` : `${weeks}주째 기록 없음`;
+    return [`'${name}' ${what}`, more && `그 밖에 프로젝트 ${more}건`].filter(Boolean).join(" · ");
+  }
+  const lead = s.reason === "target" ? `'${name}' 프로젝트의 목표일 ${iga(md(s.task.targetDate))} 지났어요.`
+    : s.reason === "hold" ? `보류해 둔 '${name}' 프로젝트가 ${weeks}주째예요.`
+      : `'${name}' 프로젝트는 ${weeks}주째 기록이 없어요.`;
+  return `${lead} ${more ? `살펴볼 프로젝트가 ${more}건 더 있어요.` : s.reason === "hold" ? "다시 볼까요?" : "한번 볼까요?"}`;
+}
+
+/** 멈춘 프로젝트를 말할 때: 오후·퇴근 전, 금요일은 하루 종일(주간 정리하는 날). 아침에는 오늘 마감이 먼저다 */
+export const projectTime = (slot, dk) => dk === "fri" || ["afternoon", "wrap"].includes(slot);
+
+/**
  * → null(말투 끔) 또는 { kind, text, extra, action, decide, snoozed }
- *   kind: leave | weekend | dayoff | before | return | snoozed | done | none | count(조용히) | pre | morning | noon | afternoon | wrap | after
+ *   kind: leave | weekend | dayoff | before | return | project | snoozed | done | none | count(조용히) | pre | morning | noon | afternoon | wrap | after
+ *   decide: [살펴보기]에서 볼 것 — 마감 업무, 말할 때라면 그 뒤에 짚을 프로젝트(type "project")
  *   action: [살펴보기]를 보일지
  * opts: { now(분), prefs(managerPrefs 결과), dayOff, snooze, checked(복귀 첫날 '계속 기다리기'한 업무 id) }
  */
@@ -134,8 +155,8 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
   const prefs = halfDayPrefs(basePrefs, agenda.leaveToday); // 반차면 시간대를 반나절로(18.12)
   const lv = agenda.leave;
   const { decide, snoozed } = decideList(agenda, now, snooze, checked);
-  const out = (kind, text, action = false) => ({
-    kind, text, action, decide, snoozed,
+  const out = (kind, text, action = false, list = decide) => ({
+    kind, text, action, decide: list, snoozed,
     // 휴가 전에는 덧붙임을 쓰지 않는다('내일 마감'이 이미 휴가 중 마감으로 들어 있어 겹친다)
     extra: prefs.tone === "thorough" && !["weekend", "dayoff", "leave", "before"].includes(kind) ? extraLine(agenda) : "",
   });
@@ -150,11 +171,15 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
   if (lv && lv.phase === "before" && n > 0) {
     return out("before", beforeLine(agenda, decide, q), true);
   }
+  // ② 멈춘 프로젝트(1.20.0): 휴가 전에는 말하지 않는다. [살펴보기]에서는 마감 업무 뒤에 본다
+  const slot = slotOf(now, prefs);
+  const proj = lv && lv.phase === "before" ? [] : projectTime(slot, agenda.dk) ? agenda.stale || [] : [];
+  const all = proj.length ? [...decide, ...proj.map((x) => x.task)] : decide;
+  if (n === 0 && proj.length) return out("project", projectLine(proj, q), true, all);
   if (n === 0 && snoozed.length) {
     const at = hm(Math.min(...snoozed.map((t) => snooze[t.id])));
     return out("snoozed", q ? `${at}에 다시 확인` : `${at}에 다시 볼게요.`);
   }
-  const slot = slotOf(now, prefs);
   const back = !!(lv && lv.phase === "return");
   // 복귀 인사 "다녀오셨어요!"는 하루 앞쪽(점심 무렵까지)에만. 오후·퇴근 무렵·퇴근 뒤엔 평소 문구(1.16.1, 사용자 지적)
   const hello = back && !q && ["pre", "morning", "noon"].includes(slot) ? "다녀오셨어요! " : "";
@@ -176,11 +201,12 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
   const soon = decide.filter((t) => t.dueDate === agenda.today && pressing(t, now) && timeMin(t.dueTime) > now)
     .map((t) => t.dueTime).sort()[0];
   const kind = back ? "return" : q ? "count" : slot;
-  const c = countPhrase(agenda, decide, q);
-  if (q) return out(kind, [back && "복귀 첫날", c, soon && `${soon} 마감 임박`].filter(Boolean).join(" · "), true);
+  // 멈춘 프로젝트는 건수 맨 뒤에(1.20.0)
+  const c = countPhrase(agenda, decide, q) + (proj.length ? `${q ? " · " : ", "}살펴볼 프로젝트 ${proj.length}건` : "");
+  if (q) return out(kind, [back && "복귀 첫날", c, soon && `${soon} 마감 임박`].filter(Boolean).join(" · "), true, all);
   const early = ["pre", "morning", "noon"].includes(slot);
-  if (soon) return out(kind, `곧 ${soon} 마감이에요. ${c}이 ${early ? "있어요" : "남아 있어요"}.`, true);
-  if (hello) return out(kind, `${hello}${c}이 있어요.`, true);
+  if (soon) return out(kind, `곧 ${soon} 마감이에요. ${c}이 ${early ? "있어요" : "남아 있어요"}.`, true, all);
+  if (hello) return out(kind, `${hello}${c}이 있어요.`, true, all);
   const half = agenda.leaveToday && agenda.leaveToday.kind; // 반차면 시간대를 반나절로 본다(18.12)
   // 대사안(docs/MANAGER-VOICE-AND-TONE.md) 기준. 점심·퇴근 후는 시각을 단정하지 않는다
   // (11시·식후에 "점심시간"은 어색하고, 퇴근을 15시로 둔 사람에게 "늦은 시간"은 틀린 말).
@@ -192,7 +218,7 @@ export function managerSays(agenda, { now, prefs: basePrefs, dayOff = false, sno
     wrap: `슬슬 퇴근 준비할 시간이네요. ${c}이 남았어요.`,
     after: half === "pm" ? `오후 반차예요. ${c}이 남아 있어요.` : `근무 시간이 지났네요. ${c}이 남아 있어요.`,
   }[slot];
-  return out(kind, text, true);
+  return out(kind, text, true, all);
 }
 
 /** 화면을 다시 그려야 하는지 비교할 짧은 열쇠. 문구가 같으면 같은 열쇠(다시 읽어 주지 않는다). */
@@ -205,12 +231,13 @@ export function managerKey(said) {
 /** "12/16"처럼 숫자로 끝나는 말 뒤 조사: 끝 숫자를 읽은 소리에 받침이 있는지로 고른다(육·삼·십 → 으로·이에요, 일·칠·팔 → 로·이에요) */
 const LAST = { 0: "c", 1: "l", 2: "v", 3: "c", 4: "v", 5: "v", 6: "c", 7: "l", 8: "l", 9: "v" };
 const ro = (w) => w + (LAST[String(w).slice(-1)] === "c" ? "으로" : "로");
+const iga = (w) => w + (LAST[String(w).slice(-1)] === "v" ? "가" : "이");
 const ieyo = (w) => w + (LAST[String(w).slice(-1)] === "v" ? "예요" : "이에요");
 
 const DONE_LINES = ["와, 하나 끝났다!", "휴, 하나 줄었어요.", "하나 마무리했네요."];
 
 /**
- * kind: start | done | move | same | wait | later | noLater | skip | undo | got | keepWait
+ * kind: start | done | move | same | wait | later | noLater | skip | undo | got | keepWait | hold | resume | target | review
  * arg: done → 이번 정리에서 몇 번째 완료인지(0부터, 같은 반응이 연달아 나오지 않게 돌아가며),
  *      move·same → "12/16", later → "15:30"
  */
@@ -230,6 +257,11 @@ export function tidyLine(kind, { quiet = false, arg = "" } = {}) {
     // 복귀 첫날 회신 확인(1.16.0)
     got: ["회신이 왔군요. 진행중으로 바꿔 뒀어요.", "진행중으로 바꿈"],
     keepWait: ["계속 기다릴게요. 오늘은 다시 묻지 않을게요.", "계속 기다림"],
+    // ② 멈춘 프로젝트(1.20.0)
+    hold: ["보류로 뒀어요.", "보류로 바꿈"],
+    resume: ["다시 진행으로 바꿨어요.", "진행중으로 바꿈"],
+    target: [`목표일을 ${ro(arg)} 바꿨어요.`, `목표일 ${arg}`],
+    review: [`${arg}에 다시 볼게요.`, `다음 점검 ${arg}`],
   }[kind];
   return L ? L[quiet ? 1 : 0] : "";
 }
@@ -241,7 +273,7 @@ export function tidyLine(kind, { quiet = false, arg = "" } = {}) {
  * skippedWait: skipped 중 회신 확인 카드(주간 업무에 있고 '오늘' 목록에는 없다)
  * pending: 이번에 정했지만 아직 끝나지 않고 마감이 온 업무(오늘로 당김·회신 대기) — '모두 정리'라 하지 않는다
  */
-export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, acted = 0, checked = 0, pending = 0, quiet = false }) {
+export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, skippedProj = 0, acted = 0, checked = 0, projActed = 0, pending = 0, quiet = false }) {
   const s = snoozedAt.length;
   if (!s && !skipped && pending) {
     return { title: quiet ? "이번 정리 끝" : "이번에 볼 업무는 다 봤어요.",
@@ -251,6 +283,8 @@ export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, acted = 
     if (!acted) return { title: quiet ? "챙길 마감 없음" : "지금 챙길 마감은 없어요.", notes: [] };
     // 회신 대기를 확인만 한 경우가 섞이면 '마감 모두 정리'라 하지 않는다(1.16.0)
     if (checked) return { title: quiet ? "이번 확인 끝" : "이번에 볼 업무는 다 봤어요.", notes: quiet ? [] : ["고생 많았어요!"] };
+    // 프로젝트만 살펴봤으면 '마감 정리'라 하지 않는다(1.20.0)
+    if (projActed >= acted) return { title: quiet ? "프로젝트 확인 끝" : "살펴볼 프로젝트는 다 봤어요.", notes: quiet ? [] : ["고생 많았어요!"], clear: true };
     // clear: 이번에 정한 업무로 남은 것 없이 끝남 — 끝 화면에 그림을 둔다(빈 자리 그림)
     return { title: quiet ? "오늘 마감 모두 정리" : "오늘 챙길 마감은 모두 정리됐어요.", notes: quiet ? [] : ["고생 많았어요!"], clear: true };
   }
@@ -260,9 +294,10 @@ export function tidyEnd({ snoozedAt = [], skipped = 0, skippedWait = 0, acted = 
     notes.push(new Set(snoozedAt).size > 1 ? `가장 빠른 확인 ${at} · 미룬 업무 ${s}건`
       : quiet ? `${at}에 ${s}건 다시 확인` : `${at}에 ${s}건 다시 볼게요.`);
   }
-  const sk = skipped - skippedWait; // 회신 확인 카드는 '오늘' 목록이 아니라 주간 업무에 있다
+  const sk = skipped - skippedWait - skippedProj; // 회신 확인 카드는 '오늘' 목록이 아니라 주간 업무에, 프로젝트는 프로젝트 섹션에 있다
   if (sk) notes.push(quiet ? `건너뛴 ${sk}건은 '오늘' 목록에 남음` : `건너뛴 업무 ${sk}건은 '오늘' 목록에 남아 있어요.`);
   if (skippedWait) notes.push(quiet ? `건너뛴 회신 대기 ${skippedWait}건은 주간 업무에 있음` : `건너뛴 회신 대기 ${skippedWait}건은 주간 업무에 있어요.`);
+  if (skippedProj) notes.push(quiet ? `건너뛴 프로젝트 ${skippedProj}건` : `건너뛴 프로젝트 ${skippedProj}건은 프로젝트 섹션에 있어요.`);
   return { title: quiet ? "이번 정리 끝" : "이번 확인은 여기까지예요.", notes };
 }
 

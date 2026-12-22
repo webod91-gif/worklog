@@ -1388,6 +1388,7 @@ body.reordering,body.reordering *{cursor:grabbing!important;user-select:none!imp
 .tdy-ttl{display:block;width:100%;border:0;background:none;padding:0;margin:0 0 2px;text-align:left;font:inherit;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .tdy-ttl:hover{text-decoration:underline;text-underline-offset:3px}
 .tdy-meta{margin:0;font-size:13px;color:var(--pencil)}
+.tdy-prev{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdy-acts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 .tdy-acts .tb.tdy-big{width:100%;height:44px;justify-content:center;background:var(--select);color:var(--fp-t);font-weight:600}
 .tdy-acts .tb.tdy-big.pri{background:var(--fp);color:var(--on-fp)}

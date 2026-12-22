@@ -1,10 +1,11 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=80";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=80";
-import { dueSortKey } from "./due.js?v=80";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=80";
-import { scoped } from "./modules.js?v=80";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=81";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=81";
+import { dueSortKey } from "./due.js?v=81";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=81";
+import { scoped } from "./modules.js?v=81";
+import { staleProjects } from "./projects.js?v=81";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -34,6 +35,7 @@ export function fridayOf(day) {
  * - dueNextAll: 다음 근무일(금요일이면 월요일) 마감인 미완료 주간 업무, 회신 대기 포함, 마감 시간 순 — '오늘' 목록 미리 보기용(1.17.1)
  * - weekLeft: 오늘 다음부터 이번 주 금요일까지 마감인 업무 수(회신 대기 제외)
  * - resolvedToday: 오늘 완료했거나 오늘 마감을 옮긴 주간 업무가 있는지(회신 대기로 바꾼 것은 정리가 아니다)
+ * - stale: 짚을 프로젝트(core/projects.js staleProjects) — 목표일 지남·3주 넘게 기록 없음·6주 넘은 보류
  * 휴가(18.12, v4.14):
  * - leaveToday: 오늘의 휴가(종일·반차) 또는 null / leave: 휴가 시점(core/leave.js leavePhase) 또는 null
  * - preLeave: 휴가 전 시점에 정할 업무 — 마감이 휴가 전 마지막 근무일 뒤 ~ 복귀일 전(휴가 중)인 미완료(회신 대기 포함).
@@ -100,6 +102,7 @@ export function todayAgenda(data, today) {
       .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : a.waitingSince > b.waitingSince ? 1 : 0));
   }
   return {
+    stale: staleProjects(data, today, weekId), // ② 멈춘 프로젝트(1.20.0) — 언제 말할지는 manager.js가 정한다
     leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting: backWaitingList.length, backWaitingList,
     today, weekId, dk, weekend,
     recurringDaily, recurringToday, recurringEnd, recurringNext, recurringNextPlan, nextSameWeek,

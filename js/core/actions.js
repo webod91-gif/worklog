@@ -5,11 +5,11 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=80";
-import { parseQuickAdd } from "./due.js?v=80";
-import { readLeaves } from "./leave.js?v=80";
-import { parseLooseDate } from "./dates.js?v=80";
-import { MODULES, normalizeNoteKinds } from "./modules.js?v=80";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=81";
+import { parseQuickAdd } from "./due.js?v=81";
+import { readLeaves } from "./leave.js?v=81";
+import { parseLooseDate } from "./dates.js?v=81";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=81";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -147,6 +147,20 @@ export function setProject(data, task, projectId, ctx = {}) {
   if (pid === (task.projectId || null)) return false;
   if (pid) task.projectId = pid; else delete task.projectId;
   stamp(task, ctx);
+  return true;
+}
+
+/**
+ * 프로젝트 다음 점검일(② 멈춘 프로젝트, 앱 1.20.0). 그날까지 업무 매니저가 이 프로젝트를 짚지 않는다. 빈 값이면 지운다.
+ * 점검일만 정한 것은 '손댄 것'이 아니므로 그 전에 손댄 시각을 touchedAt에 남긴다(core/projects.js ownTouch).
+ */
+export function setReviewAfter(task, date, ctx = {}) {
+  if (!task || task.type !== "project") return false;
+  const own = task.reviewedAt && task.reviewedAt === task.updatedAt ? task.touchedAt || task.createdAt : task.updatedAt || task.createdAt;
+  if (date) task.reviewAfter = date; else delete task.reviewAfter;
+  if (own) task.touchedAt = own;
+  stamp(task, ctx);
+  task.reviewedAt = task.updatedAt;
   return true;
 }
 

@@ -102,6 +102,7 @@ export function validateBackup(raw) {
     if(t.dueHistory !== undefined) ensure(Array.isArray(t.dueHistory) && t.dueHistory.every(h => record(h) && dateOrEmpty(h.from) && dateOrEmpty(h.to)), "마감 변경 이력");
     ensure(t.deleted === undefined || typeof t.deleted === "boolean", "삭제 상태");
     ensure(t.projectId == null || (key(t.projectId) && t.type !== "project"), "딸린 프로젝트");
+    ensure(t.reviewAfter == null || (date(t.reviewAfter) && t.type === "project"), "프로젝트 다음 점검일");
   }
   for(const [k,e] of Object.entries(d.entries)) {
     ensure(key(e.taskId) && date(e.weekId) && k === e.taskId + "|" + e.weekId, "주차 기록 ID");

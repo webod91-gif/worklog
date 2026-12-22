@@ -1,13 +1,13 @@
 // 보고서 화면 (CLAUDE.md 10장). 사이드바 [보고서] 메뉴.
 // 주차를 고르고, 복사 범위(전체·금주 실적·차주 계획)와 회의·연수 포함 여부를 정하면
 // 아래에 보고용 텍스트를 미리 보여 주고 [복사]로 클립보드에 넣는다.
-import { app } from "./app.js?v=80";
-import { el, icon } from "./dom.js?v=80";
-import { buildReport, REPORT_SCOPES } from "../core/report.js?v=80";
-import { weekLabel } from "../core/dates.js?v=80";
-import * as A from "../core/actions.js?v=80";
-import { pageHead } from "./lists.js?v=80";
-import { isOn, noteShortName } from "../core/modules.js?v=80";
+import { app } from "./app.js?v=81";
+import { el, icon } from "./dom.js?v=81";
+import { buildReport, REPORT_SCOPES } from "../core/report.js?v=81";
+import { weekLabel } from "../core/dates.js?v=81";
+import * as A from "../core/actions.js?v=81";
+import { pageHead } from "./lists.js?v=81";
+import { isOn, noteShortName } from "../core/modules.js?v=81";
 
 const opt = { weekId: null, scope: "all", notes: false };
 

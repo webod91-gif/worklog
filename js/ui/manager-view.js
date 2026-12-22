@@ -4,20 +4,20 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=80";
-import { el, icon } from "./dom.js?v=80";
-import { illust } from "./illust.js?v=80";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=80";
-import { todayAgenda } from "../core/today.js?v=80";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=80";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=80";
-import * as A from "../core/actions.js?v=80";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=80";
-import { lsKey } from "../config.js?v=80";
-import { projectOf } from "../core/projects.js?v=80";
+import { app } from "./app.js?v=81";
+import { el, icon } from "./dom.js?v=81";
+import { illust } from "./illust.js?v=81";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=81";
+import { todayAgenda } from "../core/today.js?v=81";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=81";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=81";
+import * as A from "../core/actions.js?v=81";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=81";
+import { lsKey } from "../config.js?v=81";
+import { projectOf, linkedSummary } from "../core/projects.js?v=81";
 /** 카드 보조 줄: 요청부서, 없으면 딸린 프로젝트 이름, 둘 다 없으면 부서 미정 */
 const deptOrProject = (t) => t.department || (projectOf(app.state.data, t) || {}).title || "부서 미정";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=80";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=81";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -107,7 +107,7 @@ export function openTidy(focusId = null) {
   const c = current();
   if (!c || !c.say) return;
   state.detailId = null; state.detailEdit = false;
-  state.tidy = { skipped: new Set(), handled: new Set(), focus: focusId, said: null, lastKind: null, open: null, total: c.say.decide.length, acted: 0, checked: 0, doneN: 0 };
+  state.tidy = { skipped: new Set(), handled: new Set(), focus: focusId, said: null, lastKind: null, open: null, total: c.say.decide.length, acted: 0, checked: 0, projActed: 0, doneN: 0 };
   openPanel({ label: "살펴보기", onClose: () => { state.tidy = null; app.render(); } });
   renderTidy();
 }
@@ -134,10 +134,12 @@ export function renderTidy() {
       snoozedAt: c.say.snoozed.map((t) => snz[t.id]),
       skipped: c.say.decide.filter((t) => T.skipped.has(t.id)).length,
       skippedWait: c.say.decide.filter((t) => T.skipped.has(t.id) && isBackCheck(c.ag, t)).length,
-      acted: T.acted, checked: T.checked, pending: c.say.decide.filter((t) => T.handled.has(t.id)).length, quiet,
+      skippedProj: c.say.decide.filter((t) => T.skipped.has(t.id) && t.type === "project").length,
+      acted: T.acted, checked: T.checked, projActed: T.projActed, quiet,
+      pending: c.say.decide.filter((t) => T.handled.has(t.id) && t.type !== "project").length,
     });
     // 마지막 동작 반응은 실제로 정리한 동작(완료·날짜·회신 대기)일 때만. 미룸·건너뜀은 끝 화면 문구와 겹친다
-    const last = ["done", "move", "wait", "keep", "got", "keepWait"].includes(T.lastKind) ? T.said : null;
+    const last = ["done", "move", "wait", "keep", "got", "keepWait", "hold", "resume", "target", "review"].includes(T.lastKind) ? T.said : null;
     fillPanel(head, [say(last),
       el("div", { class: "tdy-fin" }, end.clear ? illust("clear") : null, el("p", { text: end.title }), ...end.notes.map((n) => el("small", { text: n }))),
       el("div", { class: "tdy-acts" }, el("button", { class: "tb pri tdy-big", text: "닫기", attrs: { type: "button" }, on: { click: () => closePanel() } }))]);
@@ -152,6 +154,7 @@ export function renderTidy() {
     on: { click: () => { T.skipped.add(cur.id); T.open = null; T.focus = null; T.said = tidyLine("skip", { quiet }); T.lastKind = "skip"; renderTidy(); } } });
   const opening = () => say(T.said || (c.ag.leave && c.ag.leave.phase === "before" ? tidyLine("startLeave", { quiet, arg: T.total }) : tidyLine("start", { quiet })));
 
+  if (cur.type === "project") { fillPanel(head, [opening(), ...projectCard(c, cur, idx, done, skipBtn, quiet)]); return; }
   if (isBackCheck(c.ag, cur)) {
     // 복귀 첫날 회신 확인(1.16.0): 휴가 중에 회신이 왔는지 — 받았으면 진행중으로, 아니면 계속 기다리기
     const card = el("div", { class: "tdy-card" },
@@ -250,6 +253,79 @@ export function renderTidy() {
   if (T.open) requestAnimationFrame(() => document.querySelector(".tdy-in")?.focus({ preventScroll: true }));
 }
 
+/** 직전 진행: 이 프로젝트 주차 기록 중 진행을 적은 가장 최근 주차 */
+function lastProgress(id) {
+  const all = app.state.data.entries;
+  let best = null;
+  for (const k in all) {
+    if (!k.startsWith(id + "|")) continue;
+    const e = all[k];
+    if (e && !e.deleted && (e.progress || "").trim() && (!best || e.weekId > best.weekId)) best = e;
+  }
+  return best;
+}
+const agoText = (days) => (days <= 0 ? "오늘" : days < 7 ? `${days}일 전` : `${Math.floor(days / 7)}주 전`);
+
+/**
+ * ② 멈춘 프로젝트 카드(앱 1.20.0, docs/PROJECT-CONCEPT.md 4.3). 상태는 기존 동작(setStatus·toggleDone·setTarget)으로만 바꾸고,
+ * 다음 점검일은 setReviewAfter로 프로젝트에 남긴다(모든 기기에 같이).
+ */
+function projectCard(c, cur, idx, done, skipBtn, quiet) {
+  const { state } = app;
+  const T = state.tidy;
+  const st = (c.ag.stale || []).find((x) => x.task.id === cur.id) || { reason: "stale", last: state.today, days: 0 };
+  const weeks = Math.floor(st.days / 7);
+  const prev = lastProgress(cur.id);
+  const ls = linkedSummary(state.data, cur.id, state.weekId, state.today);
+  const card = el("div", { class: "tdy-card" },
+    el("div", { class: "tdy-top" },
+      el("span", { class: "td-tag " + (st.reason === "target" ? "seal" : "ct"),
+        text: st.reason === "target" ? "목표일 지남" : st.reason === "hold" ? `보류 ${weeks}주째` : `${weeks}주째 기록 없음` }),
+      el("span", { class: "tdy-n", text: `${idx} / ${Math.max(T.total, idx)}` })),
+    el("button", { class: "tdy-ttl", text: cur.title, attrs: { type: "button", title: "프로젝트 상세 열기" }, on: { click: () => app.openDetail(cur.id) } }),
+    el("p", { class: "tdy-meta", text: [cur.targetDate && `목표 ${md(cur.targetDate)}`, `마지막 기록 ${md(st.last)} · ${agoText(diffDays(st.last, state.today))}`].filter(Boolean).join(" · ") }),
+    prev ? el("p", { class: "tdy-meta tdy-prev", text: `직전 진행 · ${prev.progress.trim().split("\n")[0].replace(/^- /, "")}` }) : null,
+    ls.open ? el("p", { class: "tdy-meta", text: [`딸린 업무 ${ls.open}`, ls.overdue && `마감 초과 ${ls.overdue}`].filter(Boolean).join(" · ") }) : null);
+
+  const ctx = { weekId: state.weekId, today: state.today };
+  const act = (kind, said, fn) => { T.projActed += 1; done(kind, said, () => { fn(); app.changed(); app.render(); }); };
+  const acts = el("div", { class: "tdy-acts" });
+  if (cur.status === "active") {
+    // 이번 주 진행 적기: 살펴보기를 닫고 그 프로젝트 상세의 '이번 주' 칸을 연다
+    acts.append(el("button", { class: "tb pri tdy-big", text: "이번 주 진행 적기", attrs: { type: "button" },
+      on: { click: () => { app.openDetail(cur.id); setTimeout(() => document.querySelector(".dpan .col.current .editable")?.click(), 40); } } }));
+  }
+  if (st.reason === "target") {
+    const b = el("button", { class: "tb tdy-big", text: "목표일 바꾸기", attrs: { type: "button", "aria-haspopup": "dialog" } });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      app.openDatePicker(b, cur.targetDate, (d) => { if (d && d !== cur.targetDate) act("target", tidyLine("target", { quiet, arg: md(d) }), () => A.setTarget(cur, d)); });
+    });
+    acts.append(b);
+  }
+  acts.append(cur.status === "hold"
+    ? el("button", { class: "tb pri tdy-big", text: "다시 진행", attrs: { type: "button" }, on: { click: () => act("resume", tidyLine("resume", { quiet }), () => A.setStatus(cur, "active", ctx)) } })
+    : el("button", { class: "tb tdy-big", text: "보류로", attrs: { type: "button" }, on: { click: () => act("hold", tidyLine("hold", { quiet }), () => A.setStatus(cur, "hold", ctx)) } }));
+  acts.append(el("button", { class: "tb tdy-big", text: "완료 처리", attrs: { type: "button" },
+    on: { click: () => { T.projActed += 1; done("done", tidyLine("done", { quiet, arg: T.doneN++ }), () => app.toggleDone(cur)); } } }));
+  acts.append(el("button", { class: "tb tdy-big", text: "나중에 다시 보기", attrs: { type: "button", "aria-expanded": String(T.open === "review") },
+    on: { click: () => { T.open = T.open === "review" ? null : "review"; renderTidy(); if (T.open) expandPanel(); } } }));
+  if (T.open === "review") {
+    const review = (d, label = "") => act("review", tidyLine("review", { quiet, arg: `${label ? label + " " : ""}${md(d)}` }), () => A.setReviewAfter(cur, d));
+    const box = el("div", { class: "tdy-sub" });
+    [["1주 뒤", 7], ["2주 뒤", 14], ["4주 뒤", 28]].forEach(([label, n]) => {
+      const d = addDays(state.today, n);
+      box.append(el("button", { class: "tb sm", text: `${label} ${md(d)}`, attrs: { type: "button" }, on: { click: () => review(d, label) } }));
+    });
+    const other = el("button", { class: "tb sm", text: "날짜 고르기", attrs: { type: "button", "aria-haspopup": "dialog" } });
+    other.addEventListener("click", (e) => { e.stopPropagation(); app.openDatePicker(other, null, (d) => { if (d && d > state.today) review(d); }); });
+    box.append(other);
+    acts.append(box);
+  }
+  acts.append(skipBtn());
+  return [card, acts];
+}
+
 // ── 설정 > 업무 매니저 ──
 export function managerSettingsCard({ setCard, setRow, desc }) {
   const { state } = app;
@@ -278,6 +354,7 @@ export function managerSettingsCard({ setCard, setRow, desc }) {
     setRow("말투", segs),
     setRow("근무 시간", el("div", { class: "mgr-hours" }, sel("근무 시작", hours(6, 11), p.start, "start"), el("span", { class: "tilde", text: "~", attrs: { "aria-hidden": "true" } }), sel("근무 끝", hours(15, 22), p.end, "end"))),
     desc("'오늘' 블록에서 오늘 마감·마감 초과인 주간 업무를 챙기고, 완료 처리·날짜 옮기기·회신 대기·이따 다시 중에서 고르게 돕습니다. 앱을 연 동안에만 말하고 알림은 보내지 않습니다. 마감이 아직인 회신 대기와 마감 미정 업무는 재촉하지 않습니다."),
+    isOn(state.data, "project") ? desc("진행중인데 3주 넘게 기록이 없거나 목표일이 지난 프로젝트, 6주 넘게 보류로 둔 프로젝트도 오후와 퇴근 전(금요일은 하루 종일)에 짚습니다.") : null,
     desc("말투와 근무 시간은 연결된 다른 기기에도 같이 적용됩니다. '이따 다시'는 이 기기에만 기억합니다."));
   card.id = "mgr-set";
   return card;

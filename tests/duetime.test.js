@@ -1,6 +1,7 @@
 // 주간 업무 마감 시간 (CLAUDE.md v4.14, 시나리오 45~48)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { parseLooseDate } from "../js/core/dates.js";
 import { readTime, normTime, timeOptions, dueSortKey, dueText, parseQuickAdd } from "../js/core/due.js";
 import { dueStatus, recordDueChange, deferralCount } from "../js/core/rules.js";
 import { todayAgenda } from "../js/core/today.js";
@@ -58,9 +59,23 @@ test("시나리오 45: [인사부] 수요조사 회신 ~12/18 15시", () => {
   assert.deepEqual(parseQuickAdd("수요조사 ~12/18", pd), { dept: "", due: "2026-12-18", time: null, title: "수요조사" });
   // "3시간"은 시각이 아님 → 제목에 남는다
   assert.deepEqual(parseQuickAdd("보고서 ~12/18 3시간 걸림", pd), { dept: "", due: "2026-12-18", time: null, title: "보고서 3시간 걸림" });
-  // 날짜를 못 읽으면 시각도 읽지 않는다(지금처럼 ~토막만 빠짐)
-  assert.deepEqual(parseQuickAdd("보고서 ~언젠가 15시", pd), { dept: "", due: null, time: null, title: "보고서 15시" });
+  // 날짜를 못 읽으면 시각도 읽지 않고 글을 그대로 둔다
+  assert.deepEqual(parseQuickAdd("보고서 ~언젠가 15시", pd), { dept: "", due: null, time: null, title: "보고서 ~언젠가 15시" });
   assert.equal(parseQuickAdd("  ", pd), null);
+});
+
+test("기간으로 쓴 ~는 마감으로 읽지 않고 글을 그대로 둔다", () => {
+  const pd = (x) => parseLooseDate(x, "2026-12-23");
+  const same = (t) => assert.deepEqual(parseQuickAdd(t, pd), { dept: "", due: null, time: null, title: t });
+  same("실물검사 진행 (01/04~01/05 예정)");
+  same("실물검사 1/4 ~1/5");
+  same("실물검사 (1/4(월) ~1/5 예정)");
+  same("실물검사 1/4 ~ 1/5");
+  same("회의 10시~12시");
+  // 기간 뒤에 따로 쓴 마감은 읽는다
+  assert.deepEqual(parseQuickAdd("실물검사 (1/4~1/5) 준비 ~12/30", pd),
+    { dept: "", due: "2026-12-30", time: null, title: "실물검사 (1/4~1/5) 준비" });
+  assert.equal(parseQuickAdd("~12/30 보고서", pd).due, "2026-12-30");
 });
 
 test("보이는 글과 정렬 열쇠", () => {

@@ -27,6 +27,14 @@ test("주간 업무 추가: 한 줄 [부서]·~마감·시각을 읽고, 부서�
   assert.equal(d.tasks.length, 1);
 });
 
+test("날짜 칸을 고르면 글 속 ~날짜보다 먼저이고 글은 그대로 남는다", () => {
+  const d = fresh();
+  const t = A.createTask(d, "adhoc", { title: "[경영검사부] 실물검사 진행 (01/04~01/05 예정)", dueDate: "2027-01-04" }, {}, ctx());
+  assert.deepEqual([t.department, t.title, t.dueDate], ["경영검사부", "실물검사 진행 (01/04~01/05 예정)", "2027-01-04"]);
+  const u = A.createTask(d, "adhoc", { title: "자료 회신 ~12/30 15시", dueDate: "2026-12-29" }, {}, ctx());
+  assert.deepEqual([u.title, u.dueDate, u.dueTime], ["자료 회신 ~12/30 15시", "2026-12-29", null]);
+});
+
 test("주간 업무 추가: 마감이 없으면 시간도 없다, extra(출처 메모)는 마지막에 덮어쓴다", () => {
   const d = fresh();
   const t = A.createTask(d, "adhoc", { title: "자료 정리", dueTime: "10:00" }, { sourceNoteId: "n1" }, ctx());

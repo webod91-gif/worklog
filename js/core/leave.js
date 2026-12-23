@@ -1,7 +1,7 @@
 // 휴가 일정 (순수 함수). CLAUDE.md 18.12 (v4.14)
 // settings.leaves = [{ id, start, end, kind: "full" | "am" | "pm", memo }]. 반차는 start = end.
 // 근무일 = 월~금 중 종일 휴가가 아닌 날. 반차는 근무일로 친다. 공휴일은 고려하지 않는다.
-import { addDays, weekdayKey, md, toDate } from "./dates.js?v=85";
+import { addDays, weekdayKey, md, toDate } from "./dates.js?v=86";
 
 const KINDS = ["full", "am", "pm"];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

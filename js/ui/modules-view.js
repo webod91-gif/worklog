@@ -2,10 +2,10 @@
 //  · 프로젝트·반복 업무·메모·보고서를 켜고 끈다. 주간 업무는 늘 켜져 있다
 //  · 끄면 숨길 뿐 기록은 그대로 둔다(다시 켜면 그 자리에 돌아온다). 모든 기기에 같이 적용된다(settings.modules)
 //  · 메모 종류는 이름을 바꾸고 끄고, 1.21.0부터 더하고 지운다(기본 세 종류의 저장 값은 그대로, settings.noteKinds)
-import { app } from "./app.js?v=85";
-import { el } from "./dom.js?v=85";
-import * as A from "../core/actions.js?v=85";
-import { MODULE_LABEL, NOTE_KIND_MAX, NOTE_KIND_LIMIT, isOn, recordCount, noteKindLabel, noteSectionName, noteKindIds, isCustomKind, newNoteKindId, nextNoteKindOrder, noteKindUse } from "../core/modules.js?v=85";
+import { app } from "./app.js?v=86";
+import { el } from "./dom.js?v=86";
+import * as A from "../core/actions.js?v=86";
+import { MODULE_LABEL, NOTE_KIND_MAX, NOTE_KIND_LIMIT, isOn, recordCount, noteKindLabel, noteSectionName, noteKindIds, isCustomKind, newNoteKindId, nextNoteKindOrder, noteKindUse } from "../core/modules.js?v=86";
 
 // 받침에 맞는 조사(을/를)
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 ? (c % 28 ? a : b) : `${a}(${b})`; };

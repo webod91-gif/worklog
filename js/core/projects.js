@@ -1,9 +1,9 @@
 // 프로젝트 딸린 업무 (순수 함수). docs/PROJECT-CONCEPT.md ①
 // 주간 업무·반복 업무의 projectId로 프로젝트에 딸린다. 새 업무 종류는 없다.
-import { isVisible } from "./rules.js?v=85";
-import { isOn } from "./modules.js?v=85";
-import { addDays, diffDays, todayStr } from "./dates.js?v=85";
-import { readLeaves, isFullLeave } from "./leave.js?v=85";
+import { isVisible } from "./rules.js?v=86";
+import { isOn } from "./modules.js?v=86";
+import { addDays, diffDays, todayStr } from "./dates.js?v=86";
+import { readLeaves, isFullLeave } from "./leave.js?v=86";
 
 // 쓰는 기능에서 프로젝트를 끄면(1.18.0) 연결을 지우지 않고 숨긴다: 고르기·이름 꼬리표·미리 고르기가 모두 없는 것처럼 동작
 

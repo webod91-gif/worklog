@@ -1,6 +1,6 @@
 // 주간 업무 마감 시간 (순수 함수). CLAUDE.md 3장·4.3·7.2 (v4.14)
 // dueTime: "HH:MM" 또는 null. 마감일(dueDate)이 있을 때만 의미가 있다.
-import { md } from "./dates.js?v=85";
+import { md } from "./dates.js?v=86";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -56,28 +56,37 @@ export function dueText(date, time) {
   return time ? `${md(date)} ${time}` : md(date);
 }
 
+/** "1/4 ~1/5"처럼 앞 낱말이 날짜면 기간으로 쓴 것이다. 괄호·요일("(1/4", "1/4(월)")은 떼고 본다. */
+function endsWithDate(before, parseDate) {
+  const w = (before.trim().split(/\s+/).pop() || "").replace(/^[^\d]+/, "").replace(/\([^)]*\)$/, "");
+  return /[./-]/.test(w) && !!parseDate(w);
+}
+
 /**
- * 한 줄 빠른 추가의 마감 부분: "~날짜" 바로 뒤에 시각이 있으면 함께 읽는다.
+ * 한 줄 빠른 추가: `[부서] 업무 내용 ~9/25 15시`. "~날짜" 바로 뒤에 시각이 있으면 함께 읽는다.
+ * 마감으로 읽는 "~날짜"는 맨 앞이나 띄어쓰기 뒤에 있고 기간("1/4~1/5", "1/4 ~1/5")이 아닌 것뿐이다. 그 밖의 ~는 글 그대로 둔다.
  * parseDate: 날짜 글 → "YYYY-MM-DD"|null (오늘 기준 연도 계산은 화면 쪽에서)
+ * readDue: false면 마감을 읽지 않는다(날짜 칸을 직접 골랐을 때)
  * → { dept, due, time, title } 또는 null(제목 없음)
  */
-export function parseQuickAdd(str, parseDate) {
+export function parseQuickAdd(str, parseDate, { readDue = true } = {}) {
   let s = (str || "").trim();
   if (!s) return null;
   let dept = "", due = null, time = null;
   const dm = s.match(/\[([^\]]+)\]/);
   if (dm) { dept = dm[1].trim(); s = s.replace(dm[0], " "); }
-  const tm = /~(\S+)/.exec(s);
-  if (tm) {
-    due = parseDate(tm[1]);
+  for (const tm of readDue ? s.matchAll(/~(\S+)/g) : []) {
+    if (tm.index > 0 && !/\s/.test(s[tm.index - 1])) continue;
+    const d = parseDate(tm[1]);
+    if (!d || endsWithDate(s.slice(0, tm.index), parseDate)) continue;
+    due = d;
     let end = tm.index + tm[0].length;
-    if (due) {
-      const r = readTime(s.slice(end));
-      // "~9/25 15시" — 시각 다음은 글 끝이거나 띄어쓰기여야 한다("~9/25 3시간 걸림"은 시각 아님)
-      if (r && /^(\s|$)/.test(s.slice(end + r.length))) { time = r.time; end += r.length; }
-    }
+    const r = readTime(s.slice(end));
+    // "~9/25 15시" — 시각 다음은 글 끝이거나 띄어쓰기여야 한다("~9/25 3시간 걸림"은 시각 아님)
+    if (r && /^(\s|$)/.test(s.slice(end + r.length))) { time = r.time; end += r.length; }
     s = s.slice(0, tm.index) + " " + s.slice(end);
+    break;
   }
   const title = s.replace(/\s+/g, " ").trim();
-  return title ? { dept, due, time: due ? time : null, title } : null;
+  return title ? { dept, due, time, title } : null;
 }

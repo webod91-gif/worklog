@@ -5,11 +5,11 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=85";
-import { parseQuickAdd } from "./due.js?v=85";
-import { readLeaves } from "./leave.js?v=85";
-import { parseLooseDate } from "./dates.js?v=85";
-import { MODULES, normalizeNoteKinds } from "./modules.js?v=85";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=86";
+import { parseQuickAdd } from "./due.js?v=86";
+import { readLeaves } from "./leave.js?v=86";
+import { parseLooseDate } from "./dates.js?v=86";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=86";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -19,7 +19,7 @@ const stamp = (o, ctx) => { o.updatedAt = iso(ctx); return o; };
 
 /**
  * 업무 추가. v: { title, targetDate | cycle·monthlyWeek·weekday·startDate | department·dueDate·dueTime }
- * 주간 업무 내용에 `[부서] 내용 ~9/25 15시`를 쓰면 칸보다 우선한다(7.2). extra는 마지막에 덮어쓴다(예: sourceNoteId).
+ * 주간 업무 내용에 `[부서] 내용 ~9/25 15시`를 쓰면 부서는 칸보다 우선하고, 마감은 날짜 칸이 비었을 때만 읽는다(7.2). extra는 마지막에 덮어쓴다(예: sourceNoteId).
  */
 export function createTask(data, type, v, extra = {}, ctx = {}) {
   const now = iso(ctx);
@@ -29,7 +29,7 @@ export function createTask(data, type, v, extra = {}, ctx = {}) {
     weekday: v.cycle === "daily" ? null : (v.weekday || null), startDate: v.startDate || ctx.today, stoppedWeek: null, stoppedDate: null });
   if (type === "adhoc") {
     let dept = (v.department || "").trim(), due = v.dueDate || null, time = v.dueTime || null;
-    const q = parseQuickAdd(t.title, (x) => parseLooseDate(x, ctx.today));
+    const q = parseQuickAdd(t.title, (x) => parseLooseDate(x, ctx.today), { readDue: !due }); // 직접 고른 날짜가 먼저
     if (q && (q.dept || q.due)) { t.title = q.title; dept = q.dept || dept; due = q.due || due; time = q.time || time; }
     if (!due) time = null;
     if (dept) rememberDept(data.settings, dept, ctx);

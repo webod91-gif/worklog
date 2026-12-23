@@ -4,21 +4,21 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=82";
-import { el, icon } from "./dom.js?v=82";
-import { illust } from "./illust.js?v=82";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=82";
-import { todayAgenda } from "../core/today.js?v=82";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=82";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=82";
-import * as A from "../core/actions.js?v=82";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=82";
-import { lsKey } from "../config.js?v=82";
-import { projectOf, linkedSummary } from "../core/projects.js?v=82";
-import { isOn } from "../core/modules.js?v=82";
+import { app } from "./app.js?v=85";
+import { el, icon } from "./dom.js?v=85";
+import { illust } from "./illust.js?v=85";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=85";
+import { todayAgenda } from "../core/today.js?v=85";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=85";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=85";
+import * as A from "../core/actions.js?v=85";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=85";
+import { lsKey } from "../config.js?v=85";
+import { projectOf, linkedSummary } from "../core/projects.js?v=85";
+import { isOn } from "../core/modules.js?v=85";
 /** 카드 보조 줄: 요청부서, 없으면 딸린 프로젝트 이름, 둘 다 없으면 부서 미정 */
 const deptOrProject = (t) => t.department || (projectOf(app.state.data, t) || {}).title || "부서 미정";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=82";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=85";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -378,11 +378,11 @@ export function leaveSettingsCard({ setCard, desc }) {
   if (!editing) leaveEditId = null;
   const span = (l) => (l.start === l.end ? mdw(l.start) : `${mdw(l.start)} ~ ${mdw(l.end)}`);
 
-  // 입력: 시작일 · 끝일 · 종류 · 메모 · [추가]/[저장]
+  // 입력: 시작일 · 종료일 · 종류 · 메모 + [휴가 추가]/[저장] (버튼은 메모 칸 옆, 요청부서 추가 칸과 같은 모양 — 1.20.2)
   const start = app.dateField("lv-start", editing ? editing.start : "", { label: "시작일 고르기" });
-  const end = app.dateField("lv-end", editing ? editing.end : "", { label: "끝일 고르기" });
-  start.input.placeholder = "시작일"; end.input.placeholder = "끝일(하루면 비움)";
-  start.input.setAttribute("aria-label", "휴가 시작일"); end.input.setAttribute("aria-label", "휴가 끝일");
+  const end = app.dateField("lv-end", editing ? editing.end : "", { label: "종료일 고르기" });
+  start.input.placeholder = "시작일"; end.input.placeholder = "종료일(하루면 비움)";
+  start.input.setAttribute("aria-label", "휴가 시작일"); end.input.setAttribute("aria-label", "휴가 종료일");
   let kind = editing ? editing.kind : "full";
   const kinds = el("div", { class: "segs fsegs", attrs: { role: "radiogroup", "aria-label": "휴가 종류" } },
     ...Object.entries(LEAVE_KIND).map(([v, l]) => {
@@ -401,7 +401,7 @@ export function leaveSettingsCard({ setCard, desc }) {
     const s = app.normDate(start.input.value);
     if (!s) { app.toast("시작일을 9.25 또는 2026-09-25처럼 입력하세요"); start.input.focus(); return; }
     let e = kind === "full" ? (end.input.value.trim() ? app.normDate(end.input.value) : s) : s;
-    if (!e) { app.toast("끝일을 읽지 못했습니다. 9.25 또는 2026-09-25처럼 입력하세요"); end.input.focus(); return; }
+    if (!e) { app.toast("종료일을 읽지 못했습니다. 9.25 또는 2026-09-25처럼 입력하세요"); end.input.focus(); return; }
     const item = { id: editing ? editing.id : crypto.randomUUID(), start: s, end: e, kind, memo: memo.value.trim(), ...(editing && editing.keep ? { keep: editing.keep } : {}) };
     leaveEditId = null;
     saveLeaves(editing ? rawLeaves().map((x) => (x.id === editing.id ? item : x)) : [...rawLeaves(), item]);
@@ -409,15 +409,15 @@ export function leaveSettingsCard({ setCard, desc }) {
   };
   memo.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); submit(); } });
   const form = el("div", { class: "lv-form" },
-    el("div", { class: "lv-dates" }, start, end), kinds, memo,
-    el("div", { class: "lv-acts" },
-      editing ? el("button", { class: "tb", text: "취소", attrs: { type: "button" }, on: { click: () => { leaveEditId = null; app.render(); } } }) : null,
-      el("button", { class: "tb pri", text: editing ? "저장" : "휴가 추가", attrs: { type: "button" }, on: { click: submit } })));
+    el("div", { class: "lv-dates" }, start, end), kinds,
+    el("div", { class: "lv-last" }, memo,
+      editing ? el("button", { class: "tb sm", text: "취소", attrs: { type: "button" }, on: { click: () => { leaveEditId = null; app.render(); } } }) : null,
+      el("button", { class: "tb sm pri", text: editing ? "저장" : "휴가 추가", attrs: { type: "button" }, on: { click: submit } })));
 
   const row = (l) => el("li", { class: "lv-row" + (l.id === leaveEditId ? " on" : "") },
     el("div", { class: "lv-txt" }, el("b", { text: span(l) }), el("span", { text: [LEAVE_KIND[l.kind], l.memo].filter(Boolean).join(" · ") })),
     el("button", { class: "tb sm ghost", text: "수정", attrs: { type: "button", "aria-label": `${span(l)} 휴가 수정` }, on: { click: () => { leaveEditId = l.id; app.render(); requestAnimationFrame(() => document.getElementById("leave-set")?.scrollIntoView({ block: "start" })); } } }),
-    el("button", { class: "tb sm ghost danger", text: "삭제", attrs: { type: "button", "aria-label": `${span(l)} 휴가 삭제` }, on: { click: async () => {
+    el("button", { class: "tb sm danger", text: "삭제", attrs: { type: "button", "aria-label": `${span(l)} 휴가 삭제` }, on: { click: async () => {
       const ok = await app.dialog({ title: "휴가를 삭제할까요?", body: `${span(l)} ${LEAVE_KIND[l.kind]}`, actions: [{ label: "취소", value: false }, { label: "삭제", value: true, primary: true, danger: true }] });
       if (!ok) return;
       if (leaveEditId === l.id) leaveEditId = null;

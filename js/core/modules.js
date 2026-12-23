@@ -1,7 +1,9 @@
 // 쓰는 기능 고르기 (순수 함수). 기획안 docs/CUSTOMIZATION-CONCEPT.md, 앱 1.18.0.
 // - settings.modules = { project, recurring, note, report } — false면 끈 것. 없으면 모두 켬
-// - settings.noteKinds = { meeting|training|etc: { label, hidden } } — 메모 종류의 화면 이름·숨김.
-//   저장 값(meeting·training·etc)은 그대로 둔다: schema.js가 이 세 값만 받으므로 새 값을 만들면 업데이트 전 앱이 기록을 거부한다(17.4).
+// - settings.noteKinds = { meeting|training|etc|k_xxxx: { label, hidden } } — 메모 종류의 화면 이름·숨김.
+//   기본 세 종류의 저장 값(meeting·training·etc)은 그대로 둔다. 1.21.0부터 사용자가 종류를 더할 수 있고(k_ + 영숫자),
+//   이 값을 받으려고 schemaVersion을 4로 올렸다(17.4: 업데이트 전 앱은 새로고침 안내를 보이고 저장하지 않는다).
+//   더한 종류의 순서는 각 종류의 order(숫자, 작을수록 앞)로 정한다 — 객체 키 순서에 기대지 않는다.
 // 끈 기능의 기록은 지우지 않고 숨기기만 한다. 주간 업무(adhoc)는 끌 수 없다.
 
 export const MODULES = ["project", "recurring", "note", "report"];
@@ -9,6 +11,11 @@ export const MODULE_LABEL = { project: "프로젝트", recurring: "반복 업무
 export const NOTE_KIND_IDS = ["meeting", "training", "etc"];
 export const NOTE_KIND_DEFAULT = { meeting: "회의", training: "연수", etc: "기타" };
 export const NOTE_KIND_MAX = 10; // 종류 이름 글자 수
+export const NOTE_KIND_LIMIT = 8; // 종류는 모두 합쳐 8개까지(1.21.0)
+/** 사용자가 더한 종류의 저장 값 모양 */
+export const isCustomKind = (k) => typeof k === "string" && /^k_[a-z0-9]{4,12}$/.test(k);
+/** 메모에 저장할 수 있는 종류 값인지(schema.js도 이 규칙으로 검사) */
+export const isNoteKindValue = (k) => NOTE_KIND_IDS.includes(k) || isCustomKind(k);
 
 // 전체 기록(tasks·settings가 있는 것)이면 그 settings, 아니면 settings 자체로 본다
 const settingsOf = (x) => (!x ? {} : ("tasks" in x || "settings" in x) ? x.settings || {} : x);
@@ -60,10 +67,19 @@ export function noteKindLabel(dataOrSettings, kind) {
   return v || NOTE_KIND_DEFAULT[kind] || "메모";
 }
 
+/** 모든 종류의 저장 값(숨긴 것 포함): 기본 세 종류 + 더한 종류(넣은 순서) */
+export function noteKindIds(dataOrSettings) {
+  const nk = settingsOf(dataOrSettings).noteKinds || {};
+  const custom = Object.keys(nk).filter((k) => isCustomKind(k) && nk[k] && typeof nk[k] === "object");
+  const ord = (k) => (Number.isFinite(nk[k].order) ? nk[k].order : Infinity);
+  custom.sort((a, b) => ord(a) - ord(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return [...NOTE_KIND_IDS, ...custom];
+}
+
 /** 고를 수 있는(숨기지 않은) 종류: [{ value, label }]. 모두 숨겨져 있으면 첫 종류 하나를 살린다 */
 export function noteKinds(dataOrSettings) {
   const nk = settingsOf(dataOrSettings).noteKinds || {};
-  const shown = NOTE_KIND_IDS.filter((k) => !(nk[k] && nk[k].hidden));
+  const shown = noteKindIds(dataOrSettings).filter((k) => !(nk[k] && nk[k].hidden));
   return (shown.length ? shown : [NOTE_KIND_IDS[0]]).map((value) => ({ value, label: noteKindLabel(dataOrSettings, value) }));
 }
 
@@ -80,7 +96,8 @@ export function defaultNoteKind(dataOrSettings) {
 /** 메모 종류를 기본(회의·연수·기타, 모두 보임) 그대로 쓰는지 — 회의용 문구를 쓸지 정한다 */
 export function noteKindsDefault(dataOrSettings) {
   return NOTE_KIND_IDS.every((k) => noteKindLabel(dataOrSettings, k) === NOTE_KIND_DEFAULT[k])
-    && noteKinds(dataOrSettings).length === NOTE_KIND_IDS.length;
+    && noteKinds(dataOrSettings).length === NOTE_KIND_IDS.length
+    && noteKinds(dataOrSettings).every((k) => NOTE_KIND_IDS.includes(k.value));
 }
 
 /** 메모 섹션·메뉴 이름 */
@@ -103,15 +120,43 @@ export function noteFallbackName(dataOrSettings, kind) {
   return noteKindTag(dataOrSettings, kind) || "메모";
 }
 
-/** settings.noteKinds를 바로잡아 돌려준다(이름 앞뒤 공백·길이, 적어도 하나는 보이게). 기본과 같으면 undefined */
+/** settings.noteKinds를 바로잡아 돌려준다(이름 앞뒤 공백·길이, 적어도 하나는 보이게, 모두 8개까지). 기본과 같으면 undefined
+ *  더한 종류는 이름이 비면 버린다(새 종류 칸을 비워 둔 채 저장한 경우) */
 export function normalizeNoteKinds(nk) {
   const out = {};
+  const clean = (src) => (src && typeof src.label === "string" ? src.label.trim().replace(/\s+/g, " ").slice(0, NOTE_KIND_MAX) : "");
   for (const k of NOTE_KIND_IDS) {
     const src = nk && nk[k] ? nk[k] : {};
-    const label = typeof src.label === "string" ? src.label.trim().slice(0, NOTE_KIND_MAX) : "";
-    out[k] = { label: label || NOTE_KIND_DEFAULT[k], hidden: !!src.hidden };
+    out[k] = { label: clean(src) || NOTE_KIND_DEFAULT[k], hidden: !!src.hidden };
   }
-  if (NOTE_KIND_IDS.every((k) => out[k].hidden)) out[NOTE_KIND_IDS[0]].hidden = false;
-  const same = NOTE_KIND_IDS.every((k) => out[k].label === NOTE_KIND_DEFAULT[k] && !out[k].hidden);
+  const custom = noteKindIds({ noteKinds: nk || {} }).filter(isCustomKind);
+  custom.forEach((k, i) => {
+    if (Object.keys(out).length >= NOTE_KIND_LIMIT) return;
+    const label = clean(nk[k]);
+    if (label) out[k] = { label, hidden: !!nk[k].hidden, order: Number.isFinite(nk[k].order) ? nk[k].order : i + 1 };
+  });
+  const ids = Object.keys(out);
+  if (ids.every((k) => out[k].hidden)) out[NOTE_KIND_IDS[0]].hidden = false;
+  const same = ids.length === NOTE_KIND_IDS.length && NOTE_KIND_IDS.every((k) => out[k].label === NOTE_KIND_DEFAULT[k] && !out[k].hidden);
   return same ? undefined : out;
+}
+
+/** 새 종류의 저장 값. rand: 0~1 난수 함수(테스트용) */
+export function newNoteKindId(existing = [], rand = Math.random) {
+  for (;;) {
+    let id = "k_";
+    for (let i = 0; i < 6; i++) id += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(rand() * 36)];
+    if (!existing.includes(id)) return id;
+  }
+}
+
+/** 새로 더할 종류의 order: 지금 가장 뒤 종류 다음 */
+export function nextNoteKindOrder(nk) {
+  const os = Object.entries(nk || {}).filter(([k, v]) => isCustomKind(k) && v && Number.isFinite(v.order)).map(([, v]) => v.order);
+  return (os.length ? Math.max(...os) : 0) + 1;
+}
+
+/** 이 종류를 쓰는 메모 수(삭제한 메모는 뺌) — 더한 종류를 지울 수 있는지 볼 때 */
+export function noteKindUse(data, kind) {
+  return Object.values((data && data.notes) || {}).filter((n) => n && !n.deleted && n.kind === kind).length;
 }

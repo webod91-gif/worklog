@@ -1,6 +1,6 @@
 // 구분별 목록·완료 화면·검색 화면용 순수 함수. CLAUDE.md 6장, 7.3장.
-import { toDate, fmt, addDays } from "./dates.js?v=82";
-import { scoped } from "./modules.js?v=82";
+import { toDate, fmt, addDays } from "./dates.js?v=85";
+import { scoped } from "./modules.js?v=85";
 
 /** 완료·중단 날짜 */
 export function closedDate(task) {

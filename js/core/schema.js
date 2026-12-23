@@ -1,6 +1,8 @@
 // 스키마 버전·마이그레이션 (순수 함수). CLAUDE.md 9장·17.4장.
 
-export const CURRENT_SCHEMA_VERSION = 3;
+import { isNoteKindValue } from "./modules.js?v=85";
+
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /** 신규·빈 데이터 구조. */
 export function emptyData(nowIso = new Date().toISOString(), device = "") {
@@ -20,6 +22,7 @@ export function emptyData(nowIso = new Date().toISOString(), device = "") {
 const MIGRATIONS = {
   1: (d) => ({ ...d, schemaVersion: 2 }),
   2: (d) => ({ ...d, weekLog: {}, schemaVersion: 3 }), // 주차 삭제 기록
+  3: (d) => ({ ...d, schemaVersion: 4 }), // 메모 종류를 더할 수 있음(k_xxxx, 1.21.0). 바꿀 기록은 없고, 업데이트 전 앱이 새 종류 메모를 거부하지 않고 새로고침을 안내하게 번호만 올린다
 };
 
 /** 구버전이 더 높은 schemaVersion을 만나면 던지는 오류. (17.4: 저장 금지) */
@@ -88,6 +91,7 @@ export function validateBackup(raw) {
   ensure(d.weeks.every(date), "주차");
   ensure(new Set(d.weeks).size === d.weeks.length, "중복 주차");
   ensure(d.settings.departments.every(x => typeof x === "string"), "요청부서");
+  ensure(d.settings.noteKinds === undefined || (record(d.settings.noteKinds) && Object.entries(d.settings.noteKinds).every(([k, v]) => isNoteKindValue(k) && record(v) && textOrEmpty(v.label) && (v.order === undefined || Number.isFinite(v.order)))), "메모 종류");
   ensure(d.settings.leaves === undefined || (Array.isArray(d.settings.leaves) && d.settings.leaves.every(l => record(l) && date(l.start) && date(l.end) && ["full","am","pm"].includes(l.kind))), "휴가 일정");
   const ids = new Set();
   const statuses = { project:["active","hold","done"], recurring:["active","stopped"], adhoc:["todo","doing","waiting","done"] };
@@ -111,7 +115,7 @@ export function validateBackup(raw) {
   }
   for(const [k,n] of Object.entries(d.notes)) {
     ensure(key(n.id) && k === n.id && date(n.weekId) && date(n.date), "메모 ID·날짜");
-    ensure(["meeting","training","etc"].includes(n.kind) && textOrEmpty(n.title) && textOrEmpty(n.body), "메모 유형·본문");
+    ensure(isNoteKindValue(n.kind) && textOrEmpty(n.title) && textOrEmpty(n.body), "메모 유형·본문");
     if(n.relatedTaskIds !== undefined) ensure(Array.isArray(n.relatedTaskIds) && n.relatedTaskIds.every(key), "메모 연결");
   }
   for(const [k,l] of Object.entries(d.weekLog)) ensure(date(k) && typeof l.deleted === "boolean" && typeof l.at === "string", "주차 변경 이력");

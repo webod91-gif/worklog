@@ -46,8 +46,8 @@ test("삭제된 주차라도 그사이 다른 기기가 기록을 남겼으면 �
   assert.ok(mergeData(a, b).weeks.includes("2026-12-21"));
 });
 
-test("schema v2 → v3: weekLog가 생긴다", () => {
+test("schema v2 → 최신: weekLog가 생긴다", () => {
   const d = base();
-  assert.equal(d.schemaVersion, 3);
+  assert.ok(d.schemaVersion >= 3);
   assert.deepEqual(d.weekLog, {});
 });

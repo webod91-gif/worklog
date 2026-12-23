@@ -1,11 +1,11 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=82";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=85";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=82";
-import { dueSortKey, dueText } from "./due.js?v=82";
-import { readLeaves, weekLeaveLines } from "./leave.js?v=82";
-import { noteFallbackName, noteShortName, scoped } from "./modules.js?v=82";
+} from "./rules.js?v=85";
+import { dueSortKey, dueText } from "./due.js?v=85";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=85";
+import { noteFallbackName, noteShortName, scoped } from "./modules.js?v=85";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };

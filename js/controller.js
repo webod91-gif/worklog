@@ -1,15 +1,15 @@
 // 저장 방식·Google 연결·백업을 다루는 앱 제어부. CLAUDE.md 8장·17.1장.
 // 화면(main.js)은 이 모듈의 함수만 부르고, 어떤 저장 방식인지는 몰라도 된다.
-import * as idb from "./storage/idb.js?v=86";
-import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=86";
-import { DriveAdapter } from "./storage/gdrive.js?v=86";
-import { SyncEngine } from "./storage/sync.js?v=86";
-import * as auth from "./storage/auth.js?v=86";
-import { emptyData, migrate, validateBackup } from "./core/schema.js?v=86";
-import { mergeData } from "./core/merge.js?v=86";
-import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=86";
-import { todayStr, weekIdOf } from "./core/dates.js?v=86";
-import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=86";
+import * as idb from "./storage/idb.js?v=87";
+import { cache, prefs as prefStore, LocalAdapter } from "./storage/local.js?v=87";
+import { DriveAdapter } from "./storage/gdrive.js?v=87";
+import { SyncEngine } from "./storage/sync.js?v=87";
+import * as auth from "./storage/auth.js?v=87";
+import { emptyData, migrate, validateBackup } from "./core/schema.js?v=87";
+import { mergeData } from "./core/merge.js?v=87";
+import { snapshotId, replaceAuthoritative, hasContent } from "./core/backup.js?v=87";
+import { todayStr, weekIdOf } from "./core/dates.js?v=87";
+import { el, dialog, confirmDialog, toast, downloadText, pickFile } from "./ui/dom.js?v=87";
 
 const DAY = 86400000;
 const hooks = { onData: () => {}, onStatus: () => {}, canApply: () => true, onReset: () => {} };
@@ -516,7 +516,7 @@ export async function importJson() {
   const n = incoming.tasks.filter((t) => !t.deleted).length;
   const m = Object.values(incoming.notes).filter((x) => !x.deleted).length;
   const ok = await confirmDialog("이 파일로 바꿀까요?",
-    `${file.name}\n업무 ${n}건, 회의·연수 메모 ${m}건이 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
+    `${file.name}\n업무 ${n}건, 메모 ${m}건이 들어 있습니다.\n지금 기록을 이 파일 내용으로 바꿉니다. 바꾸기 전 지금 기록은 백업으로 저장됩니다.`, "가져오기");
   if (!ok || !engine || engine !== ctl.engine || engine.disposed || engine.meta.remoteMissing) return false;
   try { await engine.adapter.saveBackup(snapshotId(thisWeek(), "import"), engine.data); }
   catch (_) {

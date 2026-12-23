@@ -1,19 +1,19 @@
-// 회의·연수 메모 편집기 (CLAUDE.md 4.5, 11장 "회의·연수 메모 편집기", 8.6 예외)
+// 메모 편집기 (CLAUDE.md 4.5, 11장 "메모 편집기", 8.6 예외)
 // - 데스크톱·아이패드 가로: 오른쪽 패널(폭 360~720 드래그 조절), 왼쪽 주간 화면은 그대로 보인다.
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 모양(v4.4): 괘선 없는 미색 백지. 날짜 머리(12월 15일 화요일 · 회의, 눌러서 바꿈) → 큰 제목 →
 //   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=86";
-import { el, icon, dialog, toast } from "./dom.js?v=86";
-import { weekIdOf } from "../core/dates.js?v=86";
-import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=86";
-import { isOn, noteKinds, noteKindLabel, noteKindsShown, noteKindsDefault, defaultNoteKind } from "../core/modules.js?v=86";
-import { isStruck } from "../core/rules.js?v=86";
-import * as A from "../core/actions.js?v=86";
-import { soleNoteProject } from "../core/projects.js?v=86";
-import { openLinkPicker } from "./link-picker.js?v=86";
+import { app } from "./app.js?v=87";
+import { el, icon, dialog, toast } from "./dom.js?v=87";
+import { weekIdOf } from "../core/dates.js?v=87";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=87";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=87";
+import { isStruck } from "../core/rules.js?v=87";
+import * as A from "../core/actions.js?v=87";
+import { soleNoteProject } from "../core/projects.js?v=87";
+import { openLinkPicker } from "./link-picker.js?v=87";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -80,7 +80,7 @@ function longDay(d) {
 function build(n) {
   const { state } = app;
   const els = {};
-  const panel = el("div", { class: "ne-panel", attrs: { role: "dialog", "aria-label": "회의·연수 메모" } });
+  const panel = el("div", { class: "ne-panel", attrs: { role: "dialog", "aria-label": "메모" } });
 
   // 상단: ⋯(크게 보기 · 메모 삭제) · 닫기
   const more = el("button", { class: "ne-more", attrs: { type: "button", "aria-label": "메모 메뉴", "aria-haspopup": "menu" },
@@ -96,9 +96,7 @@ function build(n) {
   els.week.hidden = n.weekId === tw;
   const day = el("div", { class: "ne-day" }, els.date, el("i", { class: "ne-dot", attrs: { "aria-hidden": "true" } }), els.kind, els.week);
 
-  // 빈칸 안내: 회의·연수 그대로면 회의용, 종류를 바꿨으면 일반 메모용(1.18.0)
-  const meetingCopy = noteKindsDefault(state.data);
-  els.title = el("textarea", { class: "ne-title", attrs: { rows: "1", "aria-label": "제목", maxlength: "200", placeholder: meetingCopy ? "무슨 자리였나요?" : "제목" } });
+  els.title = el("textarea", { class: "ne-title", attrs: { rows: "1", "aria-label": "제목", maxlength: "200", placeholder: "제목" } });
   els.title.value = n.title || "";
   els.title.addEventListener("input", () => {
     if (/\n/.test(els.title.value)) els.title.value = els.title.value.replace(/\n+/g, " ");
@@ -116,7 +114,7 @@ function build(n) {
   els.follow = el("div", { class: "ne-follow" });
   els.metaBox = el("div", { class: "ne-metabox" }, els.rel, els.follow);
 
-  els.body = el("textarea", { class: "ne-body", attrs: { "aria-label": "본문", placeholder: meetingCopy ? "들은 것, 정한 것, 할 일을 적어 두세요." : "생각나는 것을 적어 두세요." } });
+  els.body = el("textarea", { class: "ne-body", attrs: { "aria-label": "본문", placeholder: "생각나는 것을 적어 두세요." } });
   els.body.value = n.body || "";
   els.body.addEventListener("input", () => { typed(); write({ body: els.body.value }); grow(); });
   els.body.addEventListener("keydown", (e) => {

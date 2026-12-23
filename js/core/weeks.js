@@ -12,7 +12,7 @@ export function entryHasContent(e) {
   return !!(e.checks && Object.values(e.checks).some(Boolean));
 }
 
-/** 주차에 남은 기록 수. 업무 등록·완료·중단, 주차별 입력, 회의·연수 메모. */
+/** 주차에 남은 기록 수. 업무 등록·완료·중단, 주차별 입력, 메모. */
 export function weekRecords(data, weekId) {
   const tasks = (data.tasks || []).filter((t) => !t.deleted &&
     (t.createdWeek === weekId || t.doneWeek === weekId || t.stoppedWeek === weekId)).length;

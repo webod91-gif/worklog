@@ -80,17 +80,17 @@ test("프로젝트·반복 업무를 끄면 주간 마감 점검에 그 항목�
   assert.ok(!cats().has("recurringMissed"));
 });
 
-test("보고서: 끈 구분의 ■ 머리가 없고, 메모를 끄면 회의·연수 목록도 없다", () => {
+test("보고서: 끈 구분의 ■ 머리가 없고, 메모를 끄면 메모 목록도 없다", () => {
   const d = sample();
   const all = buildReport(d, W, { includeNotes: true });
   assert.match(all, /■ 프로젝트/);
   assert.match(all, /■ 반복업무/);
-  assert.match(all, /■ 회의·연수/);
+  assert.match(all, /■ 메모/);
   A.setModule(d.settings, "project", false, ctx());
   A.setModule(d.settings, "note", false, ctx());
   const r = buildReport(d, W, { includeNotes: true });
   assert.doesNotMatch(r, /■ 프로젝트/);
-  assert.doesNotMatch(r, /■ 회의·연수|■ 메모/);
+  assert.doesNotMatch(r, /■ 메모/);
   assert.match(r, /■ 주간 업무/);
 });
 
@@ -108,21 +108,18 @@ test("검색·완료 화면: 끈 구분은 나오지 않고, 다시 켜면 나�
   assert.ok(!closedTasks(d).some((t) => t.id === "p1"));
 });
 
-test("메모 종류 기본: 회의·연수·기타, 섹션 이름 '회의·연수 메모'", () => {
+test("메모 종류 기본: 회의·연수·기타", () => {
   const d = sample();
   assert.deepEqual(M.noteKinds(d).map((k) => k.label), ["회의", "연수", "기타"]);
-  assert.equal(M.noteSectionName(d), "회의·연수 메모");
-  assert.equal(M.noteShortName(d), "회의·연수");
   assert.equal(M.noteKindsShown(d), true);
   assert.equal(M.defaultNoteKind(d), "meeting");
   assert.equal(autoNoteTitle(d.notes.n1, d.settings), "12/22(화) 회의");
 });
 
-test("메모 종류 이름 바꾸기: 저장 값은 그대로, 화면 이름만. 섹션 이름은 '메모'", () => {
+test("메모 종류 이름 바꾸기: 저장 값은 그대로, 화면 이름만", () => {
   const d = sample();
   A.setNoteKinds(d.settings, { meeting: { label: "  회의 " }, training: { label: "교육" }, etc: { label: "아이디어" } }, ctx());
   assert.deepEqual(M.noteKinds(d).map((k) => [k.value, k.label]), [["meeting", "회의"], ["training", "교육"], ["etc", "아이디어"]]);
-  assert.equal(M.noteSectionName(d), "메모");
   assert.equal(d.notes.n1.kind, "meeting");
   assert.ok(validateBackup(JSON.parse(JSON.stringify(d)))); // 업데이트 전 앱과 같은 검사도 통과
 });

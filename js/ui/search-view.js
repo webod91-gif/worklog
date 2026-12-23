@@ -1,16 +1,16 @@
 // 업무 이력 검색 화면 (CLAUDE.md 6장)
 // 조건을 바꾸면 결과만 다시 그린다(키워드는 300ms 디바운스). 일치 문구는 형광펜으로 강조한다.
-import { app } from "./app.js?v=86";
-import { el, icon } from "./dom.js?v=86";
-import { illust } from "./illust.js?v=86";
-import { search } from "../core/search.js?v=86";
-import { md } from "../core/dates.js?v=86";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=86";
-import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=86";
-import { dayLabel, autoNoteTitle } from "../core/notes.js?v=86";
-import { isOn, noteKindTag, noteSectionName } from "../core/modules.js?v=86";
+import { app } from "./app.js?v=87";
+import { el, icon } from "./dom.js?v=87";
+import { illust } from "./illust.js?v=87";
+import { search } from "../core/search.js?v=87";
+import { md } from "../core/dates.js?v=87";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=87";
+import { quickRange, sortResults, highlightParts, closedDate, isClosed } from "../core/lists.js?v=87";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=87";
+import { isOn, noteKindTag } from "../core/modules.js?v=87";
 
-const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "회의·연수 메모"]];
+const KINDS = [["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"], ["note", "메모"]];
 const STATUSES = [["all", "전체"], ["active", "미완료"], ["waiting", "회신 대기"], ["closed", "완료·중단"]];
 const BASES = [["created", "등록일"], ["done", "완료일"], ["due", "마감일·목표일"], ["endDate", "반복 업무 종료 예정일"], ["recordWeek", "기록 주차"], ["noteDate", "메모 날짜"]];
 const PERIODS = [["month", "이번 달"], ["3m", "최근 3개월"], ["year", "올해"], ["all", "전체"]];
@@ -38,7 +38,7 @@ export function renderSearch() {
   const kinds = el("div", { class: "chips", attrs: { role: "group", "aria-label": "구분" } });
   // 끈 구분은 고르지 않는다(1.18.0). 고른 것이 모두 꺼졌으면 켠 구분 전부로
   const on = (m) => isOn(app.state.data, m);
-  const kindsOn = KINDS.filter(([v]) => on(v)).map(([v, l]) => [v, v === "note" ? noteSectionName(app.state.data) : l]);
+  const kindsOn = KINDS.filter(([v]) => on(v));
   if (!s.kinds.some((v) => on(v))) s.kinds = kindsOn.map((k) => k[0]);
   if (kindsOn.length < 2) kinds.hidden = true;
   kindsOn.forEach(([v, l]) => {

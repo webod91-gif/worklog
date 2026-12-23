@@ -1,6 +1,6 @@
 // 스키마 버전·마이그레이션 (순수 함수). CLAUDE.md 9장·17.4장.
 
-import { isNoteKindValue } from "./modules.js?v=86";
+import { isNoteKindValue } from "./modules.js?v=87";
 
 export const CURRENT_SCHEMA_VERSION = 4;
 

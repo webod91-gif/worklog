@@ -1,17 +1,17 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
-// 프로젝트 / 반복 업무 / 주간 업무 / 회의·연수 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
+// 프로젝트 / 반복 업무 / 주간 업무 / 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=86";
-import { el, icon, toast } from "./dom.js?v=86";
-import { illust } from "./illust.js?v=86";
-import { md, weekIdOf } from "../core/dates.js?v=86";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=86";
-import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=86";
-import * as A from "../core/actions.js?v=86";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=86";
-import { dayLabel, autoNoteTitle } from "../core/notes.js?v=86";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteSectionName } from "../core/modules.js?v=86";
-import { projectOf } from "../core/projects.js?v=86";
+import { app } from "./app.js?v=87";
+import { el, icon, toast } from "./dom.js?v=87";
+import { illust } from "./illust.js?v=87";
+import { md, weekIdOf } from "../core/dates.js?v=87";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=87";
+import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=87";
+import * as A from "../core/actions.js?v=87";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=87";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=87";
+import { isOn, noteKinds, noteKindsShown, noteKindTag } from "../core/modules.js?v=87";
+import { projectOf } from "../core/projects.js?v=87";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",
@@ -20,7 +20,7 @@ export const LIST_VIEWS = {
     filters: [["open", "활성"], ["closed", "중단"], ["all", "전체"]], def: "open" },
   adhoc: { type: "adhoc", title: "주간 업무", icon: "i-cbx", add: "+ 주간 업무 추가",
     filters: [["open", "미완료"], ["waiting", "회신 대기"], ["closed", "완료"], ["all", "전체"]], def: "open" },
-  notes: { title: "회의·연수 메모", icon: "i-doc", filters: [["all", "전체"], ["meeting", "회의"], ["training", "연수"], ["etc", "기타"]], def: "all" },
+  notes: { title: "메모", icon: "i-doc", filters: [["all", "전체"], ["meeting", "회의"], ["training", "연수"], ["etc", "기타"]], def: "all" },
   done: { title: "완료", icon: "i-cir" },
 };
 const KIND_FILTERS = [["all", "전체"], ["project", "프로젝트"], ["recurring", "반복 업무"], ["adhoc", "주간 업무"]];
@@ -199,7 +199,7 @@ function renderDone() {
     sec);
 }
 
-// ── 회의·연수 메모 목록 ──
+// ── 메모 목록 ──
 function renderNoteList() {
   const { state } = app;
   const f = lf("notes");
@@ -211,7 +211,7 @@ function renderNoteList() {
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.createdAt < b.createdAt ? 1 : -1)));
   const sec = el("section", { class: "card listcard", attrs: { "data-kind": "note" } },
     el("div", { class: "st" }, icon("i-doc"), el("h2", { text: `${list.length}건` })));
-  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("memo"), el("p", { text: `작성한 메모가 없습니다. 위 입력줄에서 ${noteSectionName(state.data)}를 추가하세요.` })));
+  if (!list.length) sec.append(el("div", { class: "empty empty-ill" }, illust("memo"), el("p", { text: `작성한 메모가 없습니다. 위 입력줄에서 메모를 추가하세요.` })));
   let lastWeek = null;
   list.forEach((n) => {
     if (n.weekId !== lastWeek) { sec.append(el("div", { class: "ldate", text: app.fullWeek(n.weekId) })); lastWeek = n.weekId; }
@@ -234,7 +234,7 @@ function renderNoteList() {
         } } }, icon("i-dots")))));
   });
   return el("div", { class: "listpage" },
-    el("div", { class: "hd-wrap" }, pageHead(noteSectionName(state.data), `전체 ${all.length}건`), app.addBar("note")),
+    el("div", { class: "hd-wrap" }, pageHead("메모", `전체 ${all.length}건`), app.addBar("note")),
     noteKindsShown(state.data) ? el("div", { class: "filters" }, segs(kindFilters, f.status, (v) => { f.status = v; app.render(); }, "종류")) : null,
     sec);
 }

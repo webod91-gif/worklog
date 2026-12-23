@@ -93,23 +93,6 @@ export function defaultNoteKind(dataOrSettings) {
   return noteKinds(dataOrSettings)[0].value;
 }
 
-/** 메모 종류를 기본(회의·연수·기타, 모두 보임) 그대로 쓰는지 — 회의용 문구를 쓸지 정한다 */
-export function noteKindsDefault(dataOrSettings) {
-  return NOTE_KIND_IDS.every((k) => noteKindLabel(dataOrSettings, k) === NOTE_KIND_DEFAULT[k])
-    && noteKinds(dataOrSettings).length === NOTE_KIND_IDS.length
-    && noteKinds(dataOrSettings).every((k) => NOTE_KIND_IDS.includes(k.value));
-}
-
-/** 메모 섹션·메뉴 이름 */
-export function noteSectionName(dataOrSettings) {
-  return noteKindsDefault(dataOrSettings) ? "회의·연수 메모" : "메모";
-}
-
-/** 입력줄 종류 버튼·보고서 머리처럼 짧게 부르는 이름 */
-export function noteShortName(dataOrSettings) {
-  return noteKindsDefault(dataOrSettings) ? "회의·연수" : "메모";
-}
-
 /** 메모 한 건 옆에 붙이는 종류 글자 — 종류를 하나만 쓰면 "" */
 export function noteKindTag(dataOrSettings, kind) {
   return noteKindsShown(dataOrSettings) ? noteKindLabel(dataOrSettings, kind) : "";

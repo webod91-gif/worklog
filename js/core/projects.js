@@ -1,9 +1,9 @@
 // 프로젝트 딸린 업무 (순수 함수). docs/PROJECT-CONCEPT.md ①
 // 주간 업무·반복 업무의 projectId로 프로젝트에 딸린다. 새 업무 종류는 없다.
-import { isVisible } from "./rules.js?v=86";
-import { isOn } from "./modules.js?v=86";
-import { addDays, diffDays, todayStr } from "./dates.js?v=86";
-import { readLeaves, isFullLeave } from "./leave.js?v=86";
+import { isVisible } from "./rules.js?v=87";
+import { isOn } from "./modules.js?v=87";
+import { addDays, diffDays, todayStr } from "./dates.js?v=87";
+import { readLeaves, isFullLeave } from "./leave.js?v=87";
 
 // 쓰는 기능에서 프로젝트를 끄면(1.18.0) 연결을 지우지 않고 숨긴다: 고르기·이름 꼬리표·미리 고르기가 모두 없는 것처럼 동작
 
@@ -47,7 +47,7 @@ export function linkedSummary(data, projectId, weekId, today) {
   return { open: open.length, overdue };
 }
 
-/** 회의·연수 메모의 관련 업무에 프로젝트가 하나뿐이면 그 프로젝트 id(후속 업무 추가 때 미리 고름) */
+/** 메모의 관련 업무에 프로젝트가 하나뿐이면 그 프로젝트 id(후속 업무 추가 때 미리 고름) */
 export function soleNoteProject(data, note) {
   if (!isOn(data, "project")) return null;
   const ids = ((note && note.relatedTaskIds) || []).filter((id) => {

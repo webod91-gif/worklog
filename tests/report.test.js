@@ -57,9 +57,9 @@ test("범위: 이번 주 실적만 / 다음 주 계획만 (본문은 금주·차
   assert.match(n, /차주: 부서장 보고/);
 });
 
-test("회의·연수는 선택 시에만, 날짜와 제목만 (본문 제외)", () => {
-  assert.doesNotMatch(buildReport(data(), "2026-09-14"), /■ 회의·연수/);
+test("메모는 선택 시에만, 날짜와 제목만 (본문 제외)", () => {
+  assert.doesNotMatch(buildReport(data(), "2026-09-14"), /■ 메모/);
   const r = buildReport(data(), "2026-09-14", { includeNotes: true });
-  assert.match(r, /■ 회의·연수\n - 9\/15\(화\) 전략회의/);
+  assert.match(r, /■ 메모\n - 9\/15\(화\) 전략회의/);
   assert.doesNotMatch(r, /비밀 본문/);
 });

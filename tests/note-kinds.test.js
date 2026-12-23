@@ -34,12 +34,10 @@ test("종류 값: 기본 세 개와 k_ + 영숫자 4~12자만", () => {
   assert.equal(M.newNoteKindId(["k_aaaaaa"], () => seq[i++ % seq.length]), "k_saaaaa"); // 겹치면 다시 만든다
 });
 
-test("더한 종류: 넣은 순서로 기본 뒤에 붙고, 고르기 목록·섹션 이름·자동 제목에 나온다", () => {
+test("더한 종류: 넣은 순서로 기본 뒤에 붙고, 고르기 목록·자동 제목에 나온다", () => {
   const d = withKinds({ ...BASE, k_aaaa: { label: "보고" }, k_bbbb: { label: "면담" } });
   assert.deepEqual(M.noteKindIds(d), ["meeting", "training", "etc", "k_aaaa", "k_bbbb"]);
   assert.deepEqual(M.noteKinds(d).map((k) => k.label), ["회의", "연수", "기타", "보고", "면담"]);
-  assert.equal(M.noteSectionName(d), "메모"); // 기본에서 바뀜
-  assert.equal(M.noteKindsDefault(d), false);
   const n = A.createNote(d, { date: "2026-12-22", kind: "k_bbbb", title: "", body: "" }, ctx({ id: "n1" }));
   assert.equal(autoNoteTitle(n, d.settings), "12/22(화) 면담");
 });
@@ -102,7 +100,7 @@ test("기기 사이 병합: 종류 설정은 나중에 고친 쪽, 형식 번호
   assert.equal(m.settings.noteKinds.k_aaaa.label, "보고");
 });
 
-test("보고서 회의·연수 목록에 더한 종류 이름이 나온다", () => {
+test("보고서 메모 목록에 더한 종류 이름이 나온다", () => {
   const d = withKinds({ ...BASE, k_aaaa: { label: "보고" } });
   A.createNote(d, { date: "2026-12-22", kind: "k_aaaa", title: "" }, ctx({ id: "n1" }));
   const txt = buildReport(d, W, { scope: "all", includeNotes: true, today: "2026-12-23" });

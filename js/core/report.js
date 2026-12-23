@@ -1,11 +1,11 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=86";
+import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=87";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=86";
-import { dueSortKey, dueText } from "./due.js?v=86";
-import { readLeaves, weekLeaveLines } from "./leave.js?v=86";
-import { noteFallbackName, noteShortName, scoped } from "./modules.js?v=86";
+} from "./rules.js?v=87";
+import { dueSortKey, dueText } from "./due.js?v=87";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=87";
+import { noteFallbackName, scoped } from "./modules.js?v=87";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -47,7 +47,7 @@ function entryOf(data, taskId, weekId) {
 /**
  * 보고용 텍스트.
  * opts.scope: "all" | "thisweek"(차주 계획 제외) | "next"(프로젝트 차주 계획 + 이월될 미완료 주간 업무)
- * opts.includeNotes: 회의·연수 제목 목록 포함
+ * opts.includeNotes: 메모 제목 목록 포함
  * opts.emoji: 신호등을 이모지로
  */
 export function buildReport(data, weekId, { scope = "all", includeNotes = false, emoji = false } = {}) {
@@ -117,7 +117,7 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
   });
   if (adLines.length) out.push("", "■ 주간 업무", ...adLines);
 
-  // ■ 회의·연수 (날짜와 제목만)
+  // ■ 메모 (날짜와 제목만)
   if (includeNotes) {
     const sun = addDays(weekId, 6);
     const notes = Object.values(data.notes || {})
@@ -127,7 +127,7 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
       const wd = WD_KO[new Date(n.date + "T00:00:00").getDay()];
       return ` - ${md(n.date)}(${wd}) ${(n.title || "").trim() || noteFallbackName(data, n.kind)}`;
     });
-    if (nLines.length) out.push("", "■ " + noteShortName(data), ...nLines);
+    if (nLines.length) out.push("", "■ 메모", ...nLines);
   }
 
   return out.join("\n");

@@ -1,13 +1,13 @@
 // 보고서 화면 (CLAUDE.md 10장). 사이드바 [보고서] 메뉴.
-// 주차를 고르고, 복사 범위(전체·금주 실적·차주 계획)와 회의·연수 포함 여부를 정하면
+// 주차를 고르고, 복사 범위(전체·금주 실적·차주 계획)와 메모 포함 여부를 정하면
 // 아래에 보고용 텍스트를 미리 보여 주고 [복사]로 클립보드에 넣는다.
-import { app } from "./app.js?v=86";
-import { el, icon } from "./dom.js?v=86";
-import { buildReport, REPORT_SCOPES } from "../core/report.js?v=86";
-import { weekLabel } from "../core/dates.js?v=86";
-import * as A from "../core/actions.js?v=86";
-import { pageHead } from "./lists.js?v=86";
-import { isOn, noteShortName } from "../core/modules.js?v=86";
+import { app } from "./app.js?v=87";
+import { el, icon } from "./dom.js?v=87";
+import { buildReport, REPORT_SCOPES } from "../core/report.js?v=87";
+import { weekLabel } from "../core/dates.js?v=87";
+import * as A from "../core/actions.js?v=87";
+import { pageHead } from "./lists.js?v=87";
+import { isOn } from "../core/modules.js?v=87";
 
 const opt = { weekId: null, scope: "all", notes: false };
 
@@ -57,7 +57,7 @@ export function renderReportView() {
       el("div", { class: "rp-row" }, el("span", { class: "rp-lab", text: "범위" }), scopes),
       el("div", { class: "rp-row" }, el("span", { class: "rp-lab", text: "포함" }),
         el("div", { class: "rp-opts" },
-          isOn(state.data, "note") ? el("label", { class: "chk" }, nb, `${noteShortName(state.data)} (날짜와 제목만)`) : null,
+          isOn(state.data, "note") ? el("label", { class: "chk" }, nb, "메모 (날짜와 제목만)") : null,
           isOn(state.data, "project") ? el("label", { class: "chk" }, eb, "신호등을 이모지로 🟢🟡🔴") : null)),
       el("div", { class: "rp-prehd" }, el("span", { class: "rp-lab", text: "미리보기" }), copy),
       pre));

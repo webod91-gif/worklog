@@ -1,42 +1,42 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=91";
+import { SAMPLE_DATA } from "./sample-data.js?v=92";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt, diffDays,
-} from "./core/dates.js?v=91";
+} from "./core/dates.js?v=92";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev, nextCycleWeek,
-} from "./core/rules.js?v=91";
-import { search } from "./core/search.js?v=91";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=91";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=91";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=91";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=91";
-import { illust } from "./ui/illust.js?v=91";
-import * as C from "./controller.js?v=91";
-import { app } from "./ui/app.js?v=91";
-import { renderReview, startNewWeek } from "./ui/review.js?v=91";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=91";
-import { openHistory } from "./ui/history.js?v=91";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=91";
-import { renderSearch } from "./ui/search-view.js?v=91";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=91";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=91";
-import { openLinkPicker } from "./ui/link-picker.js?v=91";
-import { openGuide } from "./ui/guide.js?v=91";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=91";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=91";
-import { renderReportView } from "./ui/report-view.js?v=91";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=91";
-import { readLeaves, leaveOn } from "./core/leave.js?v=91";
-import { todayAgenda } from "./core/today.js?v=91";
-import * as A from "./core/actions.js?v=91";
-import { normDate as normDateCore } from "./core/dates.js?v=91";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=91";
-import { CHANNEL, lsKey } from "./config.js?v=91";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=91";
-import { modulesSettingsCard } from "./ui/modules-view.js?v=91";
-import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=91";
+} from "./core/rules.js?v=92";
+import { search } from "./core/search.js?v=92";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=92";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=92";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=92";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=92";
+import { illust } from "./ui/illust.js?v=92";
+import * as C from "./controller.js?v=92";
+import { app } from "./ui/app.js?v=92";
+import { renderReview, startNewWeek } from "./ui/review.js?v=92";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=92";
+import { openHistory } from "./ui/history.js?v=92";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=92";
+import { renderSearch } from "./ui/search-view.js?v=92";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=92";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=92";
+import { openLinkPicker } from "./ui/link-picker.js?v=92";
+import { openGuide } from "./ui/guide.js?v=92";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=92";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=92";
+import { renderReportView } from "./ui/report-view.js?v=92";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=92";
+import { readLeaves, leaveOn } from "./core/leave.js?v=92";
+import { todayAgenda } from "./core/today.js?v=92";
+import * as A from "./core/actions.js?v=92";
+import { normDate as normDateCore } from "./core/dates.js?v=92";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=92";
+import { CHANNEL, lsKey } from "./config.js?v=92";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=92";
+import { modulesSettingsCard } from "./ui/modules-view.js?v=92";
+import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=92";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -52,6 +52,7 @@ const state = {
   flashScroll: true, // false: 강조만 하고 화면은 옮기지 않는다(입력줄에서 추가한 직후)
   animateTaskId: null, // 방금 완료 처리해 취소선 애니메이션을 줄 업무 id (1회성)
   unstrikeTaskId: null, // 방금 미완료로 되돌려 취소선을 거둘 업무 id (1회성)
+  detailBack: null, // 메모에서 연 상세면 돌아갈 메모 { noteId, full, top }
   detailId: null, // 상세 패널(PC 오른쪽 / 아이폰 하단 시트)에 열린 업무 id
   detailEdit: false, // 상세 패널이 편집 화면인지
   editingId: null, // (목록 화면) 그 자리 편집 중인 업무 id — 지금은 쓰지 않는다
@@ -965,14 +966,15 @@ function rowActs(task) {
 
 // ── 상세 보기 (PC 오른쪽 패널 / 아이폰 하단 시트) ──
 // 행을 누르면 그 자리에서 펼치지 않고 상세 패널을 연다. 내용은 render() 때마다 다시 채운다.
-function openDetail(id, { edit = false } = {}) {
+function openDetail(id, { edit = false, back = null } = {}) {
   const t = taskById(id);
   if (!t || t.deleted) return;
   const go = () => {
     state.tidy = null; // 살펴보기가 열려 있었으면 상세로 바꾼다
+    state.detailBack = back || (state.detailId === id ? state.detailBack : null); // 같은 업무의 편집으로 바꿀 땐 그대로 둔다
     state.detailId = id;
     state.detailEdit = edit;
-    openPanel({ label: "업무 상세", onClose: () => { state.detailId = null; state.detailEdit = false; markSelected(); } });
+    openPanel({ label: "업무 상세", onClose: () => { state.detailId = null; state.detailEdit = false; state.detailBack = null; markSelected(); } });
     renderDetail();
     markSelected();
     // 편집이면 제목 칸에 커서(메뉴가 닫히며 포커스를 돌려준 뒤에)
@@ -998,7 +1000,7 @@ function renderDetail() {
   const inWeek = isVisible(task, state.weekId);
   const done = type === "recurring" ? task.status === "stopped" : task.status === "done";
   const struck = type === "recurring" ? isStruck(task, getEntry(task.id)) : done;
-  const head = [el("div", { class: "dp-kind" }, el("span", { text: KIND_LABEL[type] }),
+  const head = [backToNote(), el("div", { class: "dp-kind" }, el("span", { text: KIND_LABEL[type] }),
     inWeek ? el("span", { class: "dp-wk", text: shortWeek(state.weekId) }) : null)];
   if (state.detailEdit) {
     head.push(el("h2", { class: "dp-title", text: `${FORM_NAME[type]} 편집` }));
@@ -1038,6 +1040,12 @@ function renderDetail() {
   else body = [adhocXp(task)];
   fillPanel(head, body);
 }
+/** 메모에서 연 상세 맨 위: 보던 메모로 돌아간다 */
+function backToNote() {
+  const b = state.detailBack, n = b && state.data.notes[b.noteId];
+  if (!n || n.deleted) return null;
+  return el("button", { class: "dp-backnote", attrs: { type: "button" }, on: { click: () => openNoteEditor(n, null, b) } }, icon("i-down"), "메모로 돌아가기");
+}
 /** 상세의 반복 업무 이번 주 체크(월~금). 아이폰 목록에는 체크칸이 1개뿐이라 여기서 요일을 고른다. */
 function recChecks(task) {
   const e = getEntry(task.id) || {};
@@ -1048,9 +1056,9 @@ function recChecks(task) {
   return fieldBlock(task.cycle === "daily" ? "이번 주 수행 (요일마다)" : "이번 주 수행한 요일", box);
 }
 /** 메모 편집기와 상세 패널은 같은 자리(오른쪽)를 쓰므로 하나만 연다 */
-function openNoteEditor(n, pre) {
+function openNoteEditor(n, pre, view) {
   if (panelOpen()) closePanel();
-  return openNoteEditorRaw(n, pre);
+  return openNoteEditorRaw(n, pre, view);
 }
 
 // ── 조작: 기록을 바꾸는 일은 core/actions.js를 거치고, 여기서는 화면만 다시 그린다 ──
@@ -2812,7 +2820,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=91");
+  const m = await import("./ui/note-editor.js?v=92");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

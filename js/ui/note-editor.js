@@ -6,15 +6,15 @@
 //   크게 보기는 오른쪽 위 화살표 버튼(1.21.6), 삭제는 그 옆 빨간 휴지통. 업무를 연결·추가하면 그 업무명에 형광펜을 한 번 긋는다.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=91";
-import { el, icon, dialog, toast } from "./dom.js?v=91";
-import { weekIdOf } from "../core/dates.js?v=91";
-import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=91";
-import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=91";
-import { isStruck } from "../core/rules.js?v=91";
-import * as A from "../core/actions.js?v=91";
-import { soleNoteProject } from "../core/projects.js?v=91";
-import { openLinkPicker } from "./link-picker.js?v=91";
+import { app } from "./app.js?v=92";
+import { el, icon, dialog, toast } from "./dom.js?v=92";
+import { weekIdOf } from "../core/dates.js?v=92";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=92";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=92";
+import { isStruck } from "../core/rules.js?v=92";
+import * as A from "../core/actions.js?v=92";
+import { soleNoteProject } from "../core/projects.js?v=92";
+import { openLinkPicker } from "./link-picker.js?v=92";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -42,11 +42,11 @@ function note() {
 }
 function inserted() { return !!app.state.data.notes[cur.id]; }
 
-/** 편집기 열기. n이 없으면 보고 있는 주차에 새 메모. pre: 입력줄에서 고른 { kind, date, title } */
-export function openNoteEditor(n, pre = null) {
+/** 편집기 열기. n이 없으면 보고 있는 주차에 새 메모. pre: 입력줄에서 고른 { kind, date, title }. view: 상세에서 돌아올 때 보던 모습 { full, top } */
+export function openNoteEditor(n, pre = null, view = null) {
   if (cur) {
     if (n && cur.id === n.id) { cur.els.body.focus(); return; }
-    closeNoteEditor().then(() => openNoteEditor(n, pre));
+    closeNoteEditor().then(() => openNoteEditor(n, pre, view));
     return;
   }
   const { state } = app;
@@ -66,8 +66,13 @@ export function openNoteEditor(n, pre = null) {
   // 내용이 있는 메모는 어느 메모든 늘 맨 위부터 보여 준다(커서를 끝에 두면 긴 메모만 맨 아래로 내려가 보인다).
   const b = cur.els.body;
   grow();
-  cur.els.scroll.scrollTop = 0;
-  if (!b.value) b.focus({ preventScroll: true });
+  if (view) { // 업무 칸을 펼치고 있던 자리로
+    cur.metaOpen = true;
+    refreshNoteEditor();
+    if (view.full) toggleFull();
+  }
+  cur.els.scroll.scrollTop = view ? view.top : 0;
+  if (!b.value && !view) b.focus({ preventScroll: true });
   else { const sc = cur.els.scroll; sc.tabIndex = -1; sc.focus({ preventScroll: true }); } // 키보드는 띄우지 않고 포커스만 메모 안으로
 }
 
@@ -281,7 +286,7 @@ export function refreshNoteEditor() {
   if (follows.length) {
     fol.append(el("span", { class: "lab", text: "후속 업무" }));
     const list = el("div", { class: "ne-flist" });
-    follows.forEach((t) => list.append(withFlash(el("button", { class: "ne-fitem", attrs: { type: "button", title: "업무 위치로 이동" }, on: { click: () => gotoTask(t) } },
+    follows.forEach((t) => list.append(withFlash(el("button", { class: "ne-fitem", attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => gotoTask(t) } },
       titleText(t, t.status === "done"), app.statusBadge(t)), t.id)));
     fol.append(list);
   }
@@ -319,14 +324,13 @@ function titleText(t, struck) {
 }
 function taskChip(t) {
   const struck = t.type === "recurring" ? t.status === "stopped" : isStruck(t);
-  return el("button", { class: "ne-chip", attrs: { type: "button", title: "업무 위치로 이동" }, on: { click: () => gotoTask(t) } },
+  return el("button", { class: "ne-chip", attrs: { type: "button", title: "업무 상세 열기" }, on: { click: () => gotoTask(t) } },
     el("span", { class: "ne-ck", text: app.TYPE_KO[t.type] }), titleText(t, struck));
 }
 
+/** 업무 상세를 연다. 메모와 같은 자리를 쓰므로 메모를 닫고 열되, 상세 위쪽 [메모로 돌아가기]로 보던 모습 그대로 돌아온다. */
 function gotoTask(t) {
-  const mobile = window.matchMedia("(max-width:1023px)").matches;
-  if (mobile) closeNoteEditor().then(() => app.focusTask(t));
-  else app.focusTask(t);
+  app.openDetail(t.id, { back: { noteId: cur.id, full: cur.panel.classList.contains("full"), top: cur.els.scroll.scrollTop } });
 }
 
 function pickTasks() {

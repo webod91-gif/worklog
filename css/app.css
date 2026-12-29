@@ -1238,6 +1238,10 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 .dp-top{display:flex;align-items:flex-start;gap:8px;padding:16px 16px 12px 22px;border-bottom:1px solid var(--rule)}
 .dp-hd{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .dp-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--hover);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dp-backnote{align-self:flex-start;display:inline-flex;align-items:center;gap:2px;border:0;background:none;font:inherit;font-size:13px;color:var(--fp-t);padding:5px 8px 5px 2px;margin:-3px 0 0 -6px;border-radius:8px;cursor:pointer}
+.dp-backnote .i{width:16px;height:16px;transform:rotate(90deg)}
+.dp-backnote:hover{background:var(--select)}
+@media (max-width:1023px){.dp-backnote{min-height:44px;margin-top:-6px;margin-bottom:-8px;font-size:14px}}
 .dp-kind{display:flex;gap:8px;font-size:13px;color:var(--pencil)}
 .dp-kind .dp-wk::before{content:"·";margin-right:8px}
 .dp-tl{display:flex;align-items:flex-start;gap:10px}

@@ -1,6 +1,6 @@
 // 주간 업무 마감 시간 (순수 함수). CLAUDE.md 3장·4.3·7.2 (v4.14)
 // dueTime: "HH:MM" 또는 null. 마감일(dueDate)이 있을 때만 의미가 있다.
-import { md } from "./dates.js?v=87";
+import { md } from "./dates.js?v=88";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -64,18 +64,30 @@ function endsWithDate(before, parseDate) {
 
 /**
  * 한 줄 빠른 추가: `[부서] 업무 내용 ~9/25 15시`. "~날짜" 바로 뒤에 시각이 있으면 함께 읽는다.
- * 마감으로 읽는 "~날짜"는 맨 앞이나 띄어쓰기 뒤에 있고 기간("1/4~1/5", "1/4 ~1/5")이 아닌 것뿐이다. 그 밖의 ~는 글 그대로 둔다.
+ * 괄호 안에 마감만 쓴 것("(~9/25)", "(~9/25 15시)")도 읽고 괄호째 뺀다.
+ * 마감으로 읽는 "~날짜"는 맨 앞이나 띄어쓰기 뒤(또는 그런 괄호 안)에 있고 기간("1/4~1/5", "1/4 ~1/5")이 아닌 것뿐이다. 그 밖의 ~는 글 그대로 둔다.
  * parseDate: 날짜 글 → "YYYY-MM-DD"|null (오늘 기준 연도 계산은 화면 쪽에서)
  * readDue: false면 마감을 읽지 않는다(날짜 칸을 직접 골랐을 때)
+ * readDept: false면 [부서]를 읽지 않고 글에 둔다(편집 — 부서 칸이 따로 있다)
  * → { dept, due, time, title } 또는 null(제목 없음)
  */
-export function parseQuickAdd(str, parseDate, { readDue = true } = {}) {
+export function parseQuickAdd(str, parseDate, { readDue = true, readDept = true } = {}) {
   let s = (str || "").trim();
   if (!s) return null;
   let dept = "", due = null, time = null;
-  const dm = s.match(/\[([^\]]+)\]/);
+  const dm = readDept && s.match(/\[([^\]]+)\]/);
   if (dm) { dept = dm[1].trim(); s = s.replace(dm[0], " "); }
   for (const tm of readDue ? s.matchAll(/~(\S+)/g) : []) {
+    const paren = /\(\s*$/.exec(s.slice(0, tm.index));
+    if (paren) {
+      const m = /^~([^\s()]+)([^()]*)\)/.exec(s.slice(tm.index));
+      const d = m && parseDate(m[1]);
+      const t = m && m[2].trim() ? normTime(m[2]) : null;
+      if (!d || (m[2].trim() && !t) || endsWithDate(s.slice(0, paren.index), parseDate)) continue;
+      due = d; time = t;
+      s = s.slice(0, paren.index) + " " + s.slice(tm.index + m[0].length);
+      break;
+    }
     if (tm.index > 0 && !/\s/.test(s[tm.index - 1])) continue;
     const d = parseDate(tm[1]);
     if (!d || endsWithDate(s.slice(0, tm.index), parseDate)) continue;

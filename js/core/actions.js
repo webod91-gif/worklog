@@ -5,11 +5,11 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=87";
-import { parseQuickAdd } from "./due.js?v=87";
-import { readLeaves } from "./leave.js?v=87";
-import { parseLooseDate } from "./dates.js?v=87";
-import { MODULES, normalizeNoteKinds } from "./modules.js?v=87";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=88";
+import { parseQuickAdd } from "./due.js?v=88";
+import { readLeaves } from "./leave.js?v=88";
+import { parseLooseDate } from "./dates.js?v=88";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=88";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -102,8 +102,13 @@ export function setMemo(task, memo, ctx = {}) {
 /**
  * 편집 창의 마스터 필드 고치기. patch에 있는 것만 바꾼다.
  * 상태는 setStatus, 마감은 setDue를 거친다(이력 규칙). title이 비면 이름은 그대로 둔다.
+ * 주간 업무 내용을 고쳤고 마감일이 비어 있으면 내용의 "~9/25 15시"를 추가할 때와 같이 마감으로 읽는다(7.2).
  */
 export function updateTask(data, task, patch, ctx = {}) {
+  if (task.type === "adhoc" && patch.title && patch.title.trim() !== task.title && !("dueDate" in patch ? patch.dueDate : task.dueDate)) {
+    const q = parseQuickAdd(patch.title, (x) => parseLooseDate(x, ctx.today), { readDept: false });
+    if (q && q.due) patch = { ...patch, title: q.title, dueDate: q.due, dueTime: q.time || patch.dueTime || null };
+  }
   if (patch.title !== undefined && patch.title.trim()) task.title = patch.title.trim();
   if (task.type === "project" && "targetDate" in patch) task.targetDate = patch.targetDate || null;
   if (task.type === "recurring") {

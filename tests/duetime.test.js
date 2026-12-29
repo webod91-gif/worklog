@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseLooseDate } from "../js/core/dates.js";
 import { readTime, normTime, timeOptions, dueSortKey, dueText, parseQuickAdd } from "../js/core/due.js";
+import { updateTask } from "../js/core/actions.js";
 import { dueStatus, recordDueChange, deferralCount } from "../js/core/rules.js";
 import { todayAgenda } from "../js/core/today.js";
 import { managerSays, managerPrefs, decideList } from "../js/core/manager.js";
@@ -76,6 +77,33 @@ test("기간으로 쓴 ~는 마감으로 읽지 않고 글을 그대로 둔다",
   assert.deepEqual(parseQuickAdd("실물검사 (1/4~1/5) 준비 ~12/30", pd),
     { dept: "", due: "2026-12-30", time: null, title: "실물검사 (1/4~1/5) 준비" });
   assert.equal(parseQuickAdd("~12/30 보고서", pd).due, "2026-12-30");
+});
+
+test("괄호 안에 마감만 쓴 것도 읽고 괄호째 뺀다", () => {
+  const pd = (x) => parseLooseDate(x, "2026-12-29");
+  const r = (t) => parseQuickAdd(t, pd);
+  assert.deepEqual(r("실적 회신 (~01/04)"), { dept: "", due: "2027-01-04", time: null, title: "실적 회신" });
+  assert.deepEqual(r("실적 회신(~1/4 15시) 요청"), { dept: "", due: "2027-01-04", time: "15:00", title: "실적 회신 요청" });
+  assert.deepEqual(r("[인사부] 회신 ( ~1/4 )"), { dept: "인사부", due: "2027-01-04", time: null, title: "회신" });
+  for (const t of ["검사 (1/4~1/5)", "검사 1/4 (~1/5)", "검사 (~1/5 예정)", "검사 (~미정)", "검사 (~1/5"]) {
+    assert.deepEqual(r(t), { dept: "", due: null, time: null, title: t });
+  }
+  assert.equal(r("(~1/4)"), null);
+});
+
+test("편집: 내용을 고쳤고 마감일이 비어 있을 때만 ~날짜를 마감으로 읽는다", () => {
+  const ctx = { today: "2026-12-29", weekId: "2026-12-28", now: "2026-12-29T01:00:00.000Z" };
+  const mk = (o = {}) => ({ type: "adhoc", title: "회신 (~미정)", status: "todo", department: "", dueDate: null, dueTime: null, dueHistory: [], ...o });
+  const data = { tasks: [], settings: {} };
+  const edit = (t, patch) => updateTask(data, t, patch, ctx);
+  let t = edit(mk(), { title: "[1차] 회신 ~01/04 15시", dueDate: null, dueTime: null });
+  assert.deepEqual([t.title, t.dueDate, t.dueTime, t.dueHistory.length], ["[1차] 회신", "2027-01-04", "15:00", 1]);
+  // 이미 마감일이 있으면 글도 마감일도 그대로
+  t = edit(mk({ dueDate: "2026-12-30" }), { title: "회신 ~01/04", dueDate: "2026-12-30" });
+  assert.deepEqual([t.title, t.dueDate], ["회신 ~01/04", "2026-12-30"]);
+  // 내용을 고치지 않았으면(다른 칸만 저장, 마감일 지우기) 읽지 않는다
+  t = edit(mk({ title: "회신 ~01/04", dueDate: "2026-12-30" }), { title: "회신 ~01/04", dueDate: null });
+  assert.deepEqual([t.title, t.dueDate], ["회신 ~01/04", null]);
 });
 
 test("보이는 글과 정렬 열쇠", () => {

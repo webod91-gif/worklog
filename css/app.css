@@ -1312,7 +1312,7 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 /* v4.11: 다른 섹션(테두리 없는 흰 카드)과 구분되게 — 입력칸 테두리 + 테마색 원 안의 +, 누르면 테마색 테두리 */
 .qadd{background:var(--sheet);border:1.5px solid var(--line-in);border-radius:20px;padding:6px 8px 6px 12px;margin:16px 0 0;transition:border-color .15s,box-shadow .15s}
 .qadd:hover{border-color:var(--bx-line)}
-.qadd:focus-within{border-color:var(--fp);box-shadow:0 0 0 4px var(--ring)}
+.qadd:is(:focus-within,.open){border-color:var(--fp);box-shadow:0 0 0 4px var(--ring)}
 .qa-main{display:flex;align-items:center;gap:12px;min-height:48px}
 .qa-plus{position:relative;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fp);color:var(--on-fp);flex:none;cursor:pointer}
 .qa-plus::after{content:"";position:absolute;inset:-7px} /* 누르는 자리는 44px */

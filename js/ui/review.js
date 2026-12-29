@@ -1,11 +1,11 @@
 // 새 주차를 만들기 전 확인 화면 (CLAUDE.md 5.5). 직전 주차에서 남은 업무를 그 자리에서 처리한다.
 // 여기서 고친 값은 모두 직전 주차 기준으로 저장된다(완료하면 doneWeek = 직전 주차).
-import { app } from "./app.js?v=89";
-import { el, toast } from "./dom.js?v=89";
-import { reviewItems } from "../core/review.js?v=89";
-import { isStruck } from "../core/rules.js?v=89";
-import * as A from "../core/actions.js?v=89";
-import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=89";
+import { app } from "./app.js?v=90";
+import { el, toast } from "./dom.js?v=90";
+import { reviewItems } from "../core/review.js?v=90";
+import { isStruck } from "../core/rules.js?v=90";
+import * as A from "../core/actions.js?v=90";
+import { weekDaysMonToFri, md, diffDays } from "../core/dates.js?v=90";
 
 const CATS = [
   ["progressMissing", "진행을 적지 않은 프로젝트", "지난주 진행이 비어 있습니다."],

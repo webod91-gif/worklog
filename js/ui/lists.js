@@ -1,17 +1,17 @@
 // 구분별 목록·완료 화면 (CLAUDE.md 7.3)
 // 프로젝트 / 반복 업무 / 주간 업무 / 메모: 전체 목록(완료·중단 포함), 상태 필터, 편집, 삭제
 // 완료: 완료·중단된 업무를 완료일 최신순으로, 구분·기간 필터, [완료 취소]
-import { app } from "./app.js?v=89";
-import { el, icon, toast } from "./dom.js?v=89";
-import { illust } from "./illust.js?v=89";
-import { md, weekIdOf } from "../core/dates.js?v=89";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=89";
-import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=89";
-import * as A from "../core/actions.js?v=89";
-import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=89";
-import { dayLabel, autoNoteTitle } from "../core/notes.js?v=89";
-import { isOn, noteKinds, noteKindsShown, noteKindTag } from "../core/modules.js?v=89";
-import { projectOf } from "../core/projects.js?v=89";
+import { app } from "./app.js?v=90";
+import { el, icon, toast } from "./dom.js?v=90";
+import { illust } from "./illust.js?v=90";
+import { md, weekIdOf } from "../core/dates.js?v=90";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=90";
+import { sortByOrder, dueStatus, latestPriorEntry } from "../core/rules.js?v=90";
+import * as A from "../core/actions.js?v=90";
+import { closedTasks, closedDate, isClosed, statusFilter, quickRange } from "../core/lists.js?v=90";
+import { dayLabel, autoNoteTitle } from "../core/notes.js?v=90";
+import { isOn, noteKinds, noteKindsShown, noteKindTag } from "../core/modules.js?v=90";
+import { projectOf } from "../core/projects.js?v=90";
 
 export const LIST_VIEWS = {
   projects: { type: "project", title: "프로젝트", icon: "i-fold", add: "+ 프로젝트 추가",

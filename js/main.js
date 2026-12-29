@@ -1,42 +1,42 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=89";
+import { SAMPLE_DATA } from "./sample-data.js?v=90";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt, diffDays,
-} from "./core/dates.js?v=89";
+} from "./core/dates.js?v=90";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev, nextCycleWeek,
-} from "./core/rules.js?v=89";
-import { search } from "./core/search.js?v=89";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=89";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=89";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=89";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=89";
-import { illust } from "./ui/illust.js?v=89";
-import * as C from "./controller.js?v=89";
-import { app } from "./ui/app.js?v=89";
-import { renderReview, startNewWeek } from "./ui/review.js?v=89";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=89";
-import { openHistory } from "./ui/history.js?v=89";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=89";
-import { renderSearch } from "./ui/search-view.js?v=89";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=89";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=89";
-import { openLinkPicker } from "./ui/link-picker.js?v=89";
-import { openGuide } from "./ui/guide.js?v=89";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=89";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=89";
-import { renderReportView } from "./ui/report-view.js?v=89";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=89";
-import { readLeaves, leaveOn } from "./core/leave.js?v=89";
-import { todayAgenda } from "./core/today.js?v=89";
-import * as A from "./core/actions.js?v=89";
-import { normDate as normDateCore } from "./core/dates.js?v=89";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=89";
-import { CHANNEL, lsKey } from "./config.js?v=89";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=89";
-import { modulesSettingsCard } from "./ui/modules-view.js?v=89";
-import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=89";
+} from "./core/rules.js?v=90";
+import { search } from "./core/search.js?v=90";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=90";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=90";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=90";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=90";
+import { illust } from "./ui/illust.js?v=90";
+import * as C from "./controller.js?v=90";
+import { app } from "./ui/app.js?v=90";
+import { renderReview, startNewWeek } from "./ui/review.js?v=90";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=90";
+import { openHistory } from "./ui/history.js?v=90";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=90";
+import { renderSearch } from "./ui/search-view.js?v=90";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=90";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=90";
+import { openLinkPicker } from "./ui/link-picker.js?v=90";
+import { openGuide } from "./ui/guide.js?v=90";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=90";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=90";
+import { renderReportView } from "./ui/report-view.js?v=90";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=90";
+import { readLeaves, leaveOn } from "./core/leave.js?v=90";
+import { todayAgenda } from "./core/today.js?v=90";
+import * as A from "./core/actions.js?v=90";
+import { normDate as normDateCore } from "./core/dates.js?v=90";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=90";
+import { CHANNEL, lsKey } from "./config.js?v=90";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=90";
+import { modulesSettingsCard } from "./ui/modules-view.js?v=90";
+import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=90";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1442,7 +1442,7 @@ function buildAddBar() {
   // 키보드는 바로 옆 입력칸(펼치기)과 Esc(접기)가 같은 일을 하므로 Tab 순서에는 넣지 않는다
   const plus = el("button", { class: "qa-plus", attrs: { type: "button", tabindex: "-1", "aria-label": "입력줄 펼치기", "aria-expanded": "false" },
     on: { mousedown: (e) => e.preventDefault(), click: () => {
-      if (!form.classList.contains("open")) { openBar(); title.focus({ preventScroll: true }); return; }
+      if (!form.classList.contains("open")) { openBar(); if (pinnedBar()) title.focus({ preventScroll: true }); return; }
       if (form.contains(document.activeElement)) document.activeElement.blur();
       closeBar();
     } } }, icon("i-plus"));
@@ -1475,7 +1475,7 @@ function buildAddBar() {
     list.forEach((d) => chips.append(el("button", { class: "sumchip qa-chip" + (d === cur ? " on" : ""), text: d,
       attrs: { type: "button", "aria-pressed": String(d === cur) },
       on: { mousedown: (e) => e.preventDefault(), // 입력칸 포커스(키보드)를 유지한다
-            click: () => { dept.value = dept.value.trim() === d ? "" : d; drawChips(); title.focus({ preventScroll: true }); } } })));
+            click: () => { dept.value = dept.value.trim() === d ? "" : d; drawChips(); refocus(); } } })));
     chips.hidden = type !== "adhoc" || !chips.childElementCount;
   };
   api.sync = () => {
@@ -1501,7 +1501,9 @@ function buildAddBar() {
   // 접는 때는 "입력줄 밖을 눌렀거나 Tab으로 빠져나갔을 때"뿐이다. 아이폰·맥 Safari는 버튼 묶음(주기·요일)을
   // 눌러도 그 칸에 포커스를 주지 않아 포커스가 body로 빠지는데, 이것을 "밖으로 나갔다"로 보면
   // 주기를 고르는 순간 줄이 접혀 버린다. 그래서 마지막으로 누른 곳이 입력줄 안인지 함께 본다.
-  let ptrIn = false;
+  let ptrIn = false, typing = false;
+  // 종류·부서를 고른 뒤 입력칸으로 커서를 되돌린다. 아이폰은 쓰던 중이었을 때만(아니면 키보드가 불쑥 올라온다)
+  const refocus = () => { if (pinnedBar() || typing) title.focus({ preventScroll: true }); };
   function setPh() { title.placeholder = form.classList.contains("open") ? QA_PH[type] : QA_PH_IDLE; }
   const setOpen = (on) => {
     form.classList.toggle("open", on);
@@ -1515,8 +1517,8 @@ function buildAddBar() {
     if (!form.isConnected || form.contains(document.activeElement) || state._menu || ptrIn) return;
     if (!title.value.trim()) closeBar();
   };
-  api.open = openBar;
-  form.addEventListener("pointerdown", () => { ptrIn = true; });
+  api.open = () => { ptrIn = true; openBar(); }; // 커서 없이 열어도 밖을 누를 때까지 펼쳐 둔다
+  form.addEventListener("pointerdown", () => { ptrIn = true; typing = document.activeElement === title; });
   form.addEventListener("keydown", () => { ptrIn = false; }); // Tab으로 빠져나가면 접히도록
   form.addEventListener("focusin", openBar);
   form.addEventListener("focusout", () => setTimeout(maybeClose, 150));
@@ -1526,7 +1528,7 @@ function buildAddBar() {
     ptrIn = false;
     if (form.classList.contains("open")) setTimeout(maybeClose, 150);
   }, true);
-  types.addEventListener("change", () => { type = types.value(); showFields(); title.focus({ preventScroll: true }); });
+  types.addEventListener("change", () => { type = types.value(); showFields(); refocus(); });
   cycle.addEventListener("change", showFields);
   dept.addEventListener("input", drawChips);
   title.addEventListener("input", () => title.setCustomValidity(""));
@@ -1566,7 +1568,7 @@ function buildAddBar() {
     // 들어간 업무로 화면을 옮겨 형광펜으로 보여 준다(v4.10: 입력하러 맨 위로 올라왔으니, 넣은 자리를 찾아 준다).
     // PC·아이패드 가로는 입력줄이 위에 붙어 있어 커서를 그대로 두고 이어서 쓸 수 있다.
     // 아이폰·아이패드 세로는 키보드를 내리고 입력줄을 접는다(다시 쓰려면 오른쪽 아래 +).
-    const pinned = window.matchMedia("(min-width:1024px)").matches;
+    const pinned = pinnedBar();
     createTask(type, v, {}, { scroll: true });
     lastAdd = Date.now();
     // 같은 종류·부서로 이어서 넣기 쉽게: 내용과 날짜만 비운다
@@ -1577,14 +1579,40 @@ function buildAddBar() {
   showFields();
   return api;
 }
-/** 입력줄로 이동해 커서를 놓는다(아이폰 + 버튼, 빈 섹션 링크, 목록 화면, 단축키). */
-function focusAddBar(type) {
+/** 입력줄이 위에 붙어 있는 폭(PC·아이패드 가로)인지 */
+const pinnedBar = () => !isNarrow();
+/**
+ * 입력줄로 이동한다(아이폰 + 버튼, 빈 섹션 링크, 목록 화면, 단축키).
+ * PC·아이패드 가로와 단축키(cursor)는 커서까지 놓는다. 아이폰·아이패드 세로는 맨 위로 올라간 뒤 펼치기만 한다:
+ * 커서를 놓으면 키보드가 올라오면서 iOS가 스크롤을 도중에 끊는다(1.21.5).
+ */
+function focusAddBar(type, { cursor = false } = {}) {
   if (!(state.view === "week" || LIST_VIEWS[state.view])) setView("week");
   addBar(type);
   if (!qa.el.isConnected) render();
-  qa.open();
-  qa.title.focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+  stopGuard(); // 화면 위치를 붙잡아 두는 동작이 올라가는 스크롤과 다투지 않게
+  if (cursor || pinnedBar()) {
+    qa.open();
+    qa.title.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+    return;
+  }
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  if (reducedMotion() || window.scrollY <= 2) { window.scrollTo(0, 0); qa.open(); return; }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  let touched = false;
+  const onTouch = () => { touched = true; };
+  window.addEventListener("pointerdown", onTouch, { capture: true, once: true });
+  const t0 = Date.now(), bar = qa;
+  const timer = setInterval(() => {
+    const late = Date.now() - t0 > 1200;
+    if (window.scrollY > 2 && !late && !touched) return;
+    clearInterval(timer);
+    window.removeEventListener("pointerdown", onTouch, { capture: true });
+    if (touched) return; // 올라가는 중에 화면을 만졌으면 그 뜻을 따른다
+    if (late) window.scrollTo(0, 0); // 도중에 끊겼으면 마저 올라간다
+    bar.open();
+  }, 40);
 }
 /** 새 업무 만들기(입력줄·후속 업무 창 공통). 주간 업무는 "[부서] 내용 ~마감"을 풀어 쓴다(부서는 내용에 쓴 쪽, 마감은 날짜 칸이 우선). */
 function createTask(type, v, extra = {}, { scroll = true } = {}) {
@@ -2040,7 +2068,7 @@ function gotoThisWeek() {
   render();
 }
 const SECTION_TITLE = { project: "프로젝트", recurring: "반복 업무", adhoc: "주간 업무", note: "메모" };
-function openAddInSection(type) { focusAddBar(type); }
+function openAddInSection(type) { focusAddBar(type, { cursor: true }); } // 단축키·빠른 실행
 function onKey(e) {
   const t = e.target;
   const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
@@ -2783,7 +2811,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=89");
+  const m = await import("./ui/note-editor.js?v=90");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

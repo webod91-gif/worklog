@@ -2,18 +2,19 @@
 // - 데스크톱·아이패드 가로: 오른쪽 패널(폭 360~720 드래그 조절), 왼쪽 주간 화면은 그대로 보인다.
 // - 아이폰·아이패드 세로: 전체 화면 시트.
 // - 모양(v4.4): 괘선 없는 미색 백지. 날짜 머리(12월 15일 화요일 · 회의, 눌러서 바꿈) → 큰 제목 →
-//   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문. 크게 보기·삭제는 ⋯ 안.
+//   접힌 한 줄(관련 업무 N · 후속 업무 N ▾ | + 후속 업무 추가) → 본문.
+//   크게 보기는 오른쪽 위 화살표 버튼(1.21.6), 삭제는 그 옆 빨간 휴지통. 업무를 연결·추가하면 그 업무명에 형광펜을 한 번 긋는다.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=90";
-import { el, icon, dialog, toast } from "./dom.js?v=90";
-import { weekIdOf } from "../core/dates.js?v=90";
-import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=90";
-import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=90";
-import { isStruck } from "../core/rules.js?v=90";
-import * as A from "../core/actions.js?v=90";
-import { soleNoteProject } from "../core/projects.js?v=90";
-import { openLinkPicker } from "./link-picker.js?v=90";
+import { app } from "./app.js?v=91";
+import { el, icon, dialog, toast } from "./dom.js?v=91";
+import { weekIdOf } from "../core/dates.js?v=91";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=91";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=91";
+import { isStruck } from "../core/rules.js?v=91";
+import * as A from "../core/actions.js?v=91";
+import { soleNoteProject } from "../core/projects.js?v=91";
+import { openLinkPicker } from "./link-picker.js?v=91";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)
@@ -82,11 +83,11 @@ function build(n) {
   const els = {};
   const panel = el("div", { class: "ne-panel", attrs: { role: "dialog", "aria-label": "메모" } });
 
-  // 상단: ⋯(크게 보기 · 메모 삭제) · 닫기
-  const more = el("button", { class: "ne-more", attrs: { type: "button", "aria-label": "메모 메뉴", "aria-haspopup": "menu" },
-    on: { click: () => moreMenu(more) } }, icon("i-dots"));
+  // 상단: 메모 삭제(빨간 휴지통, 확인 창을 거친다) · 크게 보기(화살표) · 닫기. 아이폰·아이패드 세로는 늘 전체 화면이라 화살표를 두지 않는다(CSS)
+  els.full = el("button", { class: "ne-more ne-full", attrs: { type: "button" }, on: { click: () => toggleFull() } });
+  const del = el("button", { class: "ne-more ne-del", attrs: { type: "button", title: "메모 삭제", "aria-label": "메모 삭제" }, on: { click: () => deleteNote() } }, icon("i-trash"));
   const close = el("button", { class: "tb sm ne-close", text: "닫기", attrs: { type: "button" }, on: { click: () => closeNoteEditor() } });
-  const top = el("div", { class: "ne-top" }, close, el("span", { class: "ne-sp" }), more);
+  const top = el("div", { class: "ne-top" }, close, el("span", { class: "ne-sp" }), del, els.full);
 
   // 날짜 머리: 12월 15일 화요일 · 회의 (눌러서 바꿈). 다른 주차면 "· 12월 3주차에 기록됩니다"
   els.date = el("button", { class: "ne-pick ne-date", attrs: { type: "button", "aria-haspopup": "menu" }, on: { click: () => pickDate() } });
@@ -148,6 +149,7 @@ function build(n) {
   if (window.visualViewport) { window.visualViewport.addEventListener("resize", fitViewport); window.visualViewport.addEventListener("scroll", fitViewport); }
   window.addEventListener("resize", fitViewport);
   paintHead();
+  paintFull();
   growTitle();
   grow();
   refreshNoteEditor();
@@ -182,16 +184,19 @@ async function pickKind() {
   cur.kind = v; paintHead(); write({ kind: v });
 }
 
-function moreMenu(btn) {
+/** 크게 보기 ↔ 패널로 보기. 폭이 바뀌면 줄바꿈도 달라지므로 제목·본문 높이를 다시 잰다. */
+function toggleFull() {
+  cur.panel.classList.toggle("full");
+  paintFull();
+  growTitle();
+  grow();
+}
+function paintFull() {
   const full = cur.panel.classList.contains("full");
-  const item = (text, fn, cls = "") => el("button", { class: "mi2" + cls, text, attrs: { type: "button", role: "menuitem" }, on: { click: () => { app.closeMenu(); fn(); } } });
-  const menu = el("div", { class: "rowmenu", attrs: { role: "menu", "aria-label": "메모 메뉴" } },
-    isSheet() ? null : item(full ? "패널로 보기" : "크게 보기", () => cur.panel.classList.toggle("full")),
-    item("메모 삭제", () => deleteNote(), " danger"));
-  const m = app.menuAt(btn, menu, 160);
-  // 오른쪽 끝 버튼이라 메뉴도 오른쪽에 맞춘다
-  const r = btn.getBoundingClientRect();
-  m.style.left = Math.max(8, r.right - m.offsetWidth) + "px";
+  const label = full ? "패널로 보기" : "크게 보기";
+  cur.els.full.replaceChildren(icon(full ? "i-shrink" : "i-expand"));
+  cur.els.full.title = label;
+  cur.els.full.setAttribute("aria-label", label);
 }
 
 function toggleMeta() {
@@ -266,7 +271,7 @@ export function refreshNoteEditor() {
   rel.textContent = "";
   rel.append(el("span", { class: "lab", text: "관련 업무" }));
   const chips = el("div", { class: "ne-chips" });
-  linked.forEach((t) => chips.append(taskChip(t)));
+  linked.forEach((t) => chips.append(withFlash(taskChip(t), t.id)));
   chips.append(el("button", { class: "link addlink", text: "+ 연결", attrs: { type: "button" }, on: { click: () => pickTasks() } }));
   rel.append(chips);
 
@@ -276,16 +281,46 @@ export function refreshNoteEditor() {
   if (follows.length) {
     fol.append(el("span", { class: "lab", text: "후속 업무" }));
     const list = el("div", { class: "ne-flist" });
-    follows.forEach((t) => list.append(el("button", { class: "ne-fitem", attrs: { type: "button", title: "업무 위치로 이동" }, on: { click: () => gotoTask(t) } },
-      app.struckText(t.title, t.id, t.status === "done"), app.statusBadge(t))));
+    follows.forEach((t) => list.append(withFlash(el("button", { class: "ne-fitem", attrs: { type: "button", title: "업무 위치로 이동" }, on: { click: () => gotoTask(t) } },
+      titleText(t, t.status === "done"), app.statusBadge(t)), t.id)));
     fol.append(list);
   }
 }
 
+/** 방금 연결·추가한 업무를 펼쳐 보이고 업무명에 형광펜을 한 번 긋는다(입력줄로 추가할 때와 같은 표시). */
+const FLASH_MS = 2200;
+function flashTasks(ids) {
+  if (!cur || !ids.length) return;
+  const flash = { ids: new Set(ids), at: Date.now() };
+  cur.flash = flash;
+  cur.metaOpen = true;
+  refreshNoteEditor();
+  cur.els.metaBox.querySelector(".flash")?.scrollIntoView({ block: "nearest" });
+  setTimeout(() => {
+    if (!cur || cur.flash !== flash) return;
+    cur.flash = null;
+    cur.els.metaBox.querySelectorAll(".flash").forEach((n) => n.classList.remove("flash"));
+  }, FLASH_MS);
+}
+/** 긋는 동안 목록이 다시 그려져도 처음부터 다시 긋지 않고 이어서 보인다. */
+function withFlash(node, id) {
+  if (cur.flash && cur.flash.ids.has(id)) {
+    node.classList.add("flash");
+    node.style.setProperty("--hl-at", `${cur.flash.at - Date.now()}ms`);
+  }
+  return node;
+}
+
+// 한 겹 더 감싸 글자를 인라인으로 둔다: 업무명이 두 줄로 꺾여도 형광펜·취소선이 줄마다 그어진다
+function titleText(t, struck) {
+  const s = app.struckText(t.title, t.id, struck);
+  s.classList.add("ne-tt");
+  return el("span", {}, s);
+}
 function taskChip(t) {
   const struck = t.type === "recurring" ? t.status === "stopped" : isStruck(t);
   return el("button", { class: "ne-chip", attrs: { type: "button", title: "업무 위치로 이동" }, on: { click: () => gotoTask(t) } },
-    el("span", { class: "ne-ck", text: app.TYPE_KO[t.type] }), app.struckText(t.title, t.id, struck));
+    el("span", { class: "ne-ck", text: app.TYPE_KO[t.type] }), titleText(t, struck));
 }
 
 function gotoTask(t) {
@@ -296,10 +331,11 @@ function gotoTask(t) {
 
 function pickTasks() {
   const n = persist();
+  const before = new Set(n.relatedTaskIds || []);
   openLinkPicker({ kind: "task", title: "관련 업무 연결", sub: n.title || autoNoteTitle(n, app.state.data.settings),
     isLinked: (id) => (n.relatedTaskIds || []).includes(id),
     toggle: (id) => { app.toggleLinkData(n, id); cur.lastWriteAt = n.updatedAt; },
-    onClose: () => { app.changed(); } });
+    onClose: () => { app.changed(); flashTasks((n.relatedTaskIds || []).filter((id) => !before.has(id))); } });
 }
 
 /** [후속 업무 추가]: 주간 업무 추가 창. 고른 본문 텍스트를 업무 내용에 미리 채운다. */
@@ -313,7 +349,13 @@ function openFollowUp(prefill) {
     extra: { sourceNoteId: n.id },
     projectId: soleNoteProject(app.state.data, n), // 관련 업무에 프로젝트가 하나면 미리 고른다(PROJECT-CONCEPT ①)
     focus: prefill ? "input[name=department]" : ".tf-title",
-    onDone: () => { toast("후속 업무를 추가했습니다"); if (cur) { cur.metaOpen = true; refreshNoteEditor(); cur.els.body.focus(); } },
+    onDone: (t) => {
+      toast("후속 업무를 추가했습니다");
+      if (!cur) return;
+      // 아이폰·아이패드 세로는 키보드가 표시한 자리를 가리지 않게 본문에 커서를 놓지 않는다
+      if (!isSheet()) cur.els.body.focus({ preventScroll: true });
+      if (t) flashTasks([t.id]);
+    },
   });
 }
 
@@ -439,6 +481,7 @@ function startResize(e) {
     window.removeEventListener("pointerup", up);
     const w = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--ne-w"), 10);
     if (w) localStorage.setItem(WIDTH_KEY, String(w));
+    if (cur) { growTitle(); grow(); } // 폭이 바뀌면 줄 수도 달라진다
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);

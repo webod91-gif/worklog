@@ -428,12 +428,16 @@ section.review .st{flex-wrap:wrap}
 .ne-panel.full .ne-resize{display:none}
 .ne-top{display:flex;align-items:center;gap:4px;flex:none;height:40px}
 .ne-top .ne-sp{flex:1}
-/* PC는 ⋯ · 닫기 순서로 오른쪽에, 아이폰은 닫기 왼쪽 · ⋯ 오른쪽 */
+/* PC는 삭제 · 크게 보기 · 닫기 순서로 오른쪽에(삭제는 닫기에서 먼 쪽), 아이폰은 닫기 왼쪽 · 삭제 오른쪽(늘 전체 화면이라 크게 보기 없음) */
 @media (min-width:1024px){.ne-top .ne-close{order:3}.ne-top .ne-more{order:2}}
+@media (max-width:1023px){.ne-top .ne-full{display:none}}
+@media (max-width:1023px){.ne-top{height:44px}.ne-top .ne-more{width:44px;height:44px}}
 .ne-top .ne-close{cursor:pointer}
 .ne-more{width:36px;height:36px;border:0;background:none;border-radius:8px;color:var(--memo-soft);display:grid;place-items:center;cursor:pointer}
-.ne-more svg{width:20px;height:20px;fill:currentColor}
+.ne-more svg{width:18px;height:18px}
+.ne-more.ne-del{color:var(--seal)}
 .ne-more:hover{background:rgba(0,0,0,.05)}
+.ne-more.ne-del:hover{background:var(--sb)}
 .ne-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative}
 .ne-page{display:flex;flex-direction:column;min-height:100%;padding:14px 32px 24px}
 .ne-day{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:14px;color:var(--memo-soft);margin-bottom:8px}
@@ -461,6 +465,9 @@ section.review .st{flex-wrap:wrap}
 .ne-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ne-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:0;background:var(--sheet);border-radius:999px;padding:5px 12px 5px 6px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
 .ne-chip:hover{background:var(--select)}
+.ne-metabox .ne-chip.flash{border-radius:999px}
+.ne-metabox .ne-fitem.flash{border-radius:8px}
+.ne-chips .addlink{margin:0;padding:5px 6px;font-size:13px;line-height:inherit}
 .ne-ck{font-size:12px;background:var(--hover);color:var(--pencil);border-radius:999px;padding:1px 7px;flex:none}
 .ne-flist{display:flex;flex-direction:column;gap:2px}
 .ne-fitem{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;border-radius:8px;padding:6px 8px;margin:0 -8px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
@@ -1153,12 +1160,11 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .mark{background:linear-gradient(transparent 20%,var(--marker) 20%,var(--marker) 88%,transparent 88%);color:inherit;padding:0 1px;border-radius:2px}
 /* 검색 결과로 이동한 행: 상자 전체를 칠하지 않고 업무명에 형광펜을 한 번 긋는다 */
 .flash{animation:none;border-radius:0}
-.flash :is(.rt,.nt-t){background:linear-gradient(transparent 20%,var(--marker) 20%,var(--marker) 88%,transparent 88%) no-repeat 0 0/100% 100%;
-  -webkit-box-decoration-break:clone;box-decoration-break:clone;animation:hlswipe 1.8s ease forwards}
+.flash :is(.rt,.nt-t),.ne-metabox .flash .ne-tt{background:linear-gradient(transparent 20%,var(--marker) 20%,var(--marker) 88%,transparent 88%) no-repeat 0 0/100% 100%;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;animation:hlswipe 1.8s ease var(--hl-at,0s) forwards}
 @keyframes hlswipe{0%{background-size:0 100%}15%,70%{background-size:100% 100%;opacity:1}100%{background-size:100% 100%}}
-@media (prefers-reduced-motion:reduce){.flash :is(.rt,.nt-t){animation:none}.flash{outline:none}}
+@media (prefers-reduced-motion:reduce){.flash :is(.rt,.nt-t),.ne-metabox .flash .ne-tt{animation:none}.flash{outline:none}}
 
-/* 메모 편집기: [크게 보기]는 조용하게, [닫기]가 기본 동작 */
 
 /* 안내 띠: 내용 카드처럼 보이지 않게 얇은 띠로 */
 .banner{background:var(--select);border:0;border-radius:10px;padding:6px 8px 6px 14px;font-size:14px;color:var(--ink);min-height:44px;box-sizing:border-box}

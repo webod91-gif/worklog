@@ -1,42 +1,42 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=90";
+import { SAMPLE_DATA } from "./sample-data.js?v=91";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt, diffDays,
-} from "./core/dates.js?v=90";
+} from "./core/dates.js?v=91";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev, nextCycleWeek,
-} from "./core/rules.js?v=90";
-import { search } from "./core/search.js?v=90";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=90";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=90";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=90";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=90";
-import { illust } from "./ui/illust.js?v=90";
-import * as C from "./controller.js?v=90";
-import { app } from "./ui/app.js?v=90";
-import { renderReview, startNewWeek } from "./ui/review.js?v=90";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=90";
-import { openHistory } from "./ui/history.js?v=90";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=90";
-import { renderSearch } from "./ui/search-view.js?v=90";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=90";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=90";
-import { openLinkPicker } from "./ui/link-picker.js?v=90";
-import { openGuide } from "./ui/guide.js?v=90";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=90";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=90";
-import { renderReportView } from "./ui/report-view.js?v=90";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=90";
-import { readLeaves, leaveOn } from "./core/leave.js?v=90";
-import { todayAgenda } from "./core/today.js?v=90";
-import * as A from "./core/actions.js?v=90";
-import { normDate as normDateCore } from "./core/dates.js?v=90";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=90";
-import { CHANNEL, lsKey } from "./config.js?v=90";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=90";
-import { modulesSettingsCard } from "./ui/modules-view.js?v=90";
-import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=90";
+} from "./core/rules.js?v=91";
+import { search } from "./core/search.js?v=91";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=91";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=91";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=91";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=91";
+import { illust } from "./ui/illust.js?v=91";
+import * as C from "./controller.js?v=91";
+import { app } from "./ui/app.js?v=91";
+import { renderReview, startNewWeek } from "./ui/review.js?v=91";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=91";
+import { openHistory } from "./ui/history.js?v=91";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=91";
+import { renderSearch } from "./ui/search-view.js?v=91";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=91";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=91";
+import { openLinkPicker } from "./ui/link-picker.js?v=91";
+import { openGuide } from "./ui/guide.js?v=91";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=91";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=91";
+import { renderReportView } from "./ui/report-view.js?v=91";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=91";
+import { readLeaves, leaveOn } from "./core/leave.js?v=91";
+import { todayAgenda } from "./core/today.js?v=91";
+import * as A from "./core/actions.js?v=91";
+import { normDate as normDateCore } from "./core/dates.js?v=91";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=91";
+import { CHANNEL, lsKey } from "./config.js?v=91";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=91";
+import { modulesSettingsCard } from "./ui/modules-view.js?v=91";
+import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=91";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1635,7 +1635,7 @@ function openFormSheet(type, task, opts = {}) {
     if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true });
   };
   const onEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-  const form = buildForm(type, task, close, { ...opts, onDone: () => { close(); if (opts.onDone) opts.onDone(); } });
+  const form = buildForm(type, task, close, { ...opts, onDone: (t) => { close(); if (opts.onDone) opts.onDone(t); } });
   const heading = opts.heading || `${FORM_NAME[type]} ${task ? "편집" : "추가"}`;
   const box = el("div", { class: "dlg fsheet", attrs: { role: "dialog", "aria-modal": "true", "aria-label": heading } },
     el("div", { class: "fs-hd" },
@@ -1651,7 +1651,7 @@ function openFormSheet(type, task, opts = {}) {
   if (!task) (opts.focus ? form.querySelector(opts.focus) : form.querySelector(".tf-title"))?.focus();
   return close;
 }
-// opts: { prefill: { title }, extra: 새 업무에 더할 값(예: sourceNoteId), onDone: 저장 후 호출 }
+// opts: { prefill: { title }, extra: 새 업무에 더할 값(예: sourceNoteId), onDone: 저장 후 호출(새로 만든 업무를 넘긴다) }
 function buildForm(type, task, onCancel, opts = {}) {
   const isEdit = !!task;
   const pre = opts.prefill || {};
@@ -1780,6 +1780,7 @@ function applyEdit(type, task, form) {
 }
 function submitForm(type, task, form, opts = {}) {
   const f = form.elements;
+  let created = null;
   if (task && type !== "note") applyEdit(type, task, form);
   else if (task) A.updateNote(task, { kind: f.kind.value, date: normDate(f.date.value) || task.date, title: f.title.value.trim(), body: f.body.value });
   else if (type === "note") A.createNote(state.data, { date: normDate(f.date.value) || defaultNoteDate(), kind: f.kind.value, title: f.title.value, body: f.body.value }, actx());
@@ -1789,12 +1790,12 @@ function submitForm(type, task, form, opts = {}) {
     if (type === "recurring") Object.assign(v, { cycle: f.cycle.value, monthlyWeek: f.monthlyWeek.value, weekday: f.weekday.value, startDate: normDate(f.startDate.value) });
     if (type === "adhoc") Object.assign(v, { department: f.department.value, dueDate: normDate(f.dueDate.value), dueTime: f.dueTime ? f.dueTime.value || null : null });
     if (f.projectId && f.projectId.value) v.projectId = f.projectId.value;
-    createTask(type, v, opts.extra || {});
+    created = createTask(type, v, opts.extra || {});
   }
   state.editingId = null;
   form.remove();
   render();
-  if (opts.onDone) opts.onDone();
+  if (opts.onDone) opts.onDone(created);
 }
 
 // ── 메모 연결 (업무↔메모, note.relatedTaskIds 한 곳에 저장. 4.5) ──
@@ -2811,7 +2812,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=90");
+  const m = await import("./ui/note-editor.js?v=91");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

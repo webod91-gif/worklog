@@ -1054,12 +1054,16 @@ body:has(.upbar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 .td-hd h2{margin:0;font-size:18px;font-weight:600}
 .td-hd .sm{font-size:13px;color:var(--pencil)}
 .td-list{list-style:none;margin:0;padding:0}
-.td-it{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--rule)}
+.td-it{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--rule)}
 .td-it:first-child{border-top:0}
-.td-it .bx{flex:none}
+.td-it .bx,.td-it .tog{flex:none;position:relative;z-index:1}
+.td-it .bx::before,.td-it .tog::before{content:"";position:absolute;inset:-11px} /* 누르는 자리는 44px */
+.td-nomark{flex:none;width:22px}
+.td-go::after{content:"";position:absolute;inset:0} /* 체크칸 말고는 줄 어디를 눌러도 상세 보기 */
 .td-go{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);text-align:left;padding:10px 0;cursor:pointer;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.td-tag{flex:none;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
+.td-tag{flex:none;min-width:78px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px}
+.td-tag.now{background:var(--select);color:var(--fp-t)}
 .td-tag.ct{background:var(--cb);color:var(--ct)}
 .td-tag.seal{background:var(--sb);color:var(--seal)}
 .td-tag.lt{background:var(--paper);color:var(--pencil)}
@@ -1272,6 +1276,14 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
   .td-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
   .td-it:nth-child(2){border-top:0}
 }
+/* 아이폰: 업무명이 잘리지 않게 두 줄 — 윗줄 업무명, 아랫줄 꼬리표와 주기·부서 */
+@container wk (max-width:600px){
+  .td-it{display:grid;grid-template-columns:22px auto minmax(0,1fr);column-gap:12px;row-gap:4px;padding:9px 0}
+  .td-it > :first-child{grid-row:1/3}
+  .td-go{grid-area:1/2/2/4;padding:0}
+  .td-tag{grid-area:2/2;min-width:72px;padding:2px 9px}
+  .td-sub{grid-area:2/3;max-width:none;margin-left:-4px}
+}
 
 /* 보고서 */
 .rp-card{padding:20px 24px 22px}
@@ -1305,14 +1317,18 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 .qa-plus{position:relative;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fp);color:var(--on-fp);flex:none;cursor:pointer}
 .qa-plus::after{content:"";position:absolute;inset:-7px} /* 누르는 자리는 44px */
 /* 펼치면 시계 방향으로 돌아 X, 접으면 되돌아와 + */
-.qa-plus .i{transition:transform .28s cubic-bezier(.3,.7,.3,1)}.qadd.open .qa-plus .i{transform:rotate(135deg)}
-@media (prefers-reduced-motion:reduce){.qa-plus .i{transition:none}}
+/* 아래 칸도 같은 시간·같은 빠르기로 펼쳐진다. 앞뒤가 같은 곡선이라 접힐 때는 그대로 거꾸로 움직인다 */
+.qadd{--qa-t:.45s cubic-bezier(.45,0,.55,1)}
+.qa-plus .i{transition:transform var(--qa-t)}.qadd.open .qa-plus .i{transform:rotate(135deg)}
+.qa-fold{display:grid;grid-template:0fr/minmax(0,1fr);opacity:0;visibility:hidden;transition:grid-template-rows var(--qa-t),opacity var(--qa-t),visibility var(--qa-t)}
+.qadd.open .qa-fold{grid-template-rows:1fr;opacity:1;visibility:visible}
+.qa-fold > div{min-height:0;overflow:hidden;margin:0 -4px;padding:0 4px} /* 좌우 4px: 입력칸 포커스 테두리가 잘리지 않게 */
+@media (prefers-reduced-motion:reduce){.qa-plus .i,.qa-fold{transition:none}}
 .qa-plus .i{width:18px;height:18px;stroke-width:2.2}
 .qa-title::placeholder{color:var(--ink);opacity:.62}
 .qa-title{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;font:inherit;font-size:var(--t-body);color:var(--ink);outline:none}
 .qa-go{flex:none;padding:0 18px}
-.qa-more{display:none;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--rule);margin:6px 12px 0 0;padding:12px 0 8px}
-.qadd.open .qa-more{display:flex}
+.qa-more{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--rule);margin:6px 12px 0 0;padding:12px 0 8px}
 /* 입력줄 글씨는 목록 본문과 같은 15px(묶음 버튼 14px), 칸 높이 40px */
 .qa-more .fsegs .seg{display:flex;align-items:center;justify-content:center;padding:5px 12px;line-height:22px;font-size:14px}
 .qa-f{display:flex;align-items:center;min-width:0}.qa-f[hidden]{display:none}
@@ -1324,8 +1340,8 @@ body.dp-open .fab,body.ne-open .fab,body.nav-open .fab,body.onboard .fab{display
 .qa-time.empty{color:var(--pencil)}
 .qa-row{display:flex;align-items:center;gap:8px}
 .qa-lbl{flex:none;min-width:46px;font-size:var(--t-meta);color:var(--pencil)}
-.qa-chips{display:none;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
-.qadd.open .qa-chips:not([hidden]){display:flex}
+.qa-chips{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 12px 10px 0}
+.qa-chips[hidden]{display:none}
 .qa-chl{font-size:var(--t-meta);color:var(--pencil);margin-right:6px}
 .qa-chips .sumchip{margin:0;padding:4px 8px}
 .listpage .qadd{margin:12px 0 4px}

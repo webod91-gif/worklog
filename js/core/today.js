@@ -1,11 +1,11 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=88";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=88";
-import { dueSortKey } from "./due.js?v=88";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=88";
-import { scoped } from "./modules.js?v=88";
-import { staleProjects } from "./projects.js?v=88";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=89";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=89";
+import { dueSortKey } from "./due.js?v=89";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=89";
+import { scoped } from "./modules.js?v=89";
+import { staleProjects } from "./projects.js?v=89";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 

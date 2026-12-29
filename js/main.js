@@ -1,42 +1,42 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=88";
+import { SAMPLE_DATA } from "./sample-data.js?v=89";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt, diffDays,
-} from "./core/dates.js?v=88";
+} from "./core/dates.js?v=89";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev, nextCycleWeek,
-} from "./core/rules.js?v=88";
-import { search } from "./core/search.js?v=88";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=88";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=88";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=88";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=88";
-import { illust } from "./ui/illust.js?v=88";
-import * as C from "./controller.js?v=88";
-import { app } from "./ui/app.js?v=88";
-import { renderReview, startNewWeek } from "./ui/review.js?v=88";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=88";
-import { openHistory } from "./ui/history.js?v=88";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=88";
-import { renderSearch } from "./ui/search-view.js?v=88";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=88";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=88";
-import { openLinkPicker } from "./ui/link-picker.js?v=88";
-import { openGuide } from "./ui/guide.js?v=88";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=88";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=88";
-import { renderReportView } from "./ui/report-view.js?v=88";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=88";
-import { readLeaves, leaveOn } from "./core/leave.js?v=88";
-import { todayAgenda } from "./core/today.js?v=88";
-import * as A from "./core/actions.js?v=88";
-import { normDate as normDateCore } from "./core/dates.js?v=88";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=88";
-import { CHANNEL, lsKey } from "./config.js?v=88";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=88";
-import { modulesSettingsCard } from "./ui/modules-view.js?v=88";
-import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=88";
+} from "./core/rules.js?v=89";
+import { search } from "./core/search.js?v=89";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=89";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=89";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=89";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=89";
+import { illust } from "./ui/illust.js?v=89";
+import * as C from "./controller.js?v=89";
+import { app } from "./ui/app.js?v=89";
+import { renderReview, startNewWeek } from "./ui/review.js?v=89";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=89";
+import { openHistory } from "./ui/history.js?v=89";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=89";
+import { renderSearch } from "./ui/search-view.js?v=89";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=89";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=89";
+import { openLinkPicker } from "./ui/link-picker.js?v=89";
+import { openGuide } from "./ui/guide.js?v=89";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=89";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=89";
+import { renderReportView } from "./ui/report-view.js?v=89";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=89";
+import { readLeaves, leaveOn } from "./core/leave.js?v=89";
+import { todayAgenda } from "./core/today.js?v=89";
+import * as A from "./core/actions.js?v=89";
+import { normDate as normDateCore } from "./core/dates.js?v=89";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=89";
+import { CHANNEL, lsKey } from "./config.js?v=89";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=89";
+import { modulesSettingsCard } from "./ui/modules-view.js?v=89";
+import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=89";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -1453,7 +1453,8 @@ function buildAddBar() {
     wrap("project", target),
     wrap("recurring", cycle), labeled("recurring", "몇째 주", mweek), labeled("recurring", "요일", wday),
     noteKindsShown(state.data) ? wrap("note", kind) : null, wrap("note", ndate));
-  form.append(el("div", { class: "qa-main" }, plus, title, addBtn), more, chips);
+  form.append(el("div", { class: "qa-main" }, plus, title, addBtn),
+    el("div", { class: "qa-fold" }, el("div", {}, more, chips))); // 높이를 접었다 폈다 하려고 한 겹 감싼다
 
   let type = "adhoc";
   const api = { el: form, title };
@@ -2374,56 +2375,40 @@ function renderToday() {
   }
   const items = [];
   const go = (t, text) => el("button", { class: "td-go", text, attrs: { type: "button" }, on: { click: () => openDetail(t.id) } });
-  ag.recurringDaily.forEach((t) => {
-    items.push(el("li", { class: "td-it" },
-      el("button", { class: "bx", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDaily(t, dk) } }),
-      go(t, t.title), el("span", { class: "td-sub", text: "매일" })));
-  });
+  // 모든 줄이 같은 순서(1.21.4): [체크] [꼬리표] 업무명 … 주기·부서. 네모 = 반복 업무 수행, 동그라미 = 주간 업무 완료(아래 섹션과 같은 모양)
+  const row = (t, mark, tag, cls, sub) => items.push(el("li", { class: "td-it" },
+    mark || el("span", { class: "td-nomark", attrs: { "aria-hidden": "true" } }), // 지금 체크할 수 없는 줄도 자리는 맞춘다
+    el("span", { class: "td-tag " + cls, text: tag }), go(t, t.title), sub ? el("span", { class: "td-sub", text: sub }) : null));
+  const check = (t) => el("button", { class: "bx", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" },
+    on: { click: () => (t.cycle === "daily" ? toggleDaily : toggleDoneDay)(t, dk) } });
+  const checkOnce = (t) => (t.cycle === "daily" ? null : check(t)); // 매일 업무는 '오늘 예정' 줄에서 체크한다
+  const endOf = (t) => state.data.entries[entryKey(t.id, ag.weekId)].endDate;
+  ag.recurringDaily.forEach((t) => row(t, check(t), "오늘 예정", "now", cycleLabel(t)));
   // 매주·격주·매월 업무 중 수행 요일을 오늘로 정해 두고 이번 주에 아직 안 한 것
-  ag.recurringToday.forEach((t) => {
-    items.push(el("li", { class: "td-it" },
-      el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }),
-      go(t, t.title), el("span", { class: "td-sub", text: cycleLabel(t) })));
-  });
+  ag.recurringToday.forEach((t) => row(t, check(t), "오늘 예정", "now", cycleLabel(t)));
   // 종료 예정일이 오늘이거나 지났는데 아직 안 한 반복 업무(수행 요일이 지나 미룬 업무). 체크하면 오늘 수행으로(1.15.2)
   ag.recurringEnd.forEach((t) => {
-    const end = state.data.entries[entryKey(t.id, ag.weekId)].endDate;
-    const st = dueStatus(end, state.today);
-    items.push(el("li", { class: "td-it" },
-      t.cycle === "daily" ? null : el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }),
-      go(t, t.title),
-      el("span", { class: "td-tag " + (end < state.today ? "seal" : "ct"), text: end < state.today ? (st ? st.label : "마감 초과") : "오늘 마감" })));
+    const end = endOf(t), st = dueStatus(end, state.today), late = end < state.today;
+    row(t, checkOnce(t), late ? (st ? st.label : "마감 초과") : "오늘 마감", late ? "seal" : "ct", cycleLabel(t));
   });
   const over = ag.overdueAll;
   // 회신 대기여도 마감이 왔으면 마감 꼬리표 그대로, 옆에 '회신 대기'를 붙인다(v4.14)
-  const adhocItem = (t, tag, cls) => el("li", { class: "td-it" }, el("span", { class: "td-tag " + cls, text: tag }), go(t, t.title),
-    t.department || t.status === "waiting" ? el("span", { class: "td-sub", text: [t.status === "waiting" && "회신 대기", t.department].filter(Boolean).join(" · ") }) : null);
+  const adhocItem = (t, tag, cls) => row(t, toggle(t, false), tag, cls, [t.status === "waiting" && "회신 대기", t.department].filter(Boolean).join(" · "));
   // 마감 시간이 있으면 "15:00 마감", 지났으면 "시간 초과"(v4.14)
   const nm = nowMin();
   ag.dueTodayAll.forEach((t) => {
     const late = t.dueTime && timeMin(t.dueTime) != null && nm >= timeMin(t.dueTime);
-    items.push(adhocItem(t, late ? "시간 초과" : t.dueTime ? `${t.dueTime} 마감` : "오늘 마감", late ? "seal" : "ct"));
+    adhocItem(t, late ? "시간 초과" : t.dueTime ? `${t.dueTime} 마감` : "오늘 마감", late ? "seal" : "ct");
   });
-  over.slice(0, 3).forEach((t) => items.push(adhocItem(t, "마감 초과", "seal")));
+  over.slice(0, 3).forEach((t) => adhocItem(t, "마감 초과", "seal"));
   // 다음 근무일 마감 미리 보기: 내일(금요일엔 월요일) 종료 예정인 반복 업무(1.17.2), 마감인 주간 업무(1.17.1)
   const dayWord = (d) => (diffDays(state.today, d) === 1 ? "내일" : "월요일");
-  ag.recurringNext.forEach((t) => {
-    items.push(el("li", { class: "td-it" },
-      t.cycle === "daily" ? null : el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }),
-      go(t, t.title),
-      el("span", { class: "td-tag lt", text: `${dayWord(state.data.entries[entryKey(t.id, ag.weekId)].endDate)} 마감` })));
-  });
+  ag.recurringNext.forEach((t) => row(t, checkOnce(t), `${dayWord(endOf(t))} 마감`, "lt", cycleLabel(t)));
   // 수행 요일이 내일(금요일엔 월요일)인 반복 업무(1.18.1). 이번 주 안이면 체크칸(누르면 오늘 수행)
-  ag.recurringNextPlan.forEach((t) => {
-    items.push(el("li", { class: "td-it" },
-      ag.nextSameWeek ? el("button", { class: "bx lt", attrs: { type: "button", "aria-label": `${t.title} 오늘 수행`, "aria-pressed": "false" }, on: { click: () => toggleDoneDay(t, dk) } }) : null,
-      go(t, t.title),
-      el("span", { class: "td-sub", text: cycleLabel(t) }),
-      el("span", { class: "td-tag lt", text: ag.nextSameWeek ? "내일 예정" : "월요일 예정" })));
-  });
+  ag.recurringNextPlan.forEach((t) => row(t, ag.nextSameWeek ? check(t) : null, ag.nextSameWeek ? "내일 예정" : "월요일 예정", "lt", cycleLabel(t)));
   ag.dueNextAll.forEach((t) => {
     const day = dayWord(t.dueDate);
-    items.push(adhocItem(t, t.dueTime ? `${day} ${t.dueTime}` : `${day} 마감`, "lt"));
+    adhocItem(t, t.dueTime ? `${day} ${t.dueTime}` : `${day} 마감`, "lt");
   });
   const mgr = managerLine(ag); // 업무 매니저 한 줄 (18장). 말투 '끔'이면 없음
   const box = el("section", { class: "today-sum", attrs: { "aria-label": "오늘 할 일" } },
@@ -2798,7 +2783,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=88");
+  const m = await import("./ui/note-editor.js?v=89");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

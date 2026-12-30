@@ -43,10 +43,10 @@ globalThis.fetch = async (url, opts = {}) => {
   return res({ id, version: f.version, trashed: false });
 };
 
-const auth = await import("../js/storage/auth.js?v=92");
-const { DriveAdapter } = await import("../js/storage/gdrive.js?v=92");
-const { SyncEngine } = await import("../js/storage/sync.js?v=92");
-const { emptyData } = await import("../js/core/schema.js?v=92");
+const auth = await import("../js/storage/auth.js?v=93");
+const { DriveAdapter } = await import("../js/storage/gdrive.js?v=93");
+const { SyncEngine } = await import("../js/storage/sync.js?v=93");
+const { emptyData } = await import("../js/core/schema.js?v=93");
 
 function fakeCache() {
   const s = { data: null, meta: {} };

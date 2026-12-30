@@ -1,11 +1,11 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=92";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=92";
-import { dueSortKey } from "./due.js?v=92";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=92";
-import { scoped } from "./modules.js?v=92";
-import { staleProjects } from "./projects.js?v=92";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=93";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=93";
+import { dueSortKey } from "./due.js?v=93";
+import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=93";
+import { scoped } from "./modules.js?v=93";
+import { staleProjects } from "./projects.js?v=93";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
@@ -20,9 +20,13 @@ export function fridayOf(day) {
   return addDays(weekIdOf(day), 4);
 }
 
+/** 이번 주 종료 예정일을 그날보다 뒤로 정했는지 — 수행 요일보다 종료 예정일이 우선한다(1.21.8). */
+const postponed = (e, day) => !!e.endDate && e.endDate > day;
+
 /**
  * 오늘 기준 묶음.
  * - recurringDaily / recurringToday: 오늘 체크할 매일 업무, 수행 요일을 오늘로 정해 두고 이번 주 아직 안 한 업무
+ *   (이번 주 종료 예정일을 오늘보다 뒤로 정했으면 미룬 것이므로 뺀다, 1.21.8)
  * - recurringEnd: 이번 주 종료 예정일이 오늘이거나 지났는데 아직 안 한 반복 업무(위 두 묶음에 이미 있으면 뺀다).
  *   종료 예정일 이른 순. 휴가일은 수행 대상에서 뺀다(doneExceptLeave). 수행 요일을 정해 둔 날이 지나 종료 예정일로 미룬 업무를 놓치지 않게(1.15.2)
  * - recurringNext: 이번 주 종료 예정일이 다음 근무일(금요일이면 월요일)인데 아직 안 한 반복 업무 — '오늘' 목록 내일 미리 보기(1.17.2)
@@ -53,7 +57,7 @@ export function todayAgenda(data, today) {
 
   const rec = weekend ? [] : visible("recurring");
   const recurringDaily = rec.filter((t) => t.cycle === "daily" && !(entryOf(t.id).checks || {})[dk]);
-  const recurringToday = rec.filter((t) => t.cycle !== "daily" && t.weekday === dk && !entryOf(t.id).doneDay);
+  const recurringToday = rec.filter((t) => t.cycle !== "daily" && t.weekday === dk && !entryOf(t.id).doneDay && !postponed(entryOf(t.id), today));
   const leaves = readLeaves(data.settings);
   const listed = new Set([...recurringDaily, ...recurringToday].map((t) => t.id));
   const recurringEnd = rec.filter((t) => {
@@ -74,7 +78,7 @@ export function todayAgenda(data, today) {
     if (t.type !== "recurring" || t.deleted || t.cycle === "daily" || t.weekday !== nextDk || nextShown.has(t.id)) return false;
     if (!isVisible(t, nextWk)) return false;
     const e = data.entries[entryKey(t.id, nextWk)];
-    return !(e && !e.deleted && e.doneDay);
+    return !(e && !e.deleted && (e.doneDay || postponed(e, nextDay)));
   });
 
   const open = visible("adhoc").filter((t) => t.status !== "done" && t.dueDate);

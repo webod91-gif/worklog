@@ -89,7 +89,7 @@ test("금요일에는 다음 주 월요일 마감을 미리 보여 준다(토요
 });
 
 // 내일 종료 예정 반복 업무 미리 보기 (1.17.2)
-test("종료 예정일이 내일인데 안 한 반복 업무가 recurringNext에 나온다(이미 했거나 오늘 목록에 있으면 빼고)", () => {
+test("종료 예정일이 내일인데 안 한 반복 업무가 recurringNext에 나온다(이미 했으면 빼고, 수행 요일이 오늘이어도 미룬 것으로 본다)", () => {
   const d = data([rec("next", "weekly", "mon"), rec("done", "weekly", "mon"), rec("todayW", "weekly", "thu"), rec("later", "biweekly", "tue")], {
     [`next|${W}`]: entry("next", { endDate: "2026-12-18" }),
     [`done|${W}`]: entry("done", { endDate: "2026-12-18", doneDay: "wed" }),
@@ -97,8 +97,23 @@ test("종료 예정일이 내일인데 안 한 반복 업무가 recurringNext에
     [`later|${W}`]: entry("later", { endDate: "2026-12-21" }),
   });
   const ag = todayAgenda(d, THU);
-  assert.deepEqual(ag.recurringNext.map((x) => x.id), ["next"]);
-  assert.deepEqual(ag.recurringToday.map((x) => x.id), ["todayW"]);
+  assert.deepEqual(ag.recurringNext.map((x) => x.id), ["next", "todayW"]);
+  assert.deepEqual(ag.recurringToday, []);
+});
+
+// 종료 예정일로 미룬 업무 (1.21.8)
+test("수행 요일이 오늘이어도 종료 예정일을 더 뒤로 정했으면 '오늘 예정'이 아니고, 그날이 되면 나온다", () => {
+  const WED = "2026-12-16", FRI = "2026-12-18";
+  const d = data([rec("w", "weekly", "wed")], { [`w|${W}`]: entry("w", { endDate: FRI }) });
+  const wed = todayAgenda(d, WED);
+  assert.deepEqual([wed.recurringToday, wed.recurringEnd, wed.recurringNext], [[], [], []]);
+  assert.deepEqual(todayAgenda(d, THU).recurringNext.map((x) => x.id), ["w"]);
+  assert.deepEqual(todayAgenda(d, FRI).recurringEnd.map((x) => x.id), ["w"]);
+});
+
+test("수행 요일이 내일인 업무도 종료 예정일을 더 뒤로 정했으면 '내일 예정'에 넣지 않는다", () => {
+  const d = data([rec("w", "weekly", "wed")], { [`w|${W}`]: entry("w", { endDate: "2026-12-18" }) });
+  assert.deepEqual(todayAgenda(d, "2026-12-15").recurringNextPlan, []);
 });
 
 test("금요일에는 종료 예정일이 다음 주 월요일인 반복 업무를 미리 보여 준다", () => {

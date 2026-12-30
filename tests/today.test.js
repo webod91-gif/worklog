@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { todayAgenda } from "../js/core/today.js";
 import { managerSays, managerPrefs } from "../js/core/manager.js";
+import * as A from "../js/core/actions.js";
+import { missedPrev } from "../js/core/rules.js";
+import { buildReport } from "../js/core/report.js";
 
 const W = "2026-12-14"; // 월요일
 const THU = "2026-12-17";
@@ -139,4 +142,42 @@ test("금요일에는 다음 주 월요일 수행 업무 중 다음 주 주기�
   const ag = todayAgenda(d, "2026-12-18");
   assert.deepEqual(ag.recurringNextPlan.map((x) => x.id), ["wk"]);
   assert.equal(ag.nextSameWeek, false);
+});
+
+// 지난주에서 미룬 반복 업무 (1.21.9)
+test("다음 주로 미룬 업무: 하루 전 미리 보기, 그날 오늘 목록, 지나면 그 주 동안 남는다", () => {
+  const d = data([rec("w", "weekly", "fri")], { [`w|${W}`]: entry("w", { endDate: "2026-12-22" }) });
+  const ids = (l) => l.map((c) => `${c.task.id}|${c.weekId}`);
+  const mon = todayAgenda(d, "2026-12-21");
+  assert.deepEqual([ids(mon.recurringCarry), ids(mon.recurringCarryNext)], [[], [`w|${W}`]]);
+  assert.deepEqual(ids(todayAgenda(d, "2026-12-22").recurringCarry), [`w|${W}`]);
+  assert.deepEqual(ids(todayAgenda(d, "2026-12-23").recurringCarry), [`w|${W}`]);
+  assert.deepEqual(todayAgenda(d, "2026-12-28").recurringCarry, []);
+});
+
+test("미룬 업무: 이미 했거나 매일·중단·삭제한 업무는 빼고, 이번 주 몫은 따로 남는다", () => {
+  const MON = "2026-12-21", end = { endDate: MON };
+  const d = data([rec("ok", "weekly", "mon"), rec("done", "weekly"), rec("day", "daily"), { ...rec("stop", "weekly"), status: "stopped" }, { ...rec("del", "weekly"), deleted: true }], {
+    [`ok|${W}`]: entry("ok", end), [`done|${W}`]: entry("done", { ...end, doneDay: "wed" }), [`day|${W}`]: entry("day", end),
+    [`stop|${W}`]: entry("stop", end), [`del|${W}`]: entry("del", end),
+  });
+  const ag = todayAgenda(d, MON);
+  assert.deepEqual(ag.recurringCarry.map((c) => c.task.id), ["ok"]);
+  assert.deepEqual(ag.recurringToday.map((t) => t.id), ["ok"]);
+});
+
+test("미룬 업무를 체크하면 미룬 주차에 실제 날짜로 남고, 되돌리거나 요일을 바꾸면 날짜가 지워진다", () => {
+  const MON = "2026-12-21", ctx = { today: MON, now: "2026-12-21T01:00:00.000Z" };
+  const t = rec("w", "weekly", "fri");
+  const d = { ...data([t], { [`w|${W}`]: entry("w", { endDate: MON }) }), weeks: [W, MON] };
+  const e = A.completeCarried(d, "w", W, ctx);
+  assert.equal(e.doneDate, MON);
+  assert.equal(d.entries[`w|${MON}`], undefined);
+  assert.deepEqual(todayAgenda(d, MON).recurringCarry, []);
+  assert.equal(missedPrev(t, d, MON), false);
+  assert.match(buildReport(d, W), /w \[매주\] 완료 \(월 12\/21\)/);
+  A.undoCarried(d, "w", W, ctx);
+  assert.equal(todayAgenda(d, MON).recurringCarry.length, 1);
+  A.completeCarried(d, "w", W, ctx);
+  assert.equal("doneDate" in A.toggleCheck(d, t, W, "thu", ctx), false);
 });

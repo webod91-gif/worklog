@@ -1,6 +1,6 @@
 // 스키마 버전·마이그레이션 (순수 함수). CLAUDE.md 9장·17.4장.
 
-import { isNoteKindValue } from "./modules.js?v=93";
+import { isNoteKindValue } from "./modules.js?v=94";
 
 export const CURRENT_SCHEMA_VERSION = 4;
 
@@ -112,6 +112,7 @@ export function validateBackup(raw) {
     ensure(key(e.taskId) && date(e.weekId) && k === e.taskId + "|" + e.weekId, "주차 기록 ID");
     ensure(["comment","progress","nextPlan"].every(k => textOrEmpty(e[k])), "주차 기록 텍스트");
     if(e.checks !== undefined) ensure(record(e.checks) && Object.values(e.checks).every(x => typeof x === "boolean"), "반복 체크");
+    ensure(e.doneDate == null || date(e.doneDate), "반복 수행 날짜");
   }
   for(const [k,n] of Object.entries(d.notes)) {
     ensure(key(n.id) && k === n.id && date(n.weekId) && date(n.date), "메모 ID·날짜");

@@ -5,11 +5,11 @@
 //
 // ctx: { now: ISO 시각, weekId: 보고 있던 주차, today: "YYYY-MM-DD" } — 필요한 것만 넘긴다.
 
-import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=93";
-import { parseQuickAdd } from "./due.js?v=93";
-import { readLeaves } from "./leave.js?v=93";
-import { parseLooseDate } from "./dates.js?v=93";
-import { MODULES, normalizeNoteKinds } from "./modules.js?v=93";
+import { applyStatus, recordDueChange, entryKey } from "./rules.js?v=94";
+import { parseQuickAdd } from "./due.js?v=94";
+import { readLeaves } from "./leave.js?v=94";
+import { parseLooseDate } from "./dates.js?v=94";
+import { MODULES, normalizeNoteKinds } from "./modules.js?v=94";
 
 const iso = (ctx) => (ctx && ctx.now) || new Date().toISOString();
 const newId = (ctx) => (ctx && ctx.id) || crypto.randomUUID();
@@ -199,8 +199,22 @@ export function toggleCheck(data, task, weekId, dayKey, ctx = {}) {
   if (task.cycle === "daily") {
     e.checks = { mon: false, tue: false, wed: false, thu: false, fri: false, ...(e.checks || {}) };
     e.checks[dayKey] = !e.checks[dayKey];
-  } else e.doneDay = e.doneDay === dayKey ? null : dayKey;
+  } else { e.doneDay = e.doneDay === dayKey ? null : dayKey; delete e.doneDate; }
   return stamp(e, ctx);
+}
+
+/**
+ * 지난 주차에서 미뤄 온 반복 업무를 오늘 수행으로(1.21.9). 미룬 그 주차 기록에 남겨 이번 주 몫과 섞이지 않게 한다.
+ * doneDay는 그 주의 요일만 담을 수 있어 마지막 근무일(금)로 두고, 실제로 한 날짜는 doneDate에 적는다.
+ */
+export function completeCarried(data, taskId, weekId, ctx = {}) {
+  return setEntry(data, taskId, weekId, { doneDay: "fri", doneDate: ctx.today }, ctx);
+}
+/** 위 수행을 되돌린다. */
+export function undoCarried(data, taskId, weekId, ctx = {}) {
+  const e = setEntry(data, taskId, weekId, { doneDay: null }, ctx);
+  delete e.doneDate;
+  return e;
 }
 
 // ── 메모 ──

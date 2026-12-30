@@ -6,15 +6,15 @@
 //   크게 보기는 오른쪽 위 화살표 버튼(1.21.6), 삭제는 그 옆 빨간 휴지통. 업무를 연결·추가하면 그 업무명에 형광펜을 한 번 긋는다.
 // - 입력은 바로 기록에 반영(자동 저장). 원격 저장은 입력이 10초 멈추거나 닫을 때.
 // - 편집 중인 메모에 다른 기기 변경이 들어오면 덮어쓰지 않고, 닫을 때 어느 쪽을 남길지 묻는다.
-import { app } from "./app.js?v=93";
-import { el, icon, dialog, toast } from "./dom.js?v=93";
-import { weekIdOf } from "../core/dates.js?v=93";
-import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=93";
-import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=93";
-import { isStruck } from "../core/rules.js?v=93";
-import * as A from "../core/actions.js?v=93";
-import { soleNoteProject } from "../core/projects.js?v=93";
-import { openLinkPicker } from "./link-picker.js?v=93";
+import { app } from "./app.js?v=94";
+import { el, icon, dialog, toast } from "./dom.js?v=94";
+import { weekIdOf } from "../core/dates.js?v=94";
+import { autoNoteTitle, defaultNoteDate, noteDateOptions, isEmptyNote, joinNoteBodies, listEnter } from "../core/notes.js?v=94";
+import { isOn, noteKinds, noteKindLabel, noteKindsShown, defaultNoteKind } from "../core/modules.js?v=94";
+import { isStruck } from "../core/rules.js?v=94";
+import * as A from "../core/actions.js?v=94";
+import { soleNoteProject } from "../core/projects.js?v=94";
+import { openLinkPicker } from "./link-picker.js?v=94";
 
 const IDLE_SYNC_MS = 10000;
 const WIDTH_KEY = "worklog.noteWidth"; // 패널 폭(화면 배치 값만, 개인 정보 아님)

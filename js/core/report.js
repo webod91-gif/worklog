@@ -1,11 +1,11 @@
 // 보고용 텍스트 만들기 (순수 함수). CLAUDE.md 10장.
-import { weekLabel, md, weekDaysMonToFri, addDays } from "./dates.js?v=93";
+import { weekLabel, md, weekDaysMonToFri, addDays, weekdayKey } from "./dates.js?v=94";
 import {
   isVisible, entryKey, latestPriorEntry, weekOrdinal, deferralCount, sortByOrder,
-} from "./rules.js?v=93";
-import { dueSortKey, dueText } from "./due.js?v=93";
-import { readLeaves, weekLeaveLines } from "./leave.js?v=93";
-import { noteFallbackName, scoped } from "./modules.js?v=93";
+} from "./rules.js?v=94";
+import { dueSortKey, dueText } from "./due.js?v=94";
+import { readLeaves, weekLeaveLines } from "./leave.js?v=94";
+import { noteFallbackName, scoped } from "./modules.js?v=94";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -88,7 +88,8 @@ export function buildReport(data, weekId, { scope = "all", includeNotes = false,
         const n = DAYS.filter((k) => e.checks && e.checks[k]).length;
         result = `${n}/5일 수행`;
       } else if (e.doneDay) {
-        result = `완료 (${DAY_KO[e.doneDay]} ${md(days[DAYS.indexOf(e.doneDay)])})`;
+        const on = e.doneDate || days[DAYS.indexOf(e.doneDay)]; // 다음 주로 미뤄서 한 업무는 실제로 한 날짜(1.21.9)
+        result = `완료 (${DAY_KO[weekdayKey(on)] || DAY_KO[e.doneDay]} ${md(on)})`;
       } else result = "미수행";
       recLines.push(` - ${t.title} [${CYCLE[t.cycle] || ""}] ${result}`);
     }

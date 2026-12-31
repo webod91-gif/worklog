@@ -1,42 +1,43 @@
 // WorkLog(주간 업무 일지) — 화면 렌더와 조작. 저장·동기화는 controller.js가 맡는다.
-import { SAMPLE_DATA } from "./sample-data.js?v=94";
+import { SAMPLE_DATA } from "./sample-data.js?v=95";
 import {
   weekLabel, weekDaysMonToFri, md, weekdayKey, todayStr, addWeeks, addDays, weekIdOf, thursdayInfo, toDate, fmt, diffDays,
-} from "./core/dates.js?v=94";
+  dayWord,
+} from "./core/dates.js?v=95";
 import {
   isVisible, dueStatus, isStruck, weekOrdinal, latestPriorEntry, entryKey, deferralCount, originalDue,
   sortByOrder, orderKey, missedPrev, nextCycleWeek,
-} from "./core/rules.js?v=94";
-import { search } from "./core/search.js?v=94";
-import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=94";
-import { buildReport, REPORT_SCOPES } from "./core/report.js?v=94";
-import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=94";
-import { el, icon, dialog, toast } from "./ui/dom.js?v=94";
-import { illust } from "./ui/illust.js?v=94";
-import * as C from "./controller.js?v=94";
-import { app } from "./ui/app.js?v=94";
-import { renderReview, startNewWeek } from "./ui/review.js?v=94";
-import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=94";
-import { openHistory } from "./ui/history.js?v=94";
-import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=94";
-import { renderSearch } from "./ui/search-view.js?v=94";
-import { openCalendar, deleteWeek } from "./ui/weeks.js?v=94";
-import { addWeek, canDeleteWeek } from "./core/weeks.js?v=94";
-import { openLinkPicker } from "./ui/link-picker.js?v=94";
-import { openGuide } from "./ui/guide.js?v=94";
-import { CHANGELOG, APP_VERSION } from "./changelog.js?v=94";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=94";
-import { renderReportView } from "./ui/report-view.js?v=94";
-import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=94";
-import { readLeaves, leaveOn } from "./core/leave.js?v=94";
-import { todayAgenda, carriedRecurring } from "./core/today.js?v=94";
-import * as A from "./core/actions.js?v=94";
-import { normDate as normDateCore } from "./core/dates.js?v=94";
-import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=94";
-import { CHANNEL, lsKey } from "./config.js?v=94";
-import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=94";
-import { modulesSettingsCard } from "./ui/modules-view.js?v=94";
-import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=94";
+} from "./core/rules.js?v=95";
+import { search } from "./core/search.js?v=95";
+import { NOTE_KIND, noteDateOptions } from "./core/notes.js?v=95";
+import { buildReport, REPORT_SCOPES } from "./core/report.js?v=95";
+import { snapshotInfo, SNAPSHOT_REASONS } from "./core/backup.js?v=95";
+import { el, icon, dialog, toast } from "./ui/dom.js?v=95";
+import { illust } from "./ui/illust.js?v=95";
+import * as C from "./controller.js?v=95";
+import { app } from "./ui/app.js?v=95";
+import { renderReview, startNewWeek } from "./ui/review.js?v=95";
+import { openNoteEditor as openNoteEditorRaw, refreshNoteEditor, noteEditorCanApply, noteEditorRemote, noteEditorOpen, closeNoteEditor } from "./ui/note-editor.js?v=95";
+import { openHistory } from "./ui/history.js?v=95";
+import { renderList, LIST_VIEWS, pageHead } from "./ui/lists.js?v=95";
+import { renderSearch } from "./ui/search-view.js?v=95";
+import { openCalendar, deleteWeek } from "./ui/weeks.js?v=95";
+import { addWeek, canDeleteWeek } from "./core/weeks.js?v=95";
+import { openLinkPicker } from "./ui/link-picker.js?v=95";
+import { openGuide } from "./ui/guide.js?v=95";
+import { CHANGELOG, APP_VERSION } from "./changelog.js?v=95";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./ui/panel.js?v=95";
+import { renderReportView } from "./ui/report-view.js?v=95";
+import { managerLine, openTidy, renderTidy, managerTick, managerSettingsCard, leaveSettingsCard, tidyUndone } from "./ui/manager-view.js?v=95";
+import { readLeaves, leaveOn } from "./core/leave.js?v=95";
+import { todayAgenda, carriedRecurring } from "./core/today.js?v=95";
+import * as A from "./core/actions.js?v=95";
+import { normDate as normDateCore } from "./core/dates.js?v=95";
+import { dueSortKey, dueText, timeOptions, timeMin } from "./core/due.js?v=95";
+import { CHANNEL, lsKey } from "./config.js?v=95";
+import { isOn, noteKinds, noteKindsShown, noteKindTag, noteFallbackName } from "./core/modules.js?v=95";
+import { modulesSettingsCard } from "./ui/modules-view.js?v=95";
+import { projectOf, projectChoices, linkedTasks, linkedSummary } from "./core/projects.js?v=95";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri"];
 const DAY_KO = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금" };
@@ -2470,13 +2471,14 @@ function renderToday() {
   });
   over.slice(0, 3).forEach((t) => adhocItem(t, "마감 초과", "seal"));
   // 다음 근무일 마감 미리 보기: 내일(금요일엔 월요일) 종료 예정인 반복 업무(1.17.2), 마감인 주간 업무(1.17.1)
-  const dayWord = (d) => (diffDays(state.today, d) === 1 ? "내일" : "월요일");
-  ag.recurringNext.forEach((t) => row(t, checkOnce(t), `${dayWord(endOf(t))} 마감`, "lt", cycleLabel(t)));
-  ag.recurringCarryNext.forEach((c) => carry(c, `${dayWord(c.endDate)} 마감`, "lt"));
+  // 공휴일·종일 휴가가 끼면 다음 근무일까지 여러 날이 나온다(1.21.10)
+  const word = (d) => dayWord(state.today, d);
+  ag.recurringNext.forEach((t) => row(t, checkOnce(t), `${word(endOf(t))} 마감`, "lt", cycleLabel(t)));
+  ag.recurringCarryNext.forEach((c) => carry(c, `${word(c.endDate)} 마감`, "lt"));
   // 수행 요일이 내일(금요일엔 월요일)인 반복 업무(1.18.1). 이번 주 안이면 체크칸(누르면 오늘 수행)
-  ag.recurringNextPlan.forEach((t) => row(t, ag.nextSameWeek ? check(t) : null, ag.nextSameWeek ? "내일 예정" : "월요일 예정", "lt", cycleLabel(t)));
+  ag.recurringNextPlan.forEach(({ task: t, day }) => row(t, weekIdOf(day) === ag.weekId ? check(t) : null, `${word(day)} 예정`, "lt", cycleLabel(t)));
   ag.dueNextAll.forEach((t) => {
-    const day = dayWord(t.dueDate);
+    const day = word(t.dueDate);
     adhocItem(t, t.dueTime ? `${day} ${t.dueTime}` : `${day} 마감`, "lt");
   });
   const mgr = managerLine(ag); // 업무 매니저 한 줄 (18장). 말투 '끔'이면 없음
@@ -2852,7 +2854,7 @@ function registerSW() {
   }).catch(() => { /* 지원하지 않는 환경: 홈 화면 앱 기능만 빠진다 */ });
 }
 async function closeNoteEditorIfOpen() {
-  const m = await import("./ui/note-editor.js?v=94");
+  const m = await import("./ui/note-editor.js?v=95");
   if (m.noteEditorOpen()) await m.closeNoteEditor();
 }
 

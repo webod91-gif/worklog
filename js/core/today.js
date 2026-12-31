@@ -1,19 +1,33 @@
 // '오늘' 묶음 계산 (순수 함수). CLAUDE.md 7.5 '오늘' 블록, 18.3 업무 매니저가 같이 쓴다.
 // 새 데이터 없이 기존 업무·주차 기록만 읽는다.
-import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=94";
-import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=94";
-import { dueSortKey } from "./due.js?v=94";
-import { readLeaves, leaveOn, leavePhase } from "./leave.js?v=94";
-import { scoped } from "./modules.js?v=94";
-import { staleProjects } from "./projects.js?v=94";
+import { weekIdOf, weekdayKey, addDays, diffDays, todayStr } from "./dates.js?v=95";
+import { isVisible, entryKey, doneExceptLeave } from "./rules.js?v=95";
+import { dueSortKey } from "./due.js?v=95";
+import { readLeaves, leaveOn, leavePhase, isWorkday } from "./leave.js?v=95";
+import { isHoliday } from "./holidays.js?v=95";
+import { scoped } from "./modules.js?v=95";
+import { staleProjects } from "./projects.js?v=95";
 
 const WORKDAYS = ["mon", "tue", "wed", "thu", "fri"];
 
-/** 다음 근무일(금요일이면 다음 주 월요일, 주말이면 월요일). */
-export function nextWorkday(day) {
-  const dk = weekdayKey(day);
-  return addDays(day, dk === "fri" ? 3 : dk === "sat" ? 2 : 1);
+/**
+ * 미리 볼 날: 내일부터 다음 근무일까지의 평일(이른 순). 맨 끝이 다음 근무일이다.
+ * 평소엔 하루(금요일이면 다음 주 월요일)이고, 사이에 낀 공휴일·종일 휴가도 넣어 그날 마감을 놓치지 않게 한다(1.21.10).
+ */
+export function previewDays(day, leaves = []) {
+  const out = [];
+  let d = day;
+  for (let i = 0; i < 400; i++) {
+    d = addDays(d, 1);
+    if (!WORKDAYS.includes(weekdayKey(d))) continue;
+    out.push(d);
+    if (isWorkday(leaves, d) && !isHoliday(d)) break;
+  }
+  return out;
 }
+
+/** 다음 근무일(주말·공휴일·종일 휴가를 건너뜀). */
+export const nextWorkday = (day, leaves = []) => previewDays(day, leaves).pop();
 
 /** 그 주 금요일. */
 export function fridayOf(day) {
@@ -42,9 +56,10 @@ export function carriedRecurring(data, today) {
  *   (이번 주 종료 예정일을 오늘보다 뒤로 정했으면 미룬 것이므로 뺀다, 1.21.8)
  * - recurringEnd: 이번 주 종료 예정일이 오늘이거나 지났는데 아직 안 한 반복 업무(위 두 묶음에 이미 있으면 뺀다).
  *   종료 예정일 이른 순. 휴가일은 수행 대상에서 뺀다(doneExceptLeave). 수행 요일을 정해 둔 날이 지나 종료 예정일로 미룬 업무를 놓치지 않게(1.15.2)
- * - recurringCarry / recurringCarryNext: 지난 주차에서 미룬 업무 중 종료 예정일이 오늘이거나 지난 것 / 다음 근무일인 것(carriedRecurring, 1.21.9)
+ * - recurringCarry / recurringCarryNext: 지난 주차에서 미룬 업무 중 종료 예정일이 오늘이거나 지난 것 / 미리 볼 날인 것(carriedRecurring, 1.21.9)
+ * - days: 미리 볼 날(previewDays) — 내일부터 다음 근무일까지. 공휴일·종일 휴가를 건너뛴다(1.21.10). 아래 '다음 근무일'은 모두 이 날들을 뜻한다
  * - recurringNext: 이번 주 종료 예정일이 다음 근무일(금요일이면 월요일)인데 아직 안 한 반복 업무 — '오늘' 목록 내일 미리 보기(1.17.2)
- * - recurringNextPlan: 수행 요일이 다음 근무일인데 그 주에 아직 안 한 매주·격주·매월 업무(1.18.1). nextSameWeek: 다음 근무일이 이번 주인지
+ * - recurringNextPlan: 수행 요일이 다음 근무일인데 그 주에 아직 안 한 매주·격주·매월 업무(1.18.1). [{ task, day: 그날 }]
  * - dueTodayAll / overdueAll: 미완료 주간 업무 중 오늘 마감(마감 시간 순)·마감 초과(회신 대기 포함 — '오늘' 목록용)
  * - dueToday / overdue: 매니저가 챙길 업무 — 위와 같다. 마감이 온 업무는 회신 대기여도 내 마감이라 챙긴다(v4.14, 사용자 결정).
  *   overdue는 오래된 순. 마감이 아직인 회신 대기는 재촉하지 않는다(dueNext·weekLeft에서 뺀다)
@@ -79,25 +94,29 @@ export function todayAgenda(data, today) {
     return e.endDate && e.endDate <= today && !listed.has(t.id) && !doneExceptLeave(t, e, weekId, leaves);
   }).sort((a, b) => (entryOf(a.id).endDate < entryOf(b.id).endDate ? -1 : 1));
   // 내일 미리 보기(1.17.2): 이번 주 종료 예정일이 다음 근무일(금요일이면 월요일)인데 아직 안 한 반복 업무
-  const nextDay = nextWorkday(today);
+  const days = previewDays(today, leaves);
   const recurringNext = rec.filter((t) => {
     const e = entryOf(t.id);
-    return e.endDate === nextDay && !listed.has(t.id) && !doneExceptLeave(t, e, weekId, leaves);
-  });
+    return days.includes(e.endDate) && !listed.has(t.id) && !doneExceptLeave(t, e, weekId, leaves);
+  }).sort((a, b) => (entryOf(a.id).endDate < entryOf(b.id).endDate ? -1 : entryOf(a.id).endDate > entryOf(b.id).endDate ? 1 : 0));
   // 내일 미리 보기(1.18.1): 수행 요일이 다음 근무일인 매주·격주·매월 업무 중 그 주에 아직 안 한 것.
-  // 금요일이면 다음 주 월요일 — 다음 주 주기에 해당하는 업무만(nextSameWeek=false면 오늘 체크칸을 두지 않는다)
-  const nextWk = weekIdOf(nextDay), nextDk = weekdayKey(nextDay), nextSameWeek = nextWk === weekId;
+  // 금요일이면 다음 주 월요일 — 다음 주 주기에 해당하는 업무만(그날이 다음 주면 화면에서 오늘 체크칸을 두지 않는다)
   const nextShown = new Set([...listed, ...recurringNext.map((t) => t.id)]);
-  const recurringNextPlan = weekend ? [] : data.tasks.filter((t) => {
-    if (t.type !== "recurring" || t.deleted || t.cycle === "daily" || t.weekday !== nextDk || nextShown.has(t.id)) return false;
-    if (!isVisible(t, nextWk)) return false;
-    const e = data.entries[entryKey(t.id, nextWk)];
-    return !(e && !e.deleted && (e.doneDay || postponed(e, nextDay)));
-  });
+  const recurringNextPlan = [];
+  if (!weekend) for (const day of days) {
+    const wk = weekIdOf(day), key = weekdayKey(day);
+    for (const t of data.tasks) {
+      if (t.type !== "recurring" || t.deleted || t.cycle === "daily" || t.weekday !== key || nextShown.has(t.id) || !isVisible(t, wk)) continue;
+      const e = data.entries[entryKey(t.id, wk)];
+      if (e && !e.deleted && (e.doneDay || postponed(e, day))) continue;
+      nextShown.add(t.id); // 긴 휴가로 같은 요일이 두 번 들어와도 한 번만
+      recurringNextPlan.push({ task: t, day });
+    }
+  }
 
   const carried = weekend ? [] : carriedRecurring(data, today);
   const recurringCarry = carried.filter((c) => c.endDate <= today);
-  const recurringCarryNext = carried.filter((c) => c.endDate === nextDay);
+  const recurringCarryNext = carried.filter((c) => days.includes(c.endDate));
 
   const open = visible("adhoc").filter((t) => t.status !== "done" && t.dueDate);
   const byDue = (a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0);
@@ -105,7 +124,6 @@ export function todayAgenda(data, today) {
   const dueTodayAll = open.filter((t) => t.dueDate === today).sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : 0));
   const overdueAll = open.filter((t) => t.dueDate < today).sort(byDue);
   const active = (t) => t.status !== "waiting";
-  const next = nextWorkday(today);
   const fri = fridayOf(today);
 
   const adhocAll = data.tasks.filter((t) => t.type === "adhoc" && !t.deleted);
@@ -127,14 +145,14 @@ export function todayAgenda(data, today) {
     stale: staleProjects(data, today, weekId), // ② 멈춘 프로젝트(1.20.0) — 언제 말할지는 manager.js가 정한다
     leaveToday: leaveOn(leaves, today), leave, preLeave, backOverdue, backWaiting: backWaitingList.length, backWaitingList,
     today, weekId, dk, weekend,
-    recurringDaily, recurringToday, recurringEnd, recurringNext, recurringNextPlan, nextSameWeek, recurringCarry, recurringCarryNext,
+    recurringDaily, recurringToday, recurringEnd, recurringNext, recurringNextPlan, days, recurringCarry, recurringCarryNext,
     dueTodayAll, overdueAll,
     dueToday: dueTodayAll,
     overdue: overdueAll,
     waitingOld: visible("adhoc").filter((t) => t.status === "waiting" && t.waitingSince && diffDays(t.waitingSince, today) >= 7)
       .sort((a, b) => (a.waitingSince < b.waitingSince ? -1 : 1)),
-    dueNext: open.filter((t) => active(t) && t.dueDate === next),
-    dueNextAll: open.filter((t) => t.dueDate === next).sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : 0)),
+    dueNext: open.filter((t) => active(t) && days.includes(t.dueDate)),
+    dueNextAll: open.filter((t) => days.includes(t.dueDate)).sort((a, b) => (dueSortKey(a) < dueSortKey(b) ? -1 : dueSortKey(a) > dueSortKey(b) ? 1 : 0)),
     weekLeft: open.filter((t) => active(t) && t.dueDate > today && t.dueDate <= fri).length,
     resolvedToday: adhocAll.some((t) => t.doneDate === today || changedToday(t)),
   };

@@ -137,3 +137,9 @@ export function parseLooseDate(x, today) {
 
 /** 날짜 칸 값 읽기: 정식 형식이 아니면 느슨하게 */
 export function normDate(v, today) { return strictDate(v) || parseLooseDate(v, today); }
+
+/** 다가오는 날을 부르는 말: 내일 / 월요일 / (이레 넘게 남으면) 1/12 */
+export function dayWord(today, date) {
+  const n = diffDays(today, date);
+  return n === 1 ? "내일" : n < 7 ? "일월화수목금토"[toDate(date).getDay()] + "요일" : md(date);
+}

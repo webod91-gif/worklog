@@ -1,9 +1,9 @@
 // 앱 안 업무 매니저 (순수 함수). CLAUDE.md 18장.
 // 오늘 묶음(core/today.js) + 지금 시각 + 설정 → 매니저가 할 말과 정할 업무.
 // 업무 상태는 여기서 바꾸지 않는다(완료·마감 변경·회신 대기는 기존 함수로).
-import { diffDays, weekdayKey, md, addDays } from "./dates.js?v=94";
-import { timeMin } from "./due.js?v=94";
-import { halfDayPrefs, mdw } from "./leave.js?v=94";
+import { diffDays, weekdayKey, md, addDays, dayWord } from "./dates.js?v=95";
+import { timeMin } from "./due.js?v=95";
+import { halfDayPrefs, mdw } from "./leave.js?v=95";
 
 export const TONES = ["off", "quiet", "normal", "thorough"];
 const DEFAULTS = { tone: "normal", start: "09:00", end: "18:00" };
@@ -116,7 +116,11 @@ function extraLine(agenda) {
   const told = new Set((agenda.leave && agenda.leave.phase === "return" ? agenda.backWaitingList || [] : []).map((t) => t.id));
   const w = agenda.waitingOld.find((t) => !told.has(t.id));
   if (w) return `회신을 기다린 지 ${diffDays(w.waitingSince, agenda.today)}일 된 업무가 있어요.`;
-  if (agenda.dueNext.length) return `${weekdayKey(agenda.today) === "fri" ? "월요일" : "내일"} 마감도 ${agenda.dueNext.length}건 있어요.`;
+  if (agenda.dueNext.length) {
+    // 공휴일·휴가가 끼어 마감일이 여러 날이면 마지막 날까지로 묶어 말한다(1.21.10)
+    const ds = agenda.dueNext.map((t) => t.dueDate).sort(), last = ds[ds.length - 1];
+    return ds[0] === last ? `${dayWord(agenda.today, last)} 마감도 ${ds.length}건 있어요.` : `${mdw(last)}까지 마감인 업무도 ${ds.length}건 있어요.`;
+  }
   const rec = agenda.recurringDaily.length + agenda.recurringToday.length + (agenda.recurringEnd || []).length + (agenda.recurringCarry || []).length;
   if (rec) return `오늘 확인할 반복 업무는 ${rec}개예요.`;
   return "";

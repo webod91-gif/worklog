@@ -4,21 +4,21 @@
 //    복귀 첫날에는 휴가 전부터 회신 대기인 업무도 이어서 보여 주고 회신이 왔는지 확인한다
 //  · 설정 > 업무 매니저: 말투, 근무 시간
 // 업무 상태는 기존 함수(toggleDone·setDue·applyStatus)로만 바꾼다. 앱을 연 동안에만 말하고 알림은 보내지 않는다.
-import { app } from "./app.js?v=94";
-import { el, icon } from "./dom.js?v=94";
-import { illust } from "./illust.js?v=94";
-import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=94";
-import { todayAgenda } from "../core/today.js?v=94";
-import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=94";
-import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=94";
-import * as A from "../core/actions.js?v=94";
-import { dueSortKey, dueText, timeMin } from "../core/due.js?v=94";
-import { lsKey } from "../config.js?v=94";
-import { projectOf, linkedSummary } from "../core/projects.js?v=94";
-import { isOn } from "../core/modules.js?v=94";
+import { app } from "./app.js?v=95";
+import { el, icon } from "./dom.js?v=95";
+import { illust } from "./illust.js?v=95";
+import { openPanel, closePanel, fillPanel, panelOpen, expandPanel } from "./panel.js?v=95";
+import { todayAgenda } from "../core/today.js?v=95";
+import { managerSays, managerPrefs, managerKey, moveChoices, hm, tidyLine, tidyEnd, isBackCheck } from "../core/manager.js?v=95";
+import { md, addDays, diffDays, weekIdOf } from "../core/dates.js?v=95";
+import * as A from "../core/actions.js?v=95";
+import { dueSortKey, dueText, timeMin } from "../core/due.js?v=95";
+import { lsKey } from "../config.js?v=95";
+import { projectOf, linkedSummary } from "../core/projects.js?v=95";
+import { isOn } from "../core/modules.js?v=95";
 /** 카드 보조 줄: 요청부서, 없으면 딸린 프로젝트 이름, 둘 다 없으면 부서 미정 */
 const deptOrProject = (t) => t.department || (projectOf(app.state.data, t) || {}).title || "부서 미정";
-import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=94";
+import { readLeaves, leaveOn, mdw } from "../core/leave.js?v=95";
 
 // ── 이 기기에만 두는 값: 이따 다시(업무 id → 분), 복귀 첫날 '계속 기다리기'한 업무 id(checked). 날짜가 바뀌면 비운다 ──
 // (예전 '쉬는 날'(dayOff)은 v4.14부터 '오늘 휴가로' = settings.leaves로 바뀌어 읽지 않는다)
@@ -430,7 +430,7 @@ export function leaveSettingsCard({ setCard, desc }) {
     past.length ? el("details", { class: "lv-past" }, el("summary", { text: `지난 휴가 ${past.length}건` }), el("ul", { class: "lv-list" }, ...past.map(row))) : null,
     form,
     desc("휴가 시작 3근무일 전부터 업무 매니저가 휴가 중·복귀 직후 마감인 업무를 정리하게 돕고, 휴가 중에는 재촉하지 않고, 복귀 첫날에는 밀린 마감과 회신 대기를 짚어 줍니다. 휴가일은 날짜 줄의 빨간 점과 '직전 미수행'에서 뺍니다."),
-    desc("휴가 일정은 연결된 다른 기기에도 같이 적용됩니다. 공휴일은 고려하지 않습니다."));
+    desc("휴가 일정은 연결된 다른 기기에도 같이 적용됩니다. 휴가 날짜 계산에는 공휴일을 고려하지 않습니다."));
   card.id = "leave-set";
   return card;
 }
